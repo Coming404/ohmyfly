@@ -2,7 +2,10 @@
 package com.ohmyfly.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import com.ohmyfly.ui.ChromeMetrics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -35,6 +38,8 @@ internal fun LogActions(state: LogPageState, storage: LogStorageState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SettingsSectionTitle("日志文件 ${storage.files} 个 ${logBytes(storage.bytes)}", SettingsIcons.File,
                 modifier = Modifier.weight(1f), topPadding = 0.dp)
+            Box(Modifier.size(width = ChromeMetrics.ControlSize, height = ChromeMetrics.LogSectionHeight),
+                contentAlignment = Alignment.Center) {
             LogIconButton(if (state.busy || configuring) "正在刷新" else "刷新日志", SettingsIcons.Retry,
                 enabled = !state.busy && !configuring, busy = state.busy || configuring) {
                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -54,6 +59,7 @@ internal fun LogActions(state: LogPageState, storage: LogStorageState) {
                     }
                     if (state.refresh()) messages.show(AppMessageKind.Success, "日志已刷新")
                 }
+            }
             }
         }
         if (configuring) LogBusyHint("正在配置日志存储…")

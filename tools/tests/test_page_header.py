@@ -36,11 +36,17 @@ class PageHeaderTests(unittest.TestCase):
         metrics = (UI / 'ChromeMetrics.kt').read_text()
         footer = (UI / 'TowerCardActions.kt').read_text()
         self.assertIn('modifier = modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize)', toolbar)
-        self.assertIn('modifier = modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize)', selection)
+        self.assertIn('.heightIn(min = ChromeMetrics.NavigationHeight)', selection)
+        bottom = selection.split('private fun RowScope.SelectionToolbarAction(', 1)[1].split('private fun SelectionTopAction(', 1)[0]
+        for value in ('Column(', 'Modifier.weight(1f)', 'ChromeMetrics.NavigationIconSize', 'ChromeMetrics.NavigationLabelSize', 'ChromeMetrics.NavigationLabelHeight'):
+            self.assertIn(value, bottom)
+        self.assertIn('AppCorners.SelectionToolbar', (UI / 'SelectionToolbarShape.kt').read_text())
         self.assertNotIn('widthIn(max = 360.dp)', selection)
         self.assertIn('Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)', (COMMON / 'App.kt').read_text())
         self.assertIn('Modifier.fillMaxWidth().padding(horizontal = 14.dp)', footer)
-        self.assertIn('horizontalArrangement = Arrangement.SpaceBetween', footer)
+        self.assertIn('BoxWithConstraints(', footer)
+        for anchor in ('CenterStart', 'Center', 'CenterEnd'):
+            self.assertIn(f'Modifier.align(Alignment.{anchor})', footer)
         self.assertIn('if (loading) "停止"', footer)
         self.assertIn('val ToolbarIconSize = 20.dp', metrics)
         self.assertIn('val BottomToolbarLift = 8.dp', metrics)

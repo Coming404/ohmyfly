@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ohmyfly.ui.settings.MirrorIcons
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -38,12 +37,17 @@ internal fun CatalogNotice(text: String, kind: CatalogNoticeKind = CatalogNotice
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
         .background(background, AppCorners.shape(AppCorners.Card)).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (kind == CatalogNoticeKind.Success) DriftIcons.Check else MirrorIcons.Alert,
-            contentDescription = when (kind) {
+        StatusIcon(if (kind == CatalogNoticeKind.Success) DriftIcons.Check else MirrorIcons.Alert,
+            semantic = when (kind) {
+                CatalogNoticeKind.Error -> StatusSemantic.Error
+                CatalogNoticeKind.Warning -> StatusSemantic.Warning
+                CatalogNoticeKind.Success -> StatusSemantic.Success
+            }, description = when (kind) {
                 CatalogNoticeKind.Error -> "错误"
                 CatalogNoticeKind.Warning -> "提示"
                 CatalogNoticeKind.Success -> "成功"
-            }, modifier = Modifier.size(18.dp), tint = foreground)
-        Text(text, modifier = Modifier.weight(1f), color = foreground, autoSize = CatalogTextSizing.Notice)
+            })
+        Text(text, modifier = Modifier.weight(1f), color = foreground, autoSize = CatalogTextSizing.Notice,
+            softWrap = true, maxLines = Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
     }
 }

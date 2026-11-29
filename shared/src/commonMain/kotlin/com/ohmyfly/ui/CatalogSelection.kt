@@ -3,9 +3,7 @@ package com.ohmyfly.ui
 
 import com.ohmyfly.shapes.AppCorners
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,7 +14,6 @@ import androidx.compose.ui.text.font.FontWeight
 import top.yukonga.miuix.kmp.basic.IconButton
 import com.ohmyfly.ui.settings.MirrorIcons
 import com.ohmyfly.ui.settings.SettingsIcons
-import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -35,17 +32,12 @@ internal fun CatalogSelectionToolbar(
     onDelete: () -> Unit,
     onSync: () -> Unit,
 ) {
-    FloatingToolbar(
-        color = Color.Transparent,
-        shadowElevation = 0.dp,
-        outSidePadding = PaddingValues(0.dp),
-        cornerRadius = AppCorners.Toolbar,
-    ) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = ChromeMetrics.NavigationOuterInset),
+        contentAlignment = Alignment.Center) {
         Row(
-            modifier = modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap),
+            modifier = Modifier.widthIn(max = ChromeMetrics.NavigationMaxWidth).fillMaxWidth()
+                .then(modifier).heightIn(min = ChromeMetrics.NavigationHeight)
+                .padding(horizontal = ChromeMetrics.NavigationInnerInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (mode == CatalogSelectionMode.Nodes) {
@@ -78,7 +70,7 @@ internal fun CatalogSelectionTopToolbar(
 }
 
 @Composable
-private fun SelectionToolbarAction(
+private fun RowScope.SelectionToolbarAction(
     enabled: Boolean,
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -89,19 +81,22 @@ private fun SelectionToolbarAction(
     IconButton(
         onClick = hapticClick(onClick),
         enabled = enabled,
-        modifier = Modifier.clip(AppCorners.shape(AppCorners.Toolbar)),
+        modifier = Modifier.weight(1f).clip(AppCorners.shape(AppCorners.SelectionToolbar)),
         minWidth = ChromeMetrics.ToolbarButtonSize,
-        minHeight = ChromeMetrics.ToolbarButtonSize,
+        minHeight = ChromeMetrics.NavigationHeight,
         backgroundColor = Color.Transparent,
-        cornerRadius = AppCorners.Toolbar,
+        cornerRadius = AppCorners.SelectionToolbar,
     ) {
-        Row(
-            Modifier.padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap),
+        Column(
+            Modifier.padding(horizontal = ChromeMetrics.NavigationInnerInset,
+                vertical = ChromeMetrics.NavigationVerticalInset),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(ChromeMetrics.NavigationLabelGap, Alignment.CenterVertically),
         ) {
-            Icon(icon, null, Modifier.size(22.dp), tint = if (label == "删除") color else appIconTint())
-            Text(label, color = color, fontSize = ChromeMetrics.ToolbarLabelSize, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Icon(icon, null, Modifier.size(ChromeMetrics.NavigationIconSize),
+                tint = if (!enabled || label == "删除") color else appIconTint())
+            Text(label, color = color, fontSize = ChromeMetrics.NavigationLabelSize,
+                lineHeight = ChromeMetrics.NavigationLabelHeight, fontWeight = FontWeight.Normal, maxLines = 1)
         }
     }
 }

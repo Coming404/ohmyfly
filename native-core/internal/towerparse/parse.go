@@ -4,9 +4,11 @@ package towerparse
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"maps"
 	"math"
 	"regexp"
@@ -15,6 +17,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/Coming404/ohmyfly/native-core/internal/flight"
+	"github.com/Coming404/ohmyfly/native-core/internal/orderedwork"
 )
 
 const (
@@ -26,6 +29,10 @@ const (
 var linkScheme = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):\/\/`)
 
 func parseReader(source io.Reader, emit func(flight.Flight) error) (Stats, error) {
+	return parseReaderContext(context.Background(), source, emit)
+}
+
+func parseReaderContext(ctx context.Context, source io.Reader, emit func(flight.Flight) error) (Stats, error) {
 	stats := Stats{}
 	reader, prefix, err := peekReader(source)
 	if err != nil {
@@ -54,10 +61,10 @@ func parseReader(source io.Reader, emit func(flight.Flight) error) (Stats, error
 	switch format {
 	case FormatYAML:
 		stats.YAML++
-		return parseYAML(reader, emit, stats)
+		return parseYAMLContext(ctx, reader, emit, stats)
 	case FormatLink:
 		stats.Links++
-		return parseLinks(reader, emit, stats)
+		return parseLinks(ctx, reader, emit, stats)
 	default:
 		stats.skip("unknown format")
 		return stats, nil
@@ -76,49 +83,27 @@ func peekReader(source io.Reader) (*bufio.Reader, []byte, error) {
 	return reader, prefix, nil
 }
 
-func parseLinks(source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
+func parseLinks(ctx context.Context, source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
 	scanner := bufio.NewScanner(source)
 	scanner.Buffer(make([]byte, 64*1024), maxLineLength)
 	line := 0
-	for scanner.Scan() {
-		line++
-		text := jsTrimSpace(scanner.Text())
-		if text == "" || strings.HasPrefix(text, "#") {
-			continue
+	input := func(yield func(string) bool) {
+		for scanner.Scan() {
+			line++
+			text := jsTrimSpace(scanner.Text())
+			if text == "" || strings.HasPrefix(text, "#") {
+				continue
+			}
+			if !yield(text) {
+				return
+			}
 		}
-		stats.Candidates++
-		match := linkScheme.FindStringSubmatch(text)
-		if match == nil {
-			stats.skip("malformed link")
-			continue
-		}
-		node, fromBase64, supported, err := parseLink(text)
-		protocol := strings.ToLower(match[1])
-		if !supported {
-			stats.skip("unsupported protocol: " + protocol)
-			continue
-		}
-		if err != nil {
-			stats.skip("invalid " + protocol + " link")
-			continue
-		}
-		var value flight.Flight
-		if protocol == "mieru" {
-			value, err = flight.NormalizeYAML(node)
-		} else {
-			value, err = flight.Normalize(node)
-		}
-		if err != nil {
-			stats.skip("invalid " + protocol + " link")
-			continue
-		}
-		value.RawInput = text
-		value.SourceFormat = string(FormatLink)
-		value.FromBase64 = fromBase64 || stats.Base64Layers > 0
-		if err := emit(value); err != nil {
-			return stats, err
-		}
-		stats.Parsed++
+	}
+	err := orderedwork.Run(ctx, iter.Seq[string](input), func(text string) (parsedRecord, error) {
+		return parseLinkRecord(text, stats.Base64Layers > 0)
+	}, func(result parsedRecord) error { return emitParsedRecord(result, emit, &stats) })
+	if err != nil {
+		return stats, err
 	}
 	if err := scanner.Err(); err != nil {
 		stats.skip(scanErrReason(err))
@@ -136,6 +121,10 @@ type yamlItem struct {
 // the document cannot be loaded at all, or exceeds maxYAMLDocumentBytes, does
 // it fall back to the item scanner, which skips just the broken items.
 func parseYAML(source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
+	return parseYAMLContext(context.Background(), source, emit, stats)
+}
+
+func parseYAMLContext(ctx context.Context, source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
 	data, err := io.ReadAll(io.LimitReader(source, maxYAMLDocumentBytes+1))
 	if err != nil {
 		stats.skip(scanErrReason(err))
@@ -148,20 +137,15 @@ func parseYAML(source io.Reader, emit func(flight.Flight) error, stats Stats) (S
 	if err != nil {
 		return scanYAML(bytes.NewReader(data), emit, stats)
 	}
-	return emitYAMLDocument(value, emit, stats)
+	return emitYAMLDocument(ctx, value, emit, stats)
 }
 
 // emitYAMLDocument mirrors the three root shapes upstream accepts: a map with a
 // proxies array, a map that is itself one node, and a top-level node list.
-func emitYAMLDocument(value any, emit func(flight.Flight) error, stats Stats) (Stats, error) {
+func emitYAMLDocument(ctx context.Context, value any, emit func(flight.Flight) error, stats Stats) (Stats, error) {
 	if items, ok := value.([]any); ok {
-		for _, item := range items {
-			if !isYAMLCollection(item) {
-				continue
-			}
-			if err := emitYAMLValue(item, emit, &stats); err != nil {
-				return stats, err
-			}
+		if err := emitYAMLValues(ctx, items, emit, &stats); err != nil {
+			return stats, err
 		}
 		return stats, nil
 	}
@@ -175,10 +159,8 @@ func emitYAMLDocument(value any, emit func(flight.Flight) error, stats Stats) (S
 		return stats, nil
 	}
 	if proxies, ok := root["proxies"].([]any); ok {
-		for _, item := range proxies {
-			if err := emitYAMLValue(item, emit, &stats); err != nil {
-				return stats, err
-			}
+		if err := emitYAMLValues(ctx, proxies, emit, &stats); err != nil {
+			return stats, err
 		}
 	} else if err := emitYAMLValue(root, emit, &stats); err != nil {
 		return stats, err

@@ -33,19 +33,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.ohmyfly.ui.ChromeMetrics
 import com.ohmyfly.ui.AppDestination
 import com.ohmyfly.ui.appIconTint
 import com.ohmyfly.ui.hapticChange
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.Platform
-import top.yukonga.miuix.kmp.utils.platform
 
 /** The recording copy is drawing only: no selectable, pointer input or focus targets. */
 @Composable
 internal fun RowScope.GlassNavigationTabs(
+    destinations: List<AppDestination> = AppDestination.entries,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     recording: Boolean = false,
@@ -53,8 +52,8 @@ internal fun RowScope.GlassNavigationTabs(
     sourceScale: () -> Float = { 1f },
 ) {
     val select = if (recording) onSelect else hapticChange(onSelect)
-    val minimumHeight = if (platform() == Platform.IOS) com.ohmyfly.ui.ChromeMetrics.NavigationHeight else 64.dp
-    AppDestination.entries.forEachIndexed { index, item ->
+    val minimumHeight = ChromeMetrics.NavigationHeight
+    destinations.forEachIndexed { index, item ->
         val selected = index == selectedIndex
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
@@ -77,12 +76,12 @@ internal fun RowScope.GlassNavigationTabs(
         Column(
             modifier = Modifier.weight(1f).heightIn(min = minimumHeight)
                 .then(input)
-                .padding(horizontal = 4.dp, vertical = 8.dp)
+                .padding(horizontal = ChromeMetrics.NavigationInnerInset, vertical = ChromeMetrics.NavigationVerticalInset)
                 .graphicsLayer { scaleX = sourceScale(); scaleY = scaleX },
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(ChromeMetrics.NavigationLabelGap, Alignment.CenterVertically),
         ) {
-            Icon(item.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = color)
+            Icon(item.icon, contentDescription = null, modifier = Modifier.size(ChromeMetrics.NavigationIconSize), tint = color)
             NavigationLabel(item.label, selected, color)
         }
     }
@@ -96,8 +95,8 @@ private fun NavigationLabel(label: String, selected: Boolean, color: Color) {
             Text(
                 label,
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = ChromeMetrics.NavigationLabelSize,
+                lineHeight = ChromeMetrics.NavigationLabelHeight,
                 fontWeight = weight,
                 textAlign = TextAlign.Center,
                 color = if (selected == (weight == FontWeight.Bold)) color else Color.Transparent,

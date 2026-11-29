@@ -22,6 +22,7 @@ object AppCorners {
     val Control = 16.dp
     val Input = 16.dp
     val Notification = 16.dp
+    val SelectionToolbar = Card
     val Toolbar = 50.dp
     val Selection = 18.dp
     val Content = 12.dp

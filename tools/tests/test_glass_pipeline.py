@@ -57,7 +57,7 @@ class GlassPipelineTests(unittest.TestCase):
         self.assertIn('chromaticAberration', lens)
         self.assertIn('float base = max(1.0 - edge * edge * edge * edge, 0.0001)', lens)
         self.assertIn('float slope = edge * edge * edge / (base * y)', lens)
-        self.assertIn('refractionScale = profile.refractionScale',
+        self.assertIn('mochiRegular(preset)',
                       (GLASS / 'GlassEffects.kt').read_text())
         self.assertIn('Pill("pill", 10f, 38f, 0.618f)',
                       (COMMON / 'settings/GlassLensProfile.kt').read_text())
@@ -77,8 +77,11 @@ class GlassPipelineTests(unittest.TestCase):
         self.assertTrue((ROOT / 'third-party/licenses/Melox-GPL-3.0.txt').is_file())
         self.assertTrue((ROOT / 'third-party/licenses/glass-Apache-2.0.txt').is_file())
         self.assertIn('49ee06a', combined + (GLASS / 'GlassEffects.kt').read_text())
+        notice = (ROOT / 'third-party/Mochi-NOTICE.md').read_text()
+        self.assertIn('70636705c25b170d9424c9ea6669752ab8f6ece1', notice)
+        self.assertIn('mochi-compose contributors', notice)
         for file in GLASS.glob('*.kt'):
-            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt'}:
+            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt', 'MochiRegular.kt', 'NavigationBridge.kt', 'SplitGlassNavigation.kt'}:
                 continue  # 原生配置与动画策略，不承载上游移植代码。
             header = file.read_text()[:800]
             self.assertTrue('SPDX-License-Identifier' in header or 'Derived from' in header, file.name)

@@ -2,6 +2,7 @@ package com.ohmyfly.catalog
 
 import com.ohmyfly.settings.SubscriptionSettings
 import com.ohmyfly.logging.logger
+import com.ohmyfly.logging.formatElapsed
 import com.ohmyfly.subscription.*
 import io.ktor.http.parseUrl
 import kotlinx.coroutines.CancellationException
@@ -34,7 +35,7 @@ internal class CatalogRefreshService(
             response["timingsMs"]?.jsonObject?.let { timings ->
                 if (timings.isNotEmpty()) logger.debug {
                     "[塔台航班] Go 提交阶段耗时：" + timings.entries.joinToString("，") { (name, value) ->
-                        "$name=${value.jsonPrimitive.long} 毫秒"
+                        "$name=${formatElapsed(value.jsonPrimitive.long)}"
                     }
                 }
             }

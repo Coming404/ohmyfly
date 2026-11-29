@@ -9,18 +9,17 @@ import com.ohmyfly.ui.glass.LiquidGlassParameters
 internal fun GlassPreset.withSettings(settings: GlassMaterialSettings, dark: Boolean): GlassPreset {
     val convex = settings.convexLensEnabled && liquidResponse
     return copy(
-        surfaceAlpha = settings.secondLayerAlpha ?: if (convex) LiquidGlassParameters.convexFillAlpha else surfaceAlpha,
-        highlightAlpha = settings.thirdLayerAlpha ?: highlightAlpha,
-        blur = settings.blurRadiusDp ?: if (convex) settings.convexLensProfile.recipeBlurDp else blur,
-        brightness = if (convex) LiquidGlassParameters.convexBrightness else brightness,
-        saturation = if (convex) LiquidGlassParameters.convexSaturation else saturation,
+        darkStyle = dark,
+        surfaceAlpha = settings.secondLayerAlpha ?: if (convex) 0f else surfaceAlpha,
+        highlightAlpha = settings.thirdLayerAlpha ?: if (convex) 1f else highlightAlpha,
+        blur = settings.blurRadiusDp ?: if (convex) com.ohmyfly.ui.glass.MochiRegularParameters.BlurDp else blur,
+
         convexLensEnabled = convex,
-        convexLensProfile = settings.convexLensProfile,
         blurIsExplicit = settings.blurRadiusDp != null,
         surfaceAlphaIsExplicit = settings.secondLayerAlpha != null,
-        fillColor = if (convex) LiquidGlassParameters.convexFillColor else null,
-        lightAngleDegrees = if (convex) LiquidGlassParameters.convexLightAngleDegrees else null,
-        directLightIntensity = if (convex) LiquidGlassParameters.convexDirectLightIntensity else LiquidGlassParameters.primaryLightIntensity,
-        ambientLightIntensity = if (convex) LiquidGlassParameters.convexAmbientLightIntensity else LiquidGlassParameters.secondaryLightIntensity,
+        fillColor = null,
+        lightAngleDegrees = null,
+        directLightIntensity = LiquidGlassParameters.primaryLightIntensity,
+        ambientLightIntensity = LiquidGlassParameters.secondaryLightIntensity,
     )
 }

@@ -159,7 +159,7 @@ internal fun MirrorEditorFeedback(text: String) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(MirrorIcons.Alert, null, Modifier.size(20.dp))
+        com.ohmyfly.ui.StatusIcon(MirrorIcons.Alert, com.ohmyfly.ui.StatusSemantic.Error)
         Text(text, fontSize = 12.sp, color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.error)
     }
 }

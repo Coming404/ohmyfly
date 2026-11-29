@@ -56,9 +56,23 @@ internal fun TowerIdentity(tower: CatalogTower, loading: Boolean, progress: Cata
                     else if (task.completed > 0) " ${task.completed} 个" else ""
                 if (tasks.size > 1) "${task.name}：$phase$count" else "$phase$count"
             }.ifBlank { "等待同步" }
-            Text(if (loading) syncProgress else "$source ${catalogAge(tower.lastSuccessAt)}",
-                fontSize = 11.sp, color = colors.onSurfaceVariantSummary,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (loading) {
+                val elapsed = progress?.elapsedMillis ?: 0L
+                Row(Modifier.background(colors.primary.copy(alpha = if (colors.background.luminance() < 0.5f) 0.16f else 0.08f),
+                    AppCorners.shape(AppCorners.Capsule)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(syncProgress, modifier = Modifier.weight(1f, fill = false),
+                        fontSize = 11.sp, color = colors.onSurfaceVariantSummary,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(com.ohmyfly.logging.formatElapsed(elapsed), fontSize = 11.sp,
+                        color = colors.onSurfaceVariantSummary, maxLines = 1)
+                }
+            } else {
+                Text("$source ${catalogAge(tower.lastSuccessAt)}", fontSize = 11.sp,
+                    color = colors.onSurfaceVariantSummary, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
         }
         TowerStatusBadge(tower, loading)
     }
@@ -69,17 +83,18 @@ internal fun TowerIdentity(tower: CatalogTower, loading: Boolean, progress: Cata
 internal fun TowerFooter(tower: CatalogTower, loading: Boolean, ready: Boolean, flightsEnabled: Boolean,
     expanded: Boolean, revision: Long, syncColor: Color, onExpand: () -> Unit, onRefresh: () -> Unit,
     onStop: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit, onSourceImport: (CatalogSource) -> Unit) {
-    Row(
+    BoxWithConstraints(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        TowerFooterAction("航班 ${tower.nodeCount}", DriftIcons.Nodes, Modifier, flightsEnabled,
+        // 三个动作以卡片为锚点定位，不再用文字宽度分配剩余间距。
+        TowerFooterAction("航班 ${tower.nodeCount}", DriftIcons.Nodes,
+            Modifier.align(Alignment.CenterStart).widthIn(max = maxWidth / 2 - ChromeMetrics.ToolbarButtonSize), flightsEnabled,
             MiuixTheme.colorScheme.primary, expanded, onExpand)
         TowerFooterAction(if (loading) "停止" else if (tower.sourceKind == "http" || tower.sourceKind == "merged") "同步" else "重导",
-            if (loading) DriftIcons.Clear else SettingsIcons.Retry, Modifier, loading || ready,
+            if (loading) DriftIcons.Clear else SettingsIcons.Retry, Modifier.align(Alignment.Center), loading || ready,
             if (loading) MiuixTheme.colorScheme.error else syncColor, onClick = if (loading) onStop else onRefresh)
-        TowerMoreMenu(tower, loading, revision, Modifier, onEdit, onRemove, onSourceImport)
+        TowerMoreMenu(tower, loading, revision, Modifier.align(Alignment.CenterEnd), onEdit, onRemove, onSourceImport)
     }
 }
 
@@ -103,7 +118,7 @@ private fun TowerFooterLabel(text: String, icon: androidx.compose.ui.graphics.ve
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap, Alignment.CenterHorizontally)) {
         Icon(icon, null, Modifier.size(ChromeMetrics.ToolbarIconSize), tint = color)
-        Text(text, color = color, fontSize = ChromeMetrics.ToolbarLabelSize,
+        Text(text, modifier = Modifier.weight(1f, fill = false), color = color, fontSize = ChromeMetrics.ToolbarLabelSize,
             fontWeight = FontWeight.SemiBold, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         expanded?.let { CatalogExpansionArrow(it, color) }
@@ -114,10 +129,12 @@ private fun TowerFooterLabel(text: String, icon: androidx.compose.ui.graphics.ve
 @Composable
 internal fun TowerStatusBadge(tower: CatalogTower, loading: Boolean) {
     val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val normal = !loading && tower.failure.isBlank() && tower.lastSuccessAt != null
+    val normalGreen = statusIconColor(StatusSemantic.Success)
     val color = when {
         loading -> if (dark) Color(0xFFFFD180) else Color(0xFF996000)
         tower.failure.isNotBlank() -> if (dark) Color(0xFFFF8282) else Color(0xFFC62828)
-        tower.lastSuccessAt != null -> if (dark) Color(0xFF81C784) else Color(0xFF237C45)
+        normal -> normalGreen
         else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
     }
     val text = when {
@@ -132,10 +149,17 @@ internal fun TowerStatusBadge(tower: CatalogTower, loading: Boolean) {
         tower.lastSuccessAt != null -> DriftIcons.Check
         else -> SettingsIcons.Timer
     }
-    Row(Modifier.background(color.copy(alpha = if (dark) 0.22f else 0.13f), AppCorners.shape(AppCorners.Card))
-        .padding(horizontal = 9.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, null, Modifier.size(14.dp), tint = color)
+    val background = if (normal && dark) Color(0xFFB6DCC2)
+        else color.copy(alpha = if (dark) 0.22f else 0.13f)
+    Row(Modifier.background(background, AppCorners.shape(AppCorners.Capsule))
+        .padding(start = 4.dp, end = 9.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        StatusIcon(icon, when {
+            loading -> StatusSemantic.Warning
+            tower.failure.isNotBlank() -> StatusSemantic.Error
+            normal -> StatusSemantic.Success
+            else -> StatusSemantic.Pending
+        })
         Text(text, color = color, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }

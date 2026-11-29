@@ -57,7 +57,7 @@ internal fun TowerCard(
                 if (!loading) TowerUsage(tower)
                 if (!loading && tower.failure.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
-                    CatalogNotice(tower.failure)
+                    CatalogNotice(com.ohmyfly.subscription.subscriptionFailureDescription(tower.failure))
                 }
                 tower.warnings.forEach {
                     Spacer(Modifier.height(8.dp))

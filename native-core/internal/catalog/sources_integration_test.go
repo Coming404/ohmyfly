@@ -27,6 +27,60 @@ func commitSource(t *testing.T, s *Store, id int64, nodes []Node) {
 	}
 }
 
+func TestUnchangedRefreshDoesNotRewriteCatalogRows(t *testing.T) {
+	s := reviewStore(t)
+	ctx := t.Context()
+	nodes := reviewParse(t, "trojan://fixture@node.example:443#node")
+	id, err := s.Add(ctx, "local:unchanged", "unchanged")
+	if err != nil {
+		t.Fatal(err)
+	}
+	commitSource(t, s, id, nodes)
+	_, err = s.db.ExecContext(ctx, `
+CREATE TRIGGER reject_node_insert AFTER INSERT ON nodes BEGIN SELECT RAISE(ABORT, 'unexpected node insert'); END;
+CREATE TRIGGER reject_node_update AFTER UPDATE ON nodes BEGIN SELECT RAISE(ABORT, 'unexpected node update'); END;
+CREATE TRIGGER reject_link_insert AFTER INSERT ON tower_nodes BEGIN SELECT RAISE(ABORT, 'unexpected link insert'); END;
+CREATE TRIGGER reject_link_update AFTER UPDATE ON tower_nodes BEGIN SELECT RAISE(ABORT, 'unexpected link update'); END;
+CREATE TRIGGER reject_link_delete AFTER DELETE ON tower_nodes BEGIN SELECT RAISE(ABORT, 'unexpected link delete'); END;
+CREATE TRIGGER reject_region_insert AFTER INSERT ON node_regions BEGIN SELECT RAISE(ABORT, 'unexpected region insert'); END;
+CREATE TRIGGER reject_region_update AFTER UPDATE ON node_regions BEGIN SELECT RAISE(ABORT, 'unexpected region update'); END;`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	commitSource(t, s, id, nodes)
+	var added, updated, removed int64
+	if err = s.db.QueryRowContext(ctx, `SELECT added,updated,removed FROM tower_imports WHERE tower_id=?`, id).Scan(&added, &updated, &removed); err != nil {
+		t.Fatal(err)
+	}
+	if added != 0 || updated != 0 || removed != 0 {
+		t.Fatalf("unchanged refresh reported changes: added=%d updated=%d removed=%d", added, updated, removed)
+	}
+	_, err = s.db.ExecContext(ctx, `
+DROP TRIGGER reject_node_insert; DROP TRIGGER reject_node_update;
+DROP TRIGGER reject_link_insert; DROP TRIGGER reject_link_update; DROP TRIGGER reject_link_delete;
+DROP TRIGGER reject_region_insert; DROP TRIGGER reject_region_update;`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	nodes[0].Name = "renamed"
+	commitSource(t, s, id, nodes)
+	if err = s.db.QueryRowContext(ctx, `SELECT added,updated,removed FROM tower_imports WHERE tower_id=?`, id).Scan(&added, &updated, &removed); err != nil {
+		t.Fatal(err)
+	}
+	if added != 0 || updated != 1 || removed != 0 {
+		t.Fatalf("sole-source update result changed: added=%d updated=%d removed=%d", added, updated, removed)
+	}
+	var storedName string
+	if err = s.db.QueryRowContext(ctx, `SELECT n.name FROM nodes n JOIN tower_nodes t ON t.node_id=n.id WHERE t.tower_id=?`, id).Scan(&storedName); err != nil {
+		t.Fatal(err)
+	}
+	if storedName != "renamed" {
+		t.Fatalf("sole-source node update was not applied: %q", storedName)
+	}
+}
+
 func TestMergedSourcesLifecycle(t *testing.T) {
 	s := reviewStore(t)
 	ctx := t.Context()

@@ -73,7 +73,7 @@ internal fun SettingsExpansionArrow(expanded: Boolean) {
     } else target
     Icon(MiuixIcons.Basic.ArrowRight, contentDescription = null,
         tint = appIconTint(),
-        modifier = Modifier.size(width = 10.dp, height = 16.dp).graphicsLayer { rotationZ = rotation })
+        modifier = Modifier.size(width = com.ohmyfly.ui.ChromeMetrics.SettingsArrowWidth, height = 16.dp).graphicsLayer { rotationZ = rotation })
 }
 
 @Composable

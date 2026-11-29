@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import com.ohmyfly.ui.ChromeMetrics
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -38,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ohmyfly.logging.LogEntry
-import com.ohmyfly.logging.LogLevel
 import com.ohmyfly.logging.copyLogText
 import com.ohmyfly.ui.AppMessageKind
 import com.ohmyfly.ui.LocalAppMessages
@@ -108,24 +110,31 @@ private fun LogTextWindow(state: LogPageState, content: LogContentSnapshot, acti
             }
         }
     }
+    val logLineHeight = with(LocalDensity.current) { ChromeMetrics.LogLineHeight.toDp() }
+    val copyInset = ((ChromeMetrics.ControlSize - logLineHeight) / 2).coerceAtLeast(8.dp)
     SelectionContainer {
         LazyColumn(state = list, modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp, max = maxHeight)
             .nestedScroll(scroll),
-            contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(com.ohmyfly.ui.ChromeMetrics.LogRecordGap)) {
+            contentPadding = PaddingValues(top = copyInset, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(com.ohmyfly.ui.ChromeMetrics.LogRecordGap)) {
             item("window-start") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        if (content.hasNewer) SettingsHint("向上滚动读取")
-                    }
-                    LogCopyButton(state, entries, active)
-                }
+                if (content.hasNewer) SettingsHint("向上滚动读取")
             }
-            items(entries, key = { it.id }) { entry ->
-                Column {
-                    Text("${logTime(entry.timestampMillis)}  详情", fontSize = com.ohmyfly.ui.ChromeMetrics.LogBodySize,
-                        lineHeight = com.ohmyfly.ui.ChromeMetrics.LogLineHeight, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                    Text(entry.message, fontSize = com.ohmyfly.ui.ChromeMetrics.LogBodySize,
-                        lineHeight = com.ohmyfly.ui.ChromeMetrics.LogLineHeight, fontWeight = FontWeight.Normal)
+            itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
+                Box(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(end = if (index == 0) ChromeMetrics.ControlSize / 2 else 0.dp)) {
+                        Text("${logTime(entry.timestampMillis)}  详情", fontSize = ChromeMetrics.LogBodySize,
+                            lineHeight = ChromeMetrics.LogLineHeight, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(entry.message, fontSize = ChromeMetrics.LogBodySize,
+                            lineHeight = ChromeMetrics.LogLineHeight, fontWeight = FontWeight.Normal)
+                    }
+                    if (index == 0) {
+                        // 图标中心对齐文件头箭头和首行时间，44dp触控区不占正文行高。
+                        val lineHeight = with(LocalDensity.current) { ChromeMetrics.LogLineHeight.toDp() }
+                        Box(Modifier.align(Alignment.TopEnd).offset(
+                            x = (ChromeMetrics.ControlSize - ChromeMetrics.SettingsArrowWidth) / 2,
+                            y = (lineHeight - ChromeMetrics.ControlSize) / 2,
+                        )) { LogCopyButton(state, entries, active) }
+                    }
                 }
             }
             item("window-end") {
@@ -167,11 +176,17 @@ private fun LogCopyButton(state: LogPageState, entries: List<LogEntry>, active: 
 @Composable
 internal fun LogIconButton(
     label: String, icon: ImageVector, enabled: Boolean = true, busy: Boolean = false,
-    background: androidx.compose.ui.graphics.Color = com.ohmyfly.ui.LocalAppSurfaceColors.current.page,
     onClick: () -> Unit,
 ) {
-    com.ohmyfly.ui.InlineChromeIconButton(label, icon, onClick, enabled = enabled, busy = busy,
-        background = background, controlSize = 34.dp, iconSize = 16.dp)
+    top.yukonga.miuix.kmp.basic.IconButton(
+        onClick = com.ohmyfly.ui.hapticClick(onClick), enabled = enabled,
+        modifier = Modifier.requiredSize(ChromeMetrics.ControlSize),
+        backgroundColor = androidx.compose.ui.graphics.Color.Transparent,
+    ) {
+        if (busy && LocalAppMotionAllowed.current) CircularProgressIndicator(size = ChromeMetrics.LogRefreshIconSize)
+        else top.yukonga.miuix.kmp.basic.Icon(icon, label, Modifier.size(ChromeMetrics.LogRefreshIconSize),
+            tint = if (enabled) com.ohmyfly.ui.appIconTint() else MiuixTheme.colorScheme.disabledOnSurface)
+    }
 }
 
 @Composable

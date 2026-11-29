@@ -3,6 +3,7 @@
 package com.ohmyfly.subscription
 
 import com.ohmyfly.logging.logger
+import com.ohmyfly.logging.formatElapsed
 import com.ohmyfly.logging.newLogId
 import com.ohmyfly.logging.catalogExceptionDetails
 
@@ -13,6 +14,9 @@ import io.ktor.http.parseUrl
 import kotlinx.serialization.json.JsonObject
 import com.ohmyfly.settings.SubscriptionSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlin.time.TimeSource
 
 internal data class SubscriptionNode(
@@ -49,14 +53,14 @@ internal class SubscriptionImporter(
         val started = timeSource.markNow()
         val label = displayName?.takeIf(String::isNotBlank) ?: parseUrl(url)?.host ?: "订阅"
         logger.debug { "[订阅 $operation] 正在获取订阅：$label" }
-        logger.debug { "[订阅 $operation] 每次请求最多等待 ${settings.timeoutSeconds} 秒，每个 UA 候选最多重试 ${settings.retries} 次，单次下载上限为 ${settings.maxMiB} MiB；整次导入共用 ${minOf(settings.timeoutSeconds * 4000L, 60_000L)} 毫秒时间预算" }
+        logger.debug { "[订阅 $operation] 每次请求最多等待 ${formatElapsed(settings.timeoutSeconds * 1000L)}，每个 UA 候选最多重试 ${settings.retries} 次，单次下载上限为 ${settings.maxMiB} MiB；整次导入共用 ${formatElapsed(minOf(settings.timeoutSeconds * 4000L, 60_000L))}时间预算" }
         return try {
             importContent(url, settings, operation, resolveName, mirrors, accept, resolvedName).also { result ->
                 val resultName = displayName?.takeIf(String::isNotBlank) ?: result.name?.takeIf(String::isNotBlank)
                     ?: parseUrl(url)?.host ?: "订阅"
                 val status = result.failure?.let { "获取失败：${subscriptionFailureDescription(it)}" }
                     ?: "获取完成，共处理 ${result.recordCount} 条节点记录"
-                logger.debug { "[订阅 $operation] 塔台“$resultName”$status；${result.warnings.size} 条提示，耗时 ${started.elapsedNow().inWholeMilliseconds} 毫秒" }
+                logger.debug { "[订阅 $operation] 塔台“$resultName”$status；${result.warnings.size} 条提示，耗时 ${formatElapsed(started.elapsedNow().inWholeMilliseconds)}" }
             }
         } catch (cancelled: CancellationException) {
             logger.debug { "[订阅] “$label”同步已取消" }
@@ -166,95 +170,102 @@ internal class SubscriptionImporter(
         remainingBudget: () -> Long, operation: String, resolveName: Boolean,
         mirrors: SubscriptionMirrorSettings,
     ): ParsedAttempt {
-        val timeoutMillis = (settings.timeoutSeconds * 1000L).coerceAtLeast(1)
-        var best: ParsedAttempt? = null
         val providerAgent = headers.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
         val agents = if (providerAgent != null) listOf(providerAgent.value.first())
             else subscriptionUserAgents(url, settings.userAgent)
         val urls = subscriptionRequestUrls(url, headers, mirrors)
-        try {
-        attempts@ for ((agentIndex, userAgent) in agents.withIndex()) {
-            if (agentIndex > 0) {
-                val pause = kotlin.random.Random.nextLong(
-                    SubscriptionUserAgentDelayMinMillis, SubscriptionUserAgentDelayMaxMillis + 1,
-                )
-                if (remainingBudget() <= pause) break@attempts
-                phase("等待请求")
-                kotlinx.coroutines.delay(pause)
-            }
-            routes@ for (requestUrl in urls) {
-                var retries = 0
-                while (true) {
-                    val remaining = minOf(timeoutMillis, remainingBudget())
-                    if (remaining <= 0) {
-                        logger.debug { "[订阅 $operation] 总时间预算耗尽，停止后续候选请求" }
-                        break@attempts
-                    }
-                    logger.debug { "[订阅 $operation] 尝试第 ${agentIndex + 1} 个 UA 候选（共 ${agents.size} 个）：${subscriptionUserAgentDescription(userAgent)}；线路：${subscriptionRouteDescription(url, requestUrl, mirrors)}；这是该线路的第 ${retries + 1} 次请求，最多等待 ${remaining} 毫秒" }
-                    phase("下载")
-                    val attempt = fetchAndParse(requestUrl, settings, userAgent, remaining, headers, operation, resolveName,
-                        publicMirror = requestUrl != url, previous = best)
-                    phase("比较")
-                    val selected = try { pickBetterAttempt(best, attempt) } catch (error: Exception) {
-                        attempt.parsed?.close(); throw error
-                    }
-                    logger.debug { "[订阅 $operation] 已比较可用性和节点质量，${if (selected === attempt) "暂选本次结果" else "保留此前更合适的结果"}；本次解析 ${attempt.parsed?.nodes?.size ?: 0} 个节点，${attempt.failure?.let { "失败原因：${subscriptionFailureDescription(it)}" } ?: "请求和解析已完成"}" }
-                    val usableAttempt = attempt.parsed?.let { hasUsableSubscriptionSnapshot(it) || it.proxyProviders.isNotEmpty() } == true
-                    if (selected !== best) best?.parsed?.close()
-                    if (selected !== attempt) attempt.parsed?.close()
-                    best = selected
-                    // 空内容或更新占位不阻断线路回退；继续比较其他 UA 的节点质量。
-                    if (usableAttempt) {
-                        break@routes
-                    }
-                    if (!attempt.retryable || retries >= settings.retries) {
-                        if (attempt.failure != null) logger.debug {
-                            val reason = when {
-                                !attempt.retryable -> "该错误不适合重试"
-                                else -> "已用完 ${settings.retries} 次重试机会"
-                            }
-                            "[订阅 $operation] 不再重试当前候选：$reason"
-                        }
-                        break
-                    }
-                    retries++
-                    logger.debug { "[订阅 $operation] 因${subscriptionFailureDescription(attempt.failure.orEmpty())}，将以相同 UA 进行第 $retries 次重试" }
-                }
-            }
+        val candidates = SubscriptionCandidates(agents.size) { download, previous ->
+            parseDownload(download, operation, previous).also { phase("比较") }
         }
-        return best ?: ParsedAttempt(failure = "订阅导入已达到总超时")
-        } catch (error: Exception) {
-            best?.parsed?.close()
-            throw error
+        var selected: ParsedAttempt? = null
+        try {
+            phase("下载")
+            coroutineScope {
+                var launchOffset = 0L
+                val workers = agents.mapIndexed { index, agent ->
+                    if (index > 0) launchOffset += kotlin.random.Random.nextLong(
+                        SubscriptionUserAgentDelayMinMillis, SubscriptionUserAgentDelayMaxMillis + 1,
+                    )
+                    val waitMillis = launchOffset
+                    async {
+                        if (remainingBudget() <= waitMillis) return@async
+                        delay(waitMillis)
+                        fetchAgent(url, urls, agent, index, agents.size, settings, headers,
+                            remainingBudget, operation, resolveName, mirrors, candidates)
+                    }
+                }
+                workers.forEach { it.await() }
+            }
+            selected = candidates.best()
+            return selected ?: ParsedAttempt(failure = "订阅导入已达到总超时")
+        } finally {
+            // 作用域结束时所有下载已结束或取消，只有获选会话交给后续导入持有。
+            candidates.closeExcept(selected)
         }
     }
 
-    private suspend fun fetchAndParse(
+    // 每个UA独立完成自己的重试与镜像回退，不等待其他UA的失败处理。
+    private suspend fun fetchAgent(
+        url: String, urls: List<String>, userAgent: String?, index: Int, count: Int,
+        settings: SubscriptionSettings, headers: Map<String, List<String>>,
+        remainingBudget: () -> Long, operation: String, resolveName: Boolean,
+        mirrors: SubscriptionMirrorSettings, candidates: SubscriptionCandidates,
+    ) {
+        val timeoutMillis = (settings.timeoutSeconds * 1000L).coerceAtLeast(1)
+        var failure: DownloadedAttempt? = null
+        routes@ for (requestUrl in urls) {
+            var retries = 0
+            while (true) {
+                val remaining = minOf(timeoutMillis, remainingBudget())
+                if (remaining <= 0) break@routes
+                logger.debug { "[订阅 $operation] 尝试第 ${index + 1} 个 UA 候选（共 $count 个）：${subscriptionUserAgentDescription(userAgent)}；线路：${subscriptionRouteDescription(url, requestUrl, mirrors)}；这是该线路的第 ${retries + 1} 次请求，最多等待 ${formatElapsed(remaining)}" }
+                val download = fetchContent(requestUrl, settings, userAgent, remaining, headers,
+                    operation, resolveName, publicMirror = requestUrl != url)
+                val (usable, retryable) = if (download.response == null) {
+                    if (failure == null) failure = download
+                    false to requireNotNull(download.failure).retryable
+                } else candidates.accept(index, download)
+                logger.debug { "[订阅 $operation] 第 ${index + 1} 个 UA 候选已处理；${if (usable) "有效结果已纳入完整择优" else "当前线路尚无可用结果"}" }
+                if (usable) return
+                if (!retryable || retries >= settings.retries) break
+                retries++
+                logger.debug { "[订阅 $operation] 第 ${index + 1} 个 UA 候选将以相同 UA 进行第 $retries 次重试" }
+            }
+        }
+        failure?.let { candidates.accept(index, it) }
+    }
+
+    private suspend fun fetchContent(
         url: String, settings: SubscriptionSettings, userAgent: String?, timeoutMillis: Long,
         headers: Map<String, List<String>>, operation: String, resolveName: Boolean, publicMirror: Boolean,
-        previous: ParsedAttempt?,
-    ): ParsedAttempt {
-        val content = try {
-            fetcher.fetch(url, settings, userAgent, timeoutMillis, headers, operation, resolveName, publicMirror)
+    ): DownloadedAttempt {
+        return try {
+            DownloadedAttempt(response = fetcher.fetch(url, settings, userAgent, timeoutMillis, headers, operation, resolveName, publicMirror))
         } catch (e: CancellationException) {
             throw e
         } catch (e: SubscriptionFetchException) {
             logger.debug { "[订阅 $operation] 请求失败：${subscriptionFailureDescription(e.message.orEmpty())}；${if (e.retryable) "该错误允许在剩余预算内重试" else "该错误不再重试"}" }
-            return ParsedAttempt(failure = e.message, retryable = e.retryable)
+            DownloadedAttempt(failure = ParsedAttempt(failure = e.message, retryable = e.retryable))
         } catch (error: Exception) {
             logger.error { "[订阅 $operation] 网络请求失败：${catalogExceptionDetails(error)}" }
-            return ParsedAttempt(failure = subscriptionRequestFailure(error))
+            DownloadedAttempt(failure = ParsedAttempt(failure = subscriptionRequestFailure(error)))
         }
+    }
+
+    private suspend fun parseDownload(
+        download: DownloadedAttempt, operation: String, previous: ParsedAttempt?,
+    ): ParsedAttempt {
+        val content = download.response ?: return requireNotNull(download.failure)
         // 保留全部 UA 请求与择优；正文完全一致时复用已解析会话，不重复展开节点。
         if (previous?.parsed != null && previous.body == content.body) {
             logger.debug { "[订阅 $operation] 正文与当前候选一致，复用 ${previous.parsed.parsed} 个节点的解析结果" }
-            return previous
+            return previous.copy(usage = content.usage, name = content.name)
         }
         return try {
             val started = timeSource.markNow()
             logger.debug { "[订阅 $operation] 开始 Go 解析，输入 ${content.body.length} 字符" }
             val parsed = parse(content.body)
-            logger.debug { "[订阅 $operation] 解析完成：检查了 ${parsed.candidates} 条候选，成功解析 ${parsed.parsed} 个节点，跳过 ${parsed.skipped} 次，耗时 ${started.elapsedNow().inWholeMilliseconds} 毫秒" }
+            logger.debug { "[订阅 $operation] 解析完成：检查了 ${parsed.candidates} 条候选，成功解析 ${parsed.parsed} 个节点，跳过 ${parsed.skipped} 次，耗时 ${formatElapsed(started.elapsedNow().inWholeMilliseconds)}" }
             logger.debug {
                 val formats = buildList {
                     if (parsed.yaml > 0) add("识别到 ${parsed.yaml} 份 YAML 内容")
@@ -280,10 +291,11 @@ internal class SubscriptionImporter(
     }
 }
 
-private fun pickBetterAttempt(current: ParsedAttempt?, next: ParsedAttempt): ParsedAttempt {
+internal fun pickBetterAttempt(current: ParsedAttempt?, next: ParsedAttempt): ParsedAttempt {
     if (current == null || current === next) return next
     val currentParsed = current.parsed
     val nextParsed = next.parsed
+    if (currentParsed != null && currentParsed === nextParsed) return current
     val currentUsable = currentParsed != null && hasUsableSubscriptionSnapshot(currentParsed)
     val nextUsable = nextParsed != null && hasUsableSubscriptionSnapshot(nextParsed)
     if (currentUsable != nextUsable) return if (nextUsable) next else current

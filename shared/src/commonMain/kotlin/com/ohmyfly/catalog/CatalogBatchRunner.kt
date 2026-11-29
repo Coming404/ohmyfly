@@ -3,6 +3,7 @@ package com.ohmyfly.catalog
 import com.ohmyfly.settings.SubscriptionSettings
 import com.ohmyfly.subscription.*
 import com.ohmyfly.logging.logger
+import com.ohmyfly.logging.formatElapsed
 import io.ktor.http.parseUrl
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -124,13 +125,29 @@ internal class CatalogBatchRunner(
     private suspend fun execute(produce: suspend (Channel<Work>) -> Unit) = coroutineScope {
         update { it.copy(taskTotal = 0, taskCompleted = 0, taskFailed = 0,
             towerTaskProgress = emptyMap(), sourceTasks = emptyMap(), taskMessages = emptyList()) }
+        val batchStarted = TimeSource.Monotonic.markNow()
         val queue = Channel<Work>(settings.towerConcurrency)
         val producer = launch { try { produce(queue) } finally { queue.close() } }
         val workers = List(settings.towerConcurrency) {
             launch { for (work in queue) processIsolated(work) }
         }
+        // 单一时钟覆盖排队到全部来源结束，避免为每个来源新增计时协程。
+        val clock = launch {
+            while (isActive) {
+                delay(250)
+                update { state -> state.copy(towerTaskProgress = state.towerTaskProgress.mapValues { (_, progress) ->
+                    if (progress.completed < progress.total) progress.copy(
+                        elapsedMillis = progress.startedAt.elapsedNow().inWholeMilliseconds) else progress
+                }) }
+            }
+        }
         try { producer.join(); workers.joinAll(); finished() }
-        finally { queue.cancel(); update { it.copy(sourceTasks = emptyMap()) } }
+        finally {
+            clock.cancel()
+            queue.cancel()
+            logger.debug { "[塔台航班] 批次实际总耗时 ${formatElapsed(batchStarted.elapsedNow().inWholeMilliseconds)}；塔台并发 ${settings.towerConcurrency}，解析并发 ${settings.parseConcurrency}" }
+            update { it.copy(sourceTasks = emptyMap()) }
+        }
     }
 
     private suspend fun processIsolated(work: Work) = supervisorScope {
@@ -141,17 +158,18 @@ internal class CatalogBatchRunner(
             val scopedRequest: CatalogRequest = { action, block ->
                 request(action) { block(); put("operationId", operation) }
             }
-            val monitor = launch(Dispatchers.Default) {
+            val monitor = launch(Dispatchers.IO) {
                 while (isActive) {
                     delay(250)
                     val status = request("operationStatus") { put("id", operation) }
                     val phase = status.getValue("phase").jsonPrimitive.content
-                    if (phase.isNotBlank()) update { state ->
+                    update { state ->
                         val taskState = state.sourceTasks[work.source.id]
                         if (taskState == null) state else state.copy(sourceTasks = state.sourceTasks +
-                            (work.source.id to taskState.copy(phase = phase,
-                                completed = status.getValue("completed").jsonPrimitive.int,
-                                total = status.getValue("total").jsonPrimitive.int)))
+                            (work.source.id to taskState.copy(
+                                phase = phase.ifBlank { taskState.phase },
+                                completed = if (phase.isBlank()) taskState.completed else status.getValue("completed").jsonPrimitive.int,
+                                total = if (phase.isBlank()) taskState.total else status.getValue("total").jsonPrimitive.int)))
                     }
                 }
             }
@@ -199,7 +217,7 @@ internal class CatalogBatchRunner(
         logger.debug { "[塔台航班] 正在处理“$displayName”" }
         fun phase(value: String) {
             val elapsed = stageStarted.elapsedNow().inWholeMilliseconds
-            logger.debug { "[塔台航班] “$displayName”阶段：$stage，耗时 ${elapsed} 毫秒" }
+            logger.debug { "[塔台航班] “$displayName”阶段：$stage，耗时 ${formatElapsed(elapsed)}" }
             stage = value
             stageStarted = TimeSource.Monotonic.markNow()
             logger.debug { "[塔台航班] “$displayName”阶段：$value" }
@@ -247,7 +265,7 @@ internal class CatalogBatchRunner(
             recordFailure(source.id, outcome)
         } finally {
             val elapsed = stageStarted.elapsedNow().inWholeMilliseconds
-            logger.debug { "[塔台航班] “$displayName”阶段：$stage，耗时 ${elapsed} 毫秒" }
+            logger.debug { "[塔台航班] “$displayName”阶段：$stage，耗时 ${formatElapsed(elapsed)}" }
             withContext(NonCancellable) {
                 update { state ->
                     val progress = state.towerTaskProgress[source.parentId] ?: CatalogTaskProgress()

@@ -67,7 +67,7 @@ func TestParseLinkDispatchesSimpleProxySchemes(t *testing.T) {
 	}
 }
 
-func TestParseLinkLeavesPlainHTTPUnhandled(t *testing.T) {
+func TestParseLinkAcceptsPlainHTTPProxy(t *testing.T) {
 	for _, input := range []string{
 		"http://proxy.example.com:8080",
 		"https://proxy.example.com",
@@ -78,8 +78,8 @@ func TestParseLinkLeavesPlainHTTPUnhandled(t *testing.T) {
 	} {
 		t.Run(input, func(t *testing.T) {
 			node, _, handled, err := parseLink(input)
-			if handled || err != nil || node != nil {
-				t.Fatalf("parseLink(%q) = %v handled=%v err=%v, want unhandled", input, node, handled, err)
+			if !handled || err != nil || node == nil || node["server"] == "" {
+				t.Fatalf("parseLink(%q) = %v handled=%v err=%v, want HTTP proxy", input, node, handled, err)
 			}
 		})
 	}
@@ -95,7 +95,7 @@ func TestParseEmitsSimpleProxyLinks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
-	if stats.Parsed != 3 || stats.Skipped != 1 || strings.Join(names, ",") != "S,H,T" {
+	if stats.Parsed != 4 || stats.Skipped != 0 || strings.Join(names, ",") != "S,H,T,HTTPS-example.com:443" {
 		t.Fatalf("unexpected stats %+v names %v", stats, names)
 	}
 }

@@ -184,9 +184,6 @@ func (s *Store) commit(ctx context.Context, r Refresh, mark func(string)) error 
 	if err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM tower_nodes WHERE tower_id=?", r.ID); err != nil {
-		return err
-	}
 	if err = commitRefreshNodes(ctx, tx, r); err != nil {
 		return err
 	}

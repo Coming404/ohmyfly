@@ -318,7 +318,7 @@ private fun AppFrame(
                         selectedIds.mapNotNull { it.toLongOrNull() }.toSet(), selectedTowerIds,
                         settingsSession.state.confirmedSettings ?: settings,
                         toolbarModifier = Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)
-                            .chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode),
+                            .chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode, com.ohmyfly.ui.SelectionToolbarShape),
                         onDone = { onSelectionMode(null); onSelection(emptySet()); onTowerSelection(emptySet()) })
                 }
             }

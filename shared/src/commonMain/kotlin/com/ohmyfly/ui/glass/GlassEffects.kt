@@ -15,23 +15,14 @@ import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.highlight.Highlight
 
 internal fun BackdropEffectScope.glassEffects(preset: GlassPreset, pressProgress: Float = 0f) {
-    val press = if (preset.liquidResponse) pressProgress.coerceIn(0f, 1f) else 0f
+    if (preset.convexLensEnabled) {
+        mochiRegular(preset)
+        return
+    }
     padding = maxOf(padding, preset.effectSamplingReachDp.dp.toPx())
     colorControls(brightness = preset.brightness, saturation = preset.saturation)
     blur(preset.effectiveBlurDp.dp.toPx())
-    if (preset.convexLensEnabled) {
-        val profile = preset.convexLensProfile
-        lens(
-            refractionHeight = profile.bezelWidthDp.dp.toPx(),
-            refractionAmount = size.minDimension * 0.5f * profile.interiorRefractionGain *
-                (1f + LiquidGlassParameters.pressMagnification * press),
-            depthEffect = true,
-            chromaticAberration = preset.effectiveChromaticAberration,
-            convexProfile = profile,
-            glassThicknessDp = profile.effectiveThicknessDp,
-            refractionScale = profile.refractionScale,
-        )
-    } else if (preset.liquidResponse) {
+    if (preset.liquidResponse) {
         // 常态保留背景折射；按压镜片由选中区域单独采样，避免整条导航一起放大。
         lens(
             refractionHeight = LiquidGlassParameters.restingRefractionDp.dp.toPx(),
@@ -55,9 +46,11 @@ internal fun Modifier.glassSurface(
     backdrop = backdrop,
     shape = { shape },
     effects = { glassEffects(preset, pressProgress()) },
-    highlight = { highlight.value },
+    highlight = { if (preset.convexLensEnabled) highlight.value.copy(alpha = 0f) else highlight.value },
     layerBlock = layerBlock,
     onDrawSurface = {
-        drawRect((preset.effectiveSurfaceColor ?: surface).copy(alpha = preset.effectiveSurfaceAlpha))
+        if (!preset.convexLensEnabled || preset.surfaceAlphaIsExplicit) {
+            drawRect((preset.effectiveSurfaceColor ?: surface).copy(alpha = preset.effectiveSurfaceAlpha))
+        }
     },
 )

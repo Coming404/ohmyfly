@@ -164,7 +164,12 @@ private fun AppSnackbar(data: SnackbarData, kind: AppMessageKind) {
             Modifier.defaultMinSize(minHeight = 48.dp).padding(SnackbarDefaults.InsideMargin),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = foreground)
+            StatusIcon(icon, when (kind) {
+                AppMessageKind.Default -> StatusSemantic.Info
+                AppMessageKind.Success -> StatusSemantic.Success
+                AppMessageKind.Failure, AppMessageKind.Error -> StatusSemantic.Error
+                AppMessageKind.Uncertain -> StatusSemantic.Warning
+            }, size = 24.dp)
             Spacer(Modifier.width(12.dp))
             Text(
                 text = data.visuals.message,

@@ -62,6 +62,7 @@ func groupRefresh(ctx context.Context, tx *sql.Tx, towerID int64) error {
 }
 
 // 代表节点与来源关联通过集合SQL写入，不逐节点返回ID或再次解码JSON。
+// 保留未变来源关联；覆盖节点配置时将当前来源视为已替换，等价于先删后插。
 func commitRefreshNodes(ctx context.Context, tx *sql.Tx, r Refresh) error {
 	_, err := tx.ExecContext(ctx, `INSERT INTO nodes(content_hash,name_key,output_key,config,name,type,server,port)
  SELECT n.content_hash,n.name_key,p.output_key,p.config,n.name,json_extract(p.config,'$.type'),
@@ -70,9 +71,9 @@ func commitRefreshNodes(ctx context.Context, tx *sql.Tx, r Refresh) error {
  WHERE n.tower_id=? AND n.generation=? AND n.eligible=1 AND n.representative=n.ordinal
  ORDER BY n.ordinal
  ON CONFLICT(content_hash,name_key) DO UPDATE SET
- config=CASE WHEN NOT EXISTS(SELECT 1 FROM tower_nodes t WHERE t.node_id=nodes.id) THEN excluded.config ELSE nodes.config END,
- name=CASE WHEN NOT EXISTS(SELECT 1 FROM tower_nodes t WHERE t.node_id=nodes.id) THEN excluded.name ELSE nodes.name END,
- output_key=CASE WHEN NOT EXISTS(SELECT 1 FROM tower_nodes t WHERE t.node_id=nodes.id) THEN excluded.output_key ELSE nodes.output_key END`, r.ID, r.Generation)
+ config=excluded.config,name=excluded.name,output_key=excluded.output_key
+ WHERE NOT EXISTS(SELECT 1 FROM tower_nodes t WHERE t.node_id=nodes.id AND t.tower_id<>?)
+ AND (nodes.config<>excluded.config OR nodes.name<>excluded.name OR nodes.output_key<>excluded.output_key)`, r.ID, r.Generation, r.ID)
 	if err != nil {
 		return err
 	}
@@ -81,6 +82,15 @@ func commitRefreshNodes(ctx context.Context, tx *sql.Tx, r Refresh) error {
  JOIN refresh_prepared p USING(tower_id,generation,ordinal)
  JOIN refresh_nodes representative ON representative.tower_id=n.tower_id AND representative.generation=n.generation AND representative.ordinal=n.representative
  JOIN nodes f ON f.content_hash=representative.content_hash AND f.name_key=representative.name_key
- WHERE n.tower_id=? AND n.generation=? AND n.eligible=1 AND n.representative>=0`, r.ID, r.Generation)
+ WHERE n.tower_id=? AND n.generation=? AND n.eligible=1 AND n.representative>=0
+ ON CONFLICT(tower_id,ordinal) DO UPDATE SET
+ node_id=excluded.node_id,source=excluded.source,eligible=excluded.eligible
+ WHERE tower_nodes.node_id<>excluded.node_id OR tower_nodes.source<>excluded.source OR tower_nodes.eligible<>excluded.eligible`, r.ID, r.Generation)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `DELETE FROM tower_nodes WHERE tower_id=? AND NOT EXISTS(
+ SELECT 1 FROM refresh_nodes n WHERE n.tower_id=tower_nodes.tower_id AND n.generation=?
+ AND n.ordinal=tower_nodes.ordinal AND n.eligible=1 AND n.representative>=0)`, r.ID, r.Generation)
 	return err
 }

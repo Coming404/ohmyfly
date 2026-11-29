@@ -19,7 +19,7 @@ class CatalogFeedbackTests(unittest.TestCase):
     def test_empty_states_overlay_the_list_viewport_center(self):
         for name in ('TowerLibraryList.kt', 'NodesScreen.kt'):
             source = (UI / name).read_text()
-            list_end = source.index('\n        }\n        if (catalog.')
+            list_end = source.index('        if (catalog.failure == null')
             empty_overlay = source.index('contentAlignment = Alignment.Center', list_end)
             self.assertLess(list_end, empty_overlay)
             self.assertIn('Modifier.fillMaxSize().padding(', source[list_end:])

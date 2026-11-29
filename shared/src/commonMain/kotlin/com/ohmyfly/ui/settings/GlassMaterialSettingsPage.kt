@@ -35,7 +35,6 @@ import com.ohmyfly.settings.AppSettings
 import com.ohmyfly.ui.CatalogToolbarAction
 import top.yukonga.miuix.kmp.basic.Icon
 import com.ohmyfly.settings.GlassMaterialSettings
-import com.ohmyfly.settings.GlassLensProfile
 import com.ohmyfly.settings.MaterialMode
 import com.ohmyfly.settings.SettingsLimits
 import com.ohmyfly.ui.CatalogTextButton
@@ -99,12 +98,8 @@ internal fun GlassMaterialSettingsPage(
         item {
             SettingsCard {
                 ToggleSetting(
-                    title = "凸透镜折射",
-                    summary = if (previewSettings.convexLensEnabled) {
-                        "凸面折射与固定光源"
-                    } else {
-                        "柔和折射与按压放大"
-                    },
+                    title = "Mochi Regular",
+                    summary = if (previewSettings.convexLensEnabled) "已启用" else "当前使用 Melox",
                     value = previewSettings.convexLensEnabled,
                     leadingIcon = SettingsIcons.Material,
                     onChange = { enabled ->
@@ -120,46 +115,11 @@ internal fun GlassMaterialSettingsPage(
                             secondLayerAlpha = currentSettings.secondLayerAlpha ?: recipe.effectiveSurfaceAlpha,
                             blurRadiusDp = currentSettings.blurRadiusDp ?: recipe.effectiveBlurDp,
                         )
-                        onChange("凸透镜折射") {
+                        onChange("Mochi Regular") {
                             it.copy(glassMaterial = it.glassMaterial.copy(convexLensEnabled = enabled))
                         }
                     },
                 )
-            }
-        }
-        item {
-            SettingsCard {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    GlassMaterialSlider(
-                        title = "凸透镜档位",
-                        value = previewSettings.convexLensProfile.ordinal.toFloat(),
-                        range = 0f..2f,
-                        steps = 1,
-                        valueLabel = { value ->
-                            val profile = GlassLensProfile.entries[value.roundToInt()]
-                            "${profile.label}  ${profile.bezelWidthDp.toInt()}/${profile.thicknessDp.toInt()} dp  φ 0.618"
-                        },
-                        minLabel = "pill",
-                        maxLabel = "card",
-                        onValueChange = { value ->
-                            previewSettings = previewSettings.copy(
-                                convexLensEnabled = true,
-                                convexLensProfile = GlassLensProfile.entries[value.roundToInt()],
-                            )
-                        },
-                        onValueChangeFinished = {
-                            val next = previewSettings.convexLensProfile
-                            if (next != currentSettings.convexLensProfile || !currentSettings.convexLensEnabled) {
-                                onChange("凸透镜档位") {
-                                    it.copy(glassMaterial = it.glassMaterial.copy(
-                                        convexLensEnabled = true,
-                                        convexLensProfile = next,
-                                    ))
-                                }
-                            }
-                        },
-                    )
-                }
             }
         }
         item {

@@ -81,7 +81,7 @@ internal fun SettingsHint(text: String, isError: Boolean = false) {
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
         liveRegion = LiveRegionMode.Polite
     }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        Icon(MirrorIcons.Alert, null, Modifier.size(16.dp), tint = color)
+        com.ohmyfly.ui.StatusIcon(MirrorIcons.Alert, com.ohmyfly.ui.StatusSemantic.Error)
         Text(text, fontSize = 12.sp, fontWeight = FontWeight.Normal, color = color, modifier = Modifier.weight(1f))
     }
 }

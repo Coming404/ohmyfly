@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/Coming404/ohmyfly/native-core/internal/flight"
+	"github.com/Coming404/ohmyfly/native-core/internal/orderedwork"
+	"slices"
 	"strings"
 )
 
@@ -53,19 +55,18 @@ func (s *Store) prepareRefresh(ctx context.Context, r Refresh) (preparedRules, e
 			return rules, errors.New("incomplete catalog refresh")
 		}
 		values := make([]preparedNode, 0, len(inputs))
-		for _, input := range inputs {
-			if err := ctx.Err(); err != nil {
-				return rules, err
-			}
-			if input.ordinal != next || next >= r.Count {
-				return rules, errors.New("noncontiguous catalog refresh")
-			}
-			value, err := prepareNode(input, tower, output)
-			if err != nil {
-				return rules, err
+		err = orderedwork.Run(ctx, slices.Values(inputs), func(input refreshInput) (preparedNode, error) {
+			return prepareNode(input, tower, output)
+		}, func(value preparedNode) error {
+			if value.Ordinal != next || next >= r.Count {
+				return errors.New("noncontiguous catalog refresh")
 			}
 			values = append(values, value)
 			next++
+			return nil
+		})
+		if err != nil {
+			return rules, err
 		}
 		if err = s.savePrepared(ctx, r, values); err != nil {
 			return rules, err

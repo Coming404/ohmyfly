@@ -13,7 +13,7 @@ import (
 func parseCatalogSubscription(ctx context.Context, id int64) (any, error) {
 	index := 0
 	nodes := catalogStore.NewParseWriter(id, "node")
-	stats, err := towerparse.Parse(catalogStore.ParseReader(ctx, id), func(value flight.Flight) error {
+	stats, err := towerparse.ParseContext(ctx, catalogStore.ParseReader(ctx, id), func(value flight.Flight) error {
 		node := subscriptionNode{Name: value.Name, Type: value.Type, Server: value.Server, Port: value.Port,
 			Fields: jsonSafeValue(value.Fields).(map[string]any), RawInput: value.RawInput,
 			SourceFormat: value.SourceFormat, FromBase64: value.FromBase64,

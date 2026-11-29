@@ -80,7 +80,12 @@ internal data class RefreshTicket(val id: Long, val generation: Long, val addres
 
 internal data class CatalogSyncResult(val total: Int, val failed: Int, val messages: List<String>)
 
-internal data class CatalogTaskProgress(val completed: Int = 0, val total: Int = 0)
+// 合并塔台的所有来源共用起点，避免较早完成的来源移除后计时倒退。
+internal data class CatalogTaskProgress(
+    val completed: Int = 0, val total: Int = 0,
+    val startedAt: kotlin.time.TimeMark = kotlin.time.TimeSource.Monotonic.markNow(),
+    val elapsedMillis: Long = 0,
+)
 
 internal data class CatalogState(
     val summary: CatalogSummary = CatalogSummary(), val towers: List<CatalogTower> = emptyList(),

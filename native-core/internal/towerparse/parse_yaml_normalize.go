@@ -131,6 +131,9 @@ func normalizeYAMLWS(record map[string]any) {
 	if early == 0 {
 		return
 	}
+	// YAML 锚点可能复用选项对象，独立节点正规化不能写入共享映射。
+	opts = maps.Clone(opts)
+	record["ws-opts"] = opts
 	opts["path"] = path
 	_, hasMax := opts["max-early-data"]
 	_, hasHeader := opts["early-data-header-name"]

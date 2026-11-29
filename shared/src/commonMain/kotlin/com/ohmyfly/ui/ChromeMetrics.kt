@@ -13,6 +13,9 @@ internal object ChromeMetrics {
     val LogLineHeight = 18.sp
     val LogRecordGap = 0.dp
     val LogCopyIconSize = 14.dp
+    val LogRefreshIconSize = LogCopyIconSize
+    val LogSectionHeight = 24.dp
+    val SettingsArrowWidth = 10.dp
     val ToolbarButtonSize = 44.dp
     val ToolbarIconSize = 20.dp
     val ToolbarLabelSize = 13.sp
@@ -22,6 +25,14 @@ internal object ChromeMetrics {
     val TopBarHeight = 54.dp
     val TitleCapsuleHeight = ControlSize
     val NavigationHeight = 62.dp
+    val NavigationIconSize = 22.dp
+    val NavigationLabelSize = 11.sp
+    val NavigationLabelHeight = 14.sp
+    val NavigationOuterInset = 24.dp
+    val NavigationMaxWidth = 420.dp
+    val NavigationInnerInset = 4.dp
+    val NavigationVerticalInset = 8.dp
+    val NavigationLabelGap = 1.dp
     val NavigationBottomInset = 28.dp
     val NavigationIndicatorHeight = 56.dp
     val NavigationIndicatorInset = 3.dp

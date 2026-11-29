@@ -16,41 +16,38 @@ internal data class GlassPreset(
     val chromaticAberration: Float = LiquidGlassParameters.pressChromaticAberration,
     val samplingReachDp: Float = LiquidGlassParameters.samplingReachDp,
     val convexLensEnabled: Boolean = false,
-    val convexLensProfile: com.ohmyfly.settings.GlassLensProfile = com.ohmyfly.settings.GlassLensProfile.Pill,
     val blurIsExplicit: Boolean = false,
     val surfaceAlphaIsExplicit: Boolean = false,
     val fillColor: Color? = null,
     val lightAngleDegrees: Float? = null,
+    val darkStyle: Boolean = false,
     val directLightIntensity: Float = 1f,
     val ambientLightIntensity: Float = LiquidGlassParameters.secondaryLightIntensity,
 ) {
     val effectiveBlurDp: Float
         get() = if (blurIsExplicit) blur else if (liquidResponse) {
-            if (convexLensEnabled) convexLensProfile.recipeBlurDp else LiquidGlassParameters.meloxBlurDp
+            if (convexLensEnabled) MochiRegularParameters.BlurDp else LiquidGlassParameters.meloxBlurDp
         } else blur
 
     val effectiveSurfaceAlpha: Float
-        get() = if (surfaceAlphaIsExplicit) surfaceAlpha else if (convexLensEnabled) {
-            LiquidGlassParameters.convexFillAlpha
-        } else surfaceAlpha
+        get() = if (surfaceAlphaIsExplicit) surfaceAlpha else if (convexLensEnabled) 0f else surfaceAlpha
 
     val effectiveSurfaceColor: Color?
         get() = fillColor
 
     val effectiveChromaticAberration: Float
-        get() = if (convexLensEnabled) convexLensProfile.dispersion else chromaticAberration
+        get() = chromaticAberration
 
     val effectSamplingReachDp: Float
         get() = maxOf(
             samplingReachDp,
             if (convexLensEnabled) {
-                (convexLensProfile.bezelWidthDp + convexLensProfile.thicknessDp) *
-                    convexLensProfile.refractionScale + blur + 2f
+                MochiRegularParameters.SamplingReachDp + effectiveBlurDp
             } else samplingReachDp,
         )
 }
 
-/** 默认液态玻璃配方取自 liquid-glass 的 pill、control、card presets。 */
+/** 常态与按压配方共用的 Melox 参数。 */
 internal object LiquidGlassParameters {
     const val blurRadiusDp = 2f
     const val meloxBlurDp = 2f
@@ -61,13 +58,6 @@ internal object LiquidGlassParameters {
     const val selectionShadowRadiusDp = 8f
     const val selectionShadowAlpha = 0.15f
     const val topBlurRadiusDp = 4f
-    const val convexFillAlpha = 0.2f
-    val convexFillColor = Color(0xFFC4C4C4)
-    const val convexBrightness = 0.15f
-    const val convexSaturation = 1.2f
-    const val convexLightAngleDegrees = 45f
-    const val convexDirectLightIntensity = 0.6f
-    const val convexAmbientLightIntensity = 0f
     const val saturation = 1.5f
     const val brightness = 0f
     const val fillAlphaLight = 0.4f

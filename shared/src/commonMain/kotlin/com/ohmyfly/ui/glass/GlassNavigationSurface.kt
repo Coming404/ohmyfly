@@ -53,16 +53,20 @@ internal fun GlassNavigationSurface(
     modifier: Modifier = Modifier,
 ) {
     var focusedIndex by remember { mutableIntStateOf(-1) }
+    val destinations = remember { AppDestination.entries.filter { it != AppDestination.Settings } }
+    val selectedIndex = destinations.indexOf(destination)
+    var lastMainIndex by remember { mutableIntStateOf(selectedIndex.coerceAtLeast(0)) }
+    androidx.compose.runtime.SideEffect { if (selectedIndex >= 0) lastMainIndex = selectedIndex }
     val motion = LocalAppMotionAllowed.current
     val preset = rememberAnimatedGlassPreset(materialMode, dark, enabled, motion)
         .withSettings(LocalChromeAppearance.current.materialSettings, dark)
     val response = rememberGlassNavigationGesture(
-        selectedIndex = destination.ordinal,
-        count = AppDestination.entries.size,
+        selectedIndex = if (selectedIndex >= 0) selectedIndex else lastMainIndex,
+        count = destinations.size,
         effectsEnabled = enabled,
         liquid = preset.liquidResponse,
         motionAllowed = motion,
-        onSelect = { onDestination(AppDestination.entries[it]) },
+        onSelect = { onDestination(destinations[it]) },
     )
     val highlight = rememberGlassHighlight(enabled, motion, preset)
     val surface = MiuixTheme.colorScheme.surface
@@ -97,7 +101,7 @@ internal fun GlassNavigationSurface(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlassNavigationTabs(
-                destination.ordinal, { onDestination(AppDestination.entries[it]) },
+                destinations, selectedIndex, { onDestination(destinations[it]) },
                 onFocusChange = { index, focused ->
                     if (focused) focusedIndex = index else if (focusedIndex == index) focusedIndex = -1
                 },
@@ -116,12 +120,12 @@ internal fun GlassNavigationSurface(
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlassNavigationTabs(destination.ordinal, {}, recording = true) {
+                GlassNavigationTabs(destinations, selectedIndex, {}, recording = true) {
                     1f + LiquidGlassParameters.pressMagnification * response.drag.pressProgress
                 }
             }
         }
-        GlassNavigationSelection(response, focusedIndex, dark, selectionBackdrop, preset, enabled)
+        if (selectedIndex >= 0) GlassNavigationSelection(response, focusedIndex, dark, selectionBackdrop, preset, enabled)
     }
 }
 
@@ -157,6 +161,14 @@ private fun BoxScope.GlassNavigationSelection(
                         depthEffect = true,
                         chromaticAberration = preset.effectiveChromaticAberration,
                     )
+                },
+                layerBlock = {
+                    // 镜片与录制图标一起放大，边缘不再截断放大后的文字。
+                    scaleX = response.drag.scaleX
+                    scaleY = response.drag.scaleY
+                    val velocity = response.drag.velocity / 10f
+                    scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
+                    scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
                 },
                 onDrawSurface = {
                     val progress = response.drag.pressProgress

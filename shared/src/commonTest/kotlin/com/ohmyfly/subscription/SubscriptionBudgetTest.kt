@@ -31,8 +31,10 @@ class SubscriptionBudgetTest {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { error("must not parse") }, Clock { testScheduler.currentTime })
             val result = importer.importSubscription("https://sub.example/p", SubscriptionSettings(timeoutSeconds = 3, retries = 1))
             assertEquals("请求超时", result.failure)
-            assertEquals(listOf<String?>("mihomo/1.19.33", "mihomo/1.19.33", "v2rayN/7.20.4", "v2rayN/7.20.4"), agents)
-            assertEquals(12000L, testScheduler.currentTime)
+            assertEquals(2, agents.count { it == "mihomo/1.19.33" })
+            assertEquals(2, agents.count { it == "v2rayN/7.20.4" })
+            assertEquals(2, agents.count { it == "clash-verge/v2.5.2" })
+            kotlin.test.assertTrue(testScheduler.currentTime in 6100L..6200L)
         } finally { client.close() }
     }
 
@@ -44,7 +46,7 @@ class SubscriptionBudgetTest {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { error("must not parse") }, Clock { testScheduler.currentTime })
             val result = importer.importSubscription("https://sub.example/p", SubscriptionSettings(timeoutSeconds = 3, retries = 5, userAgent = "a|b"))
             assertEquals("请求超时", result.failure)
-            assertEquals(4, requests)
+            assertEquals(8, requests)
             assertEquals(12000L, testScheduler.currentTime)
         } finally { client.close() }
     }
@@ -66,7 +68,7 @@ class SubscriptionBudgetTest {
             val result = importer.importSubscription("https://sub.example/p", SubscriptionSettings(timeoutSeconds = 30, userAgent = "a|b|c"))
             assertNull(result.failure)
             assertEquals(listOf("first"), result.nodes.map { it.name })
-            assertEquals(2, requests)
+            assertEquals(3, requests)
             assertEquals(15000L, testScheduler.currentTime)
         } finally { client.close() }
     }

@@ -41,7 +41,15 @@ private fun FlightLibraryList(listState: LazyListState, catalog: CatalogState, s
     var expanded by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val inSelection = selectionMode == CatalogSelectionMode.Nodes
     LaunchedEffect(selectionMode) { if (inSelection) expanded = emptyList() }
-    LaunchedEffect(catalog.appliedFilter) { listState.scrollToItem(0) }
+    // 页面重新进入时保留位置；只有筛选内容变化才回到列表顶部。
+    var positionedFilter by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(catalog.appliedFilter) {
+        val filter = catalog.appliedFilter
+        val identity = listOf(filter.groupId.toString(), filter.status, filter.enabled.toString(),
+            filter.search, filter.includePattern, filter.excludePattern) + filter.protocols.sorted()
+        if (positionedFilter != null && positionedFilter != identity) listState.scrollToItem(0)
+        positionedFilter = identity
+    }
     val count = catalog.matchCount ?: 0
     val hasStatus = catalog.failure != null || !catalog.ready || catalog.matchCount == null || catalog.measurementsFailure != null
     val searchVisibility = rememberSearchVisibility(searchState.expanded)
@@ -99,6 +107,7 @@ private fun FlightLibraryList(listState: LazyListState, catalog: CatalogState, s
                 expanded = flight.id in expanded, selectionMode = inSelection)
         }
         }
+        FlightScrollBar(listState, contentPadding)
         if (catalog.failure == null && catalog.ready && catalog.matchCount != null && count == 0L) {
             val noFlights = catalog.summary.flights == 0L
             val emptyGroup = !noFlights && catalog.appliedFilter.let {

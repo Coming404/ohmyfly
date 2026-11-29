@@ -78,7 +78,7 @@ class SettingsNavigationTests(unittest.TestCase):
         self.assertIn('pageStateHolder.SaveableStateProvider(AppDestination.entries[page].name)', app)
         self.assertIn('rememberSaveable { mutableStateOf(emptyList<Long>()) }',
                       (COMMON / 'ui/NodesScreen.kt').read_text())
-        self.assertIn('LaunchedEffect(catalog.appliedFilter) { listState.scrollToItem(0) }',
+        self.assertIn('if (positionedFilter != null && positionedFilter != identity) listState.scrollToItem(0)',
                       (COMMON / 'ui/NodesScreen.kt').read_text())
         self.assertIn('LiquidGlassParameters.topBlurRadiusDp.dp.toPx()', app)
         self.assertNotIn('settings.glassMaterial.blurRadiusDp ?: glassPreset(MaterialMode.LiquidGlass, dark).blur', app)

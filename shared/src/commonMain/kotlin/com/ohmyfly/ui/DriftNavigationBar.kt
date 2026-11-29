@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.utils.Platform
 import top.yukonga.miuix.kmp.utils.platform
 import com.ohmyfly.settings.MaterialMode
-import com.ohmyfly.ui.glass.GlassNavigationSurface
+import com.ohmyfly.ui.glass.SplitGlassNavigation
 import top.yukonga.miuix.kmp.blur.Backdrop
 
 @Composable
@@ -35,17 +35,17 @@ internal fun DriftNavigationBar(
                 else Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     .padding(bottom = 8.dp))
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = ChromeMetrics.NavigationOuterInset),
         contentAlignment = Alignment.Center,
     ) {
-        GlassNavigationSurface(
+        SplitGlassNavigation(
             destination = destination,
             onDestination = onDestination,
             backdrop = backdrop,
             enabled = glassEnabled,
             dark = dark,
-            materialMode = materialMode,
-            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+            mode = materialMode,
+            modifier = Modifier.widthIn(max = ChromeMetrics.NavigationMaxWidth).fillMaxWidth(),
         )
     }
 }

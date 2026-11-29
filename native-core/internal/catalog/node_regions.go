@@ -42,18 +42,19 @@ func initRegions(ctx context.Context, tx *sql.Tx, version int) error {
 
 // applyNameRegions 有界读取完整名称；名称结果与手动值分别保存，避免覆盖手动值。
 func applyNameRegions(ctx context.Context, tx *sql.Tx, towerID int64) error {
+	const batchSize = 500
 	var anchor int64
 	for {
 		query := "SELECT id,name FROM nodes WHERE id>?"
-		args := []any{anchor}
+		args := []any{anchor, batchSize}
 		if towerID != 0 {
 			// 在来源索引内先取有界节点集合，避免每批重复展开整座塔台。
 			query = `SELECT id,name FROM nodes WHERE id IN (
  SELECT DISTINCT node_id FROM tower_nodes WHERE tower_id=? AND node_id>?
- ORDER BY node_id LIMIT 100)`
-			args = []any{towerID, anchor}
+ ORDER BY node_id LIMIT ?)`
+			args = []any{towerID, anchor, batchSize, batchSize}
 		}
-		rows, err := tx.QueryContext(ctx, query+" ORDER BY id LIMIT 100", args...)
+		rows, err := tx.QueryContext(ctx, query+" ORDER BY id LIMIT ?", args...)
 		if err != nil {
 			return err
 		}
@@ -61,7 +62,7 @@ func applyNameRegions(ctx context.Context, tx *sql.Tx, towerID int64) error {
 			id   int64
 			name string
 		}
-		items := make([]item, 0, 100)
+		items := make([]item, 0, batchSize)
 		for rows.Next() {
 			var v item
 			if err = rows.Scan(&v.id, &v.name); err != nil {

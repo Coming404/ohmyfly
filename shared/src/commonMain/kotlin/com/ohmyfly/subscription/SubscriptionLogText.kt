@@ -13,15 +13,28 @@ internal fun subscriptionUserAgentDescription(value: String?): String = when (va
 internal fun subscriptionFailureDescription(reason: String): String = when (reason) {
     "订阅请求失败" -> "塔台请求失败：网络连接中断，请检查网络后重试"
     "订阅解析失败" -> "塔台内容解析失败：格式无法识别或节点字段无效"
+    "HTTP 400" -> "请求格式有误，请检查订阅地址（HTTP 400）"
     "HTTP 401" -> "服务器要求身份验证（HTTP 401）"
     "HTTP 403" -> "服务器拒绝访问（HTTP 403）"
     "HTTP 404" -> "服务器未找到订阅资源（HTTP 404）"
-    "HTTP 429" -> "请求过于频繁，服务器限制访问（HTTP 429）"
+    "HTTP 405" -> "服务器不支持此请求方式（HTTP 405）"
+    "HTTP 408" -> "服务器等待请求超时，请重试（HTTP 408）"
+    "HTTP 410" -> "订阅资源已被移除，请更新订阅地址（HTTP 410）"
+    "HTTP 429" -> "请求过于频繁，请稍后重试（HTTP 429）"
+    "HTTP 451" -> "此资源因法律限制无法访问（HTTP 451）"
     "HTTP 500" -> "服务器内部错误（HTTP 500）"
     "HTTP 502" -> "服务器网关收到无效响应（HTTP 502）"
     "HTTP 503" -> "服务器暂时无法提供服务（HTTP 503）"
     "HTTP 504" -> "服务器网关等待上游响应超时（HTTP 504）"
-    else -> reason
+    else -> {
+        val status = Regex("^HTTP ([0-9]{3})$").matchEntire(reason)?.groupValues?.get(1)?.toIntOrNull()
+        when (status) {
+            in 300..399 -> "订阅地址重定向失败，请更新地址（$reason）"
+            in 400..499 -> "服务器未接受请求，请检查订阅地址（$reason）"
+            in 500..599 -> "服务器暂时出错，请稍后重试（$reason）"
+            else -> reason
+        }
+    }
 }
 
 // 网络异常按用户能采取行动的原因分类，不将凭据或底层异常链放入通知。

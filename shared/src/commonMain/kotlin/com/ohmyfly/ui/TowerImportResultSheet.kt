@@ -33,7 +33,7 @@ internal fun TowerImportResultSheet(tower: CatalogTower, onClose: () -> Unit) {
                 HorizontalDivider()
                 result.details.forEach { detail -> CatalogNotice(detail, CatalogNoticeKind.Warning) }
             }
-            if (tower.failure.isNotBlank()) CatalogNotice(tower.failure)
+            if (tower.failure.isNotBlank()) CatalogNotice(com.ohmyfly.subscription.subscriptionFailureDescription(tower.failure))
             CatalogTextButton("完成", onClick = hapticClick(onClose), modifier = Modifier.fillMaxWidth())
         }
     }

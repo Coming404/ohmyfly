@@ -1,6 +1,7 @@
 package towerparse
 
 import (
+	"context"
 	"io"
 
 	"github.com/Coming404/ohmyfly/native-core/internal/flight"
@@ -60,4 +61,9 @@ func (s *Stats) provider(provider ProxyProvider) {
 // Parse reads a tower and emits each supported flight as soon as it is parsed.
 func Parse(r io.Reader, emit func(flight.Flight) error) (Stats, error) {
 	return parseReader(r, emit)
+}
+
+// ParseContext 让原生操作取消传入内部节点工作池，所有工作协程退出后才返回。
+func ParseContext(ctx context.Context, r io.Reader, emit func(flight.Flight) error) (Stats, error) {
+	return parseReaderContext(ctx, r, emit)
 }
