@@ -59,7 +59,7 @@ internal fun TowerIdentity(tower: CatalogTower, loading: Boolean, progress: Cata
             if (loading) {
                 val elapsed = progress?.elapsedMillis ?: 0L
                 Row(Modifier.background(colors.primary.copy(alpha = if (colors.background.luminance() < 0.5f) 0.16f else 0.08f),
-                    AppCorners.shape(AppCorners.Capsule)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    AppCorners.Capsule).padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(syncProgress, modifier = Modifier.weight(1f, fill = false),
@@ -151,7 +151,7 @@ internal fun TowerStatusBadge(tower: CatalogTower, loading: Boolean) {
     }
     val background = if (normal && dark) Color(0xFFB6DCC2)
         else color.copy(alpha = if (dark) 0.22f else 0.13f)
-    Row(Modifier.background(background, AppCorners.shape(AppCorners.Capsule))
+    Row(Modifier.background(background, AppCorners.Capsule)
         .padding(start = 4.dp, end = 9.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         StatusIcon(icon, when {
