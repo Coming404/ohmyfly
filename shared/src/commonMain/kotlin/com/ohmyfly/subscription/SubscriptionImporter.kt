@@ -227,7 +227,11 @@ internal class SubscriptionImporter(
                 } else candidates.accept(index, download)
                 logger.debug { "[订阅 $operation] 第 ${index + 1} 个 UA 候选已处理；${if (usable) "有效结果已纳入完整择优" else "当前线路尚无可用结果"}" }
                 if (usable) return
-                if (!retryable || retries >= settings.retries) break
+                if (!retryable) break
+                if (retries >= settings.retries) {
+                    logger.debug { "[订阅 $operation] 第 ${index + 1} 个 UA 候选当前线路已用完 ${settings.retries} 次重试机会" }
+                    break
+                }
                 retries++
                 logger.debug { "[订阅 $operation] 第 ${index + 1} 个 UA 候选将以相同 UA 进行第 $retries 次重试" }
             }
