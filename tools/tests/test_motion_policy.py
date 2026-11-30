@@ -60,6 +60,9 @@ class MotionPolicyTests(unittest.TestCase):
         self.assertIn('onDragCancelled = {\n', gesture)
         self.assertIn('updateValue(selected.toFloat())', gesture)
         drag = (GLASS / 'DampedDragAnimation.kt').read_text()
+        self.assertIn('handleTaps = true', drag)
+        self.assertIn('if (dragging || handleTaps)', drag)
+        self.assertIn('change.consume()\n                        onDragEnd(change)\n                        finished = true', drag)
         release = drag[drag.index('fun release()'):drag.index('fun updateValue(')]
         self.assertIn('if (!motionAllowed() || !deformationAllowed())', release)
         self.assertIn('scaleXAnimation.snapTo(initialScale)', release)

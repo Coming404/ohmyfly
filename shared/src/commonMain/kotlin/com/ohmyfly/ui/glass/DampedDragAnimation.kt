@@ -78,6 +78,7 @@ internal class DampedDragAnimation(
 
     val modifier: Modifier = Modifier.pointerInput(this) {
         inspectDragGestures(
+            handleTaps = true,
             onDragStart = { down ->
                 onDragStarted(down.position)
                 press()
@@ -188,6 +189,7 @@ internal class DampedDragAnimation(
 }
 
 internal suspend fun PointerInputScope.inspectDragGestures(
+    handleTaps: Boolean = false,
     onDragStart: (down: PointerInputChange) -> Unit = {},
     onDragEnd: (change: PointerInputChange) -> Unit = {},
     onDragCancel: () -> Unit = {},
@@ -211,9 +213,8 @@ internal suspend fun PointerInputScope.inspectDragGestures(
                         pointer = replacement.id
                         continue
                     }
-                    // Let selectable own taps, keyboard and accessibility activation. A drag
-                    // consumes movement after slop, so it cannot also activate the release tab.
-                    if (dragging) {
+                    // 导航触摸由同一状态机提交；普通抬手不能再走取消回退。
+                    if (dragging || handleTaps) {
                         change.consume()
                         onDragEnd(change)
                         finished = true

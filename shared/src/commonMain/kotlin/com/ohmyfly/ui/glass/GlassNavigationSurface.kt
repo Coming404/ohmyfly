@@ -53,20 +53,16 @@ internal fun GlassNavigationSurface(
     modifier: Modifier = Modifier,
 ) {
     var focusedIndex by remember { mutableIntStateOf(-1) }
-    val destinations = remember { AppDestination.entries.filter { it != AppDestination.Settings } }
-    val selectedIndex = destinations.indexOf(destination)
-    var lastMainIndex by remember { mutableIntStateOf(selectedIndex.coerceAtLeast(0)) }
-    androidx.compose.runtime.SideEffect { if (selectedIndex >= 0) lastMainIndex = selectedIndex }
     val motion = LocalAppMotionAllowed.current
     val preset = rememberAnimatedGlassPreset(materialMode, dark, enabled, motion)
         .withSettings(LocalChromeAppearance.current.materialSettings, dark)
     val response = rememberGlassNavigationGesture(
-        selectedIndex = if (selectedIndex >= 0) selectedIndex else lastMainIndex,
-        count = destinations.size,
+        selectedIndex = destination.ordinal,
+        count = AppDestination.entries.size,
         effectsEnabled = enabled,
         liquid = preset.liquidResponse,
         motionAllowed = motion,
-        onSelect = { onDestination(destinations[it]) },
+        onSelect = com.ohmyfly.ui.hapticChange { index: Int -> onDestination(AppDestination.entries[index]) },
     )
     val highlight = rememberGlassHighlight(enabled, motion, preset)
     val surface = MiuixTheme.colorScheme.surface
@@ -75,6 +71,9 @@ internal fun GlassNavigationSurface(
     val spot = if (enabled && preset.liquidResponse && motion) response.spot else null
     val tabsBackdrop = rememberLayerBackdrop()
     val selectionBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
+    val recordingPreset = if (preset.liquidResponse && !preset.convexLensEnabled) preset.copy(
+        blur = LiquidGlassParameters.recordingBlurDp, blurIsExplicit = true,
+    ) else preset
     Box(
         modifier = modifier
             .onSizeChanged { response.width = it.width.toFloat() }
@@ -101,7 +100,7 @@ internal fun GlassNavigationSurface(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlassNavigationTabs(
-                destinations, selectedIndex, { onDestination(destinations[it]) },
+                destination.ordinal, { onDestination(AppDestination.entries[it]) },
                 onFocusChange = { index, focused ->
                     if (focused) focusedIndex = index else if (focusedIndex == index) focusedIndex = -1
                 },
@@ -114,18 +113,23 @@ internal fun GlassNavigationSurface(
                 modifier = Modifier.matchParentSize().clearAndSetSemantics {}
                     .graphicsLayer { alpha = 0f }
                     .layerBackdrop(tabsBackdrop)
-                    .glassSurface(backdrop, NavigationBarShape, preset, tint, highlight,
-                        pressProgress = { response.drag.pressProgress })
+                    .drawBackdrop(backdrop = backdrop, shape = { NavigationBarShape },
+                        effects = { glassEffects(recordingPreset) },
+                        onDrawSurface = {
+                            if (!preset.convexLensEnabled || preset.surfaceAlphaIsExplicit) {
+                                drawRect((preset.effectiveSurfaceColor ?: tint).copy(alpha = preset.effectiveSurfaceAlpha))
+                            }
+                        })
                     .clip(NavigationBarShape)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlassNavigationTabs(destinations, selectedIndex, {}, recording = true) {
+                GlassNavigationTabs(destination.ordinal, {}, recording = true) {
                     1f + LiquidGlassParameters.pressMagnification * response.drag.pressProgress
                 }
             }
         }
-        if (selectedIndex >= 0) GlassNavigationSelection(response, focusedIndex, dark, selectionBackdrop, preset, enabled)
+        GlassNavigationSelection(response, focusedIndex, dark, selectionBackdrop, preset, enabled)
     }
 }
 
@@ -140,12 +144,17 @@ private fun BoxScope.GlassNavigationSelection(
 ) {
     if (response.tabWidth <= 0f) return
     val tabWidth = with(LocalDensity.current) { response.tabWidth.toDp() }
+    val melox = preset.liquidResponse && !preset.convexLensEnabled
+    val pillHighlight = rememberGlassHighlight(enabled && melox, LocalAppMotionAllowed.current, preset,
+        extraDegrees = LiquidGlassParameters.selectionLightOffsetDegrees)
     val indicatorInset = if (top.yukonga.miuix.kmp.utils.platform() == top.yukonga.miuix.kmp.utils.Platform.IOS) {
         com.ohmyfly.ui.ChromeMetrics.NavigationIndicatorInset
     } else 4.dp
     Box(Modifier.matchParentSize().padding(horizontal = 4.dp, vertical = indicatorInset).clearAndSetSemantics {}) {
         val pillShape = NavigationBarShape
-        val selectionFill = MiuixTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.18f else 0.08f)
+        val selectionFill = if (melox) (if (dark) Color.White else Color.Black)
+            .copy(alpha = LiquidGlassParameters.selectionFillAlpha)
+            else MiuixTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.18f else 0.08f)
         val pill = Modifier.fillMaxHeight().width(tabWidth).graphicsLayer {
             translationX = glassTabOffset(response.drag.value, response.tabWidth, response.ltr)
         }
@@ -162,6 +171,9 @@ private fun BoxScope.GlassNavigationSelection(
                         chromaticAberration = preset.effectiveChromaticAberration,
                     )
                 },
+                highlight = {
+                    pillHighlight.value.copy(alpha = if (melox) response.drag.pressProgress else 0f)
+                },
                 layerBlock = {
                     // 镜片与录制图标一起放大，边缘不再截断放大后的文字。
                     scaleX = response.drag.scaleX
@@ -173,6 +185,7 @@ private fun BoxScope.GlassNavigationSelection(
                 onDrawSurface = {
                     val progress = response.drag.pressProgress
                     drawRect(selectionFill.copy(alpha = selectionFill.alpha * (1f - progress)))
+                    if (melox) drawRect(Color.Black.copy(alpha = LiquidGlassParameters.selectionPressedTintAlpha * progress))
                 },
             ).innerShadow(pillShape) {
                 val progress = if (preset.liquidResponse) response.drag.pressProgress else 0f
@@ -181,7 +194,7 @@ private fun BoxScope.GlassNavigationSelection(
                     color = Color.Black.copy(alpha = LiquidGlassParameters.selectionShadowAlpha),
                     alpha = progress,
                 ) else null
-            }.clip(pillShape)
+            }
         } else {
             pill.background(selectionFill, pillShape)
         }

@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.ohmyfly.ui.glass
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -44,7 +44,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** The recording copy is drawing only: no selectable, pointer input or focus targets. */
 @Composable
 internal fun RowScope.GlassNavigationTabs(
-    destinations: List<AppDestination> = AppDestination.entries,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     recording: Boolean = false,
@@ -53,12 +52,9 @@ internal fun RowScope.GlassNavigationTabs(
 ) {
     val select = if (recording) onSelect else hapticChange(onSelect)
     val minimumHeight = ChromeMetrics.NavigationHeight
-    destinations.forEachIndexed { index, item ->
-        val selected = index == selectedIndex
-        val interaction = remember { MutableInteractionSource() }
-        val pressed by interaction.collectIsPressedAsState()
-        val tint = if (recording || selected) MiuixTheme.colorScheme.primary else appIconTint()
-        val color = if (!recording && pressed) tint.copy(alpha = 0.6f) else tint
+    AppDestination.entries.forEachIndexed { index, item ->
+        val isSelected = index == selectedIndex
+        val color = if (recording || isSelected) MiuixTheme.colorScheme.primary else appIconTint()
         val input = if (recording) Modifier else Modifier
             .onFocusChanged { onFocusChange(index, it.isFocused) }
             .onPreviewKeyEvent { event ->
@@ -66,13 +62,13 @@ internal fun RowScope.GlassNavigationTabs(
                 if (activation && event.type == KeyEventType.KeyUp) select(index)
                 activation
             }
-            .selectable(
-                selected = selected,
-                onClick = { select(index) },
-                role = Role.Tab,
-                interactionSource = interaction,
-                indication = null,
-            )
+            .semantics(mergeDescendants = true) {
+                selected = isSelected
+                role = Role.Tab
+                onClick { select(index); true }
+            }
+            .focusable()
+
         Column(
             modifier = Modifier.weight(1f).heightIn(min = minimumHeight)
                 .then(input)
@@ -82,7 +78,7 @@ internal fun RowScope.GlassNavigationTabs(
             verticalArrangement = Arrangement.spacedBy(ChromeMetrics.NavigationLabelGap, Alignment.CenterVertically),
         ) {
             Icon(item.icon, contentDescription = null, modifier = Modifier.size(ChromeMetrics.NavigationIconSize), tint = color)
-            NavigationLabel(item.label, selected, color)
+            NavigationLabel(item.label, isSelected, color)
         }
     }
 }

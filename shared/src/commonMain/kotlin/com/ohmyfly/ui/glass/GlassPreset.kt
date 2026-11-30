@@ -51,6 +51,10 @@ internal data class GlassPreset(
 internal object LiquidGlassParameters {
     const val blurRadiusDp = 2f
     const val meloxBlurDp = 2f
+    const val recordingBlurDp = 4f
+    const val selectionFillAlpha = 0.1f
+    const val selectionPressedTintAlpha = 0.03f
+    const val selectionLightOffsetDegrees = 90f
     const val restingRefractionDp = 24f
     const val pressRefractionHeightDp = 10f
     const val pressRefractionAmountDp = 14f

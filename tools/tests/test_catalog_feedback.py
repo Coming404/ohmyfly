@@ -57,7 +57,8 @@ class CatalogFeedbackTests(unittest.TestCase):
         nav = (UI / 'glass/GlassNavigationSurface.kt').read_text()
         self.assertIn('Pill("pill", 10f, 38f, 0.618f)', profiles)
         self.assertNotIn('copy(convexLensEnabled = false)', nav)
-        self.assertEqual(2, nav.count('backdrop, NavigationBarShape, preset, tint, highlight'))
+        self.assertEqual(1, nav.count('backdrop, NavigationBarShape, preset, tint, highlight'))
+        self.assertIn('effects = { glassEffects(recordingPreset) }', nav)
         self.assertNotIn('glassNavigationCapsule', nav)
 
     def test_large_subscription_body_is_decoded_once(self):

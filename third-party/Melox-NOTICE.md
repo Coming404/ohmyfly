@@ -43,9 +43,13 @@ supersede GPL obligations.
   radius-to-sigma conversion on iOS.
 - Retain offscreen accent icon/label recording and CombinedBackdrop sampling;
   split the original 655-line navigation by drawing, tabs, gestures and lighting.
-- Keep the app's existing five destinations, one committed destination state,
-  24dp icons / 11sp always-visible labels, 4dp gap, font-growing minimum 64dp
-  cells, safe-area and keyboard/accessibility behavior.
+- Keep the app's existing five destinations and one committed destination state,
+  22dp icons / 11sp always-visible labels, font-growing minimum 62dp cells,
+  safe-area and keyboard/accessibility behavior.
+- Touch taps and drags share one completion path; ordinary pointer release does
+  not cancel back to the old tab. Tabs expose keyboard and accessibility activation
+  without a second touch-click handler. Restore the separate 4dp recording blur,
+  press-only 90-degree lens highlight and original 0.1/0.03 selection tint.
 - Drive both bars from one four-mode preset table. Disable recording and sensor
   use for reduced transparency or unavailable runtime shaders; suppress liquid
   deformation and nonessential light motion when platform animation scale is zero.
