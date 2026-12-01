@@ -12,7 +12,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
-import platform.Foundation.NSObject
+import platform.darwin.NSObject
 import platform.UIKit.UIScrollView
 import platform.UIKit.UIScrollViewDelegateProtocol
 
