@@ -61,12 +61,19 @@ internal fun DriftTopBar(
     onBack: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val onTop = LocalScrollToTop.current
+    val canTapToTop = onTop != null && top.yukonga.miuix.kmp.utils.platform() != top.yukonga.miuix.kmp.utils.Platform.IOS
+    val tapToTop = if (canTapToTop) {
+        Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+            onClickLabel = "回到顶部", onClick = onTop)
+    } else Modifier
     val safeArea = Modifier.windowInsetsPadding(
         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
     )
-    // 没有固定内容时只提供安全区，不留下空的顶栏主体。
+    // Android 留出应用内回顶热区；iOS 无标题时仍只保留系统安全区。
     if (title.isEmpty() && onBack == null && actions == null) {
-        Spacer(Modifier.fillMaxWidth().then(safeArea))
+        Spacer(Modifier.fillMaxWidth().then(safeArea).then(tapToTop)
+            .heightIn(min = if (canTapToTop) ChromeMetrics.ControlSize else 0.dp))
         return
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -90,7 +97,9 @@ internal fun DriftTopBar(
                     iconModifier = Modifier.graphicsLayer { scaleX = if (rtl) 1f else -1f },
                 )
             }
-            if (title.isNotEmpty()) Box(Modifier.weight(1f)) {
+            // 回顶仅覆盖标题和留白，返回与操作按钮（包括禁用态）保持独立。
+            if (title.isNotEmpty()) Box(Modifier.weight(1f).heightIn(min = ChromeMetrics.ControlSize).then(tapToTop),
+                contentAlignment = Alignment.CenterStart) {
                 if (titleCapsule || titleCount != null) Row(Modifier.then(surface()).heightIn(min = ChromeMetrics.TitleCapsuleHeight)
                     .padding(horizontal = ChromeMetrics.TitleInset).semantics { heading() },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -101,7 +110,7 @@ internal fun DriftTopBar(
                 } else Text(title, modifier = Modifier.semantics { heading() }, fontSize = ChromeMetrics.TitleSize,
                     fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else Spacer(Modifier.weight(1f))
+            } else Spacer(Modifier.weight(1f).heightIn(min = ChromeMetrics.ControlSize).then(tapToTop))
             if (actions != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, content = actions)
             }

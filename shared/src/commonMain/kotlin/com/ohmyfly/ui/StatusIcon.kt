@@ -16,6 +16,13 @@ import top.yukonga.miuix.kmp.basic.Icon
 
 internal enum class StatusSemantic { Success, Error, Warning, Info, Pending }
 
+internal object StatusIconMetrics {
+    val Inline = 16.dp
+    val Notification = 20.dp
+    val Empty = 56.dp
+    const val SymbolRatio = 0.65f
+}
+
 // 实色底保持足够深，白色图标在浅深主题下均有明确对比。
 internal fun statusIconColor(semantic: StatusSemantic): Color = when (semantic) {
     StatusSemantic.Success -> Color(0xFF237C45)
@@ -28,10 +35,10 @@ internal fun statusIconColor(semantic: StatusSemantic): Color = when (semantic) 
 @Composable
 internal fun StatusIcon(
     icon: ImageVector, semantic: StatusSemantic, description: String? = null,
-    size: Dp = 20.dp,
+    size: Dp = StatusIconMetrics.Inline,
 ) {
     Box(Modifier.size(size).background(statusIconColor(semantic), CircleShape),
         contentAlignment = Alignment.Center) {
-        Icon(icon, description, Modifier.size(size * 0.65f), tint = Color.White)
+        Icon(icon, description, Modifier.size(size * StatusIconMetrics.SymbolRatio), tint = Color.White)
     }
 }

@@ -74,7 +74,7 @@ internal fun CatalogEmpty(
 ) {
     Column(modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-        StatusIcon(icon, StatusSemantic.Info, size = 72.dp)
+        StatusIcon(icon, StatusSemantic.Info, size = StatusIconMetrics.Empty)
         Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (hint.isNotBlank()) Text(hint, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,

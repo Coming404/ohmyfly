@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS node_regions (
 );
 `
 
-// initRegions 随目录 v2 升级同步内置名称并重识别旧节点，后续启动不重复写入目录。
+// initRegions 在目录升级时同步内置名称并重识别旧节点，后续启动不重复写入目录。
 func initRegions(ctx context.Context, tx *sql.Tx, version int) error {
 	if _, err := tx.ExecContext(ctx, nodeRegionSchema); err != nil {
 		return err
@@ -29,7 +29,7 @@ func initRegions(ctx context.Context, tx *sql.Tx, version int) error {
 	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM region_catalog").Scan(&count); err != nil {
 		return err
 	}
-	if version >= 4 && count > 0 {
+	if version >= catalogVersion && count > 0 {
 		return nil
 	}
 	for _, row := range regionCatalogRows {

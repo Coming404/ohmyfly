@@ -217,6 +217,7 @@ private fun AppContent(
     val settingsState = rememberLazyListState()
 
     AppTheme(dynamicColorSeed, dark, settings.materialMode, settings.accentPalette) {
+        AppScrollToTop(destination, listOf(overviewState, subscriptionsState, speedState, nodesState, settingsState)) {
         AppFrame(
             dark, settings, settingsSession, onRetryRead, destination, settingsChild, settingsBack,
             mirrorPage, mirrorAdd, logsPage, logClear, selectedIds, onSelection = { selectedIds = it },
@@ -252,9 +253,9 @@ private fun AppContent(
                 nodesState = nodesState, settingsState = settingsState, padding = padding,
             )
         }
+        }
     }
 }
-
 @Composable
 private fun AppFrame(
     dark: Boolean,
@@ -318,7 +319,7 @@ private fun AppFrame(
                         selectedIds.mapNotNull { it.toLongOrNull() }.toSet(), selectedTowerIds,
                         settingsSession.state.confirmedSettings ?: settings,
                         toolbarModifier = Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)
-                            .chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode, com.ohmyfly.ui.SelectionToolbarShape),
+                            .chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode, NavigationBarShape),
                         onDone = { onSelectionMode(null); onSelection(emptySet()); onTowerSelection(emptySet()) })
                 }
             }
@@ -394,7 +395,6 @@ private fun ApplyOutputDeduplication(ready: Boolean, session: SettingsSession) {
         }
     }
 }
-
 @Composable
 private fun AppPager(
     pagerState: PagerState,

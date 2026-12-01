@@ -11,8 +11,8 @@ import (
 	"github.com/Coming404/ohmyfly/native-core/internal/sqlite"
 )
 
-// 当前目录版本包含 Hongkong 别名的一次性重识别。
-const catalogVersion = 4
+// 当前目录版本包含 Cloudflare 别名的一次性重识别。
+const catalogVersion = 5
 
 type Store struct {
 	interactions interactionGate

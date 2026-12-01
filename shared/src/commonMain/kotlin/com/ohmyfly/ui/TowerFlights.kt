@@ -137,6 +137,6 @@ private fun TowerFlightList(
             }
         }
     }
-    FlightScrollBar(list)
+    FlightScrollBar(list, endOutset = ChromeMetrics.TowerFlightsHorizontalInset)
     }
 }

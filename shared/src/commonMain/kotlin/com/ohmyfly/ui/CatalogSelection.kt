@@ -35,9 +35,10 @@ internal fun CatalogSelectionToolbar(
     Box(Modifier.fillMaxWidth().padding(horizontal = ChromeMetrics.NavigationOuterInset),
         contentAlignment = Alignment.Center) {
         Row(
-            modifier = Modifier.widthIn(max = ChromeMetrics.NavigationMaxWidth).fillMaxWidth()
+            modifier = Modifier.widthIn(max = ChromeMetrics.NavigationMaxWidth)
+                .width(ChromeMetrics.NavigationHeight * if (mode == CatalogSelectionMode.Nodes) 5 else 2)
                 .then(modifier).heightIn(min = ChromeMetrics.NavigationHeight)
-                .padding(horizontal = ChromeMetrics.NavigationInnerInset),
+                .padding(ChromeMetrics.NavigationIndicatorInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (mode == CatalogSelectionMode.Nodes) {
@@ -81,11 +82,11 @@ private fun RowScope.SelectionToolbarAction(
     IconButton(
         onClick = hapticClick(onClick),
         enabled = enabled,
-        modifier = Modifier.weight(1f).clip(AppCorners.shape(AppCorners.SelectionToolbar)),
+        modifier = Modifier.weight(1f).clip(AppCorners.Capsule),
         minWidth = ChromeMetrics.ToolbarButtonSize,
-        minHeight = ChromeMetrics.NavigationHeight,
+        minHeight = ChromeMetrics.NavigationIndicatorHeight,
         backgroundColor = Color.Transparent,
-        cornerRadius = AppCorners.SelectionToolbar,
+        cornerRadius = AppCorners.Toolbar,
     ) {
         Column(
             Modifier.padding(horizontal = ChromeMetrics.NavigationInnerInset,

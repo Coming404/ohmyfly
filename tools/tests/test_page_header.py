@@ -40,7 +40,8 @@ class PageHeaderTests(unittest.TestCase):
         bottom = selection.split('private fun RowScope.SelectionToolbarAction(', 1)[1].split('private fun SelectionTopAction(', 1)[0]
         for value in ('Column(', 'Modifier.weight(1f)', 'ChromeMetrics.NavigationIconSize', 'ChromeMetrics.NavigationLabelSize', 'ChromeMetrics.NavigationLabelHeight'):
             self.assertIn(value, bottom)
-        self.assertIn('AppCorners.SelectionToolbar', (UI / 'SelectionToolbarShape.kt').read_text())
+        self.assertIn('AppCorners.Capsule', bottom)
+        self.assertIn('settings.materialMode, NavigationBarShape)', (COMMON / 'App.kt').read_text())
         self.assertNotIn('widthIn(max = 360.dp)', selection)
         self.assertIn('Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)', (COMMON / 'App.kt').read_text())
         self.assertIn('Modifier.fillMaxWidth().padding(horizontal = 14.dp)', footer)
@@ -129,7 +130,8 @@ class PageHeaderTests(unittest.TestCase):
         self.assertIn('TitleCapsuleHeight = ControlSize', (UI / 'ChromeMetrics.kt').read_text())
         self.assertEqual(1, source.count('.windowInsetsPadding('))
         self.assertIn('title.isEmpty() && onBack == null && actions == null', source)
-        self.assertIn('Spacer(Modifier.fillMaxWidth().then(safeArea))', source)
+        self.assertIn('Spacer(Modifier.fillMaxWidth().then(safeArea).then(tapToTop)', source)
+        self.assertIn('if (canTapToTop) ChromeMetrics.ControlSize else 0.dp', source)
         self.assertNotIn('drawBehind', source)
         self.assertNotIn('drawRect', source)
         self.assertNotIn('StatusBarFade', source)

@@ -34,6 +34,7 @@ func TestRegionNameBoundaries(t *testing.T) {
 		{"Hong Kong 01", "HK"}, {"hOnG kOnG", "HK"}, {"HK01", "HK"}, {"香港专线", "HK"},
 		{"hongkong", "HK"}, {"HoNgKoNg01", "HK"}, {"hongkonger", ""},
 		{"cloudflare", "cloudflare"}, {"CF优选", "cloudflare"}, {"cF-01", "cloudflare"},
+		{"CCloudflare", "cloudflare"}, {"cCLOUDflare01", "cloudflare"}, {"ccloudflared", ""},
 		{"Central African Republic", "CF"}, {"中非共和国", "CF"},
 		{"Papua New Guinea", "PG"}, {"Equatorial Guinea", "GQ"}, {"Guinea-Bissau", "GW"},
 		{"赤道几内亚", "GQ"}, {"几内亚比绍", "GW"}, {"South Sudan", "SS"},

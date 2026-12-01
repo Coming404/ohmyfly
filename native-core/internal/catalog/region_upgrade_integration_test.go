@@ -11,7 +11,7 @@ import (
 
 // TestRegionRulesUpgrade 验证已有地区表的各旧版本会重识别，并且升级后不再重复写入。
 func TestRegionRulesUpgrade(t *testing.T) {
-	for _, fromVersion := range []int{1, 2, 3} {
+	for _, fromVersion := range []int{1, 2, 3, 4} {
 		t.Run(fmt.Sprintf("v%d", fromVersion), func(t *testing.T) {
 			checkRegionRulesUpgrade(t, fromVersion)
 		})

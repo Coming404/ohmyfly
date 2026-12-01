@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.LayoutDirection
@@ -37,6 +38,7 @@ internal fun SettingsScreen(
     version: String,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    val pageActive = LocalScrollPageActive.current
     val motionAllowed = LocalAppMotionAllowed.current
     val direction = LocalLayoutDirection.current
     val background = LocalAppSurfaceColors.current.page
@@ -61,6 +63,7 @@ internal fun SettingsScreen(
             } else NavDisplayEffects.None,
         ) {
             entry<SettingsPage>(swipeDismiss = swipeDirection) { page ->
+                CompositionLocalProvider(LocalScrollPageActive provides (pageActive && page == backStack.last())) {
                 SettingsPageScope(page) {
                     val pageContent: @Composable () -> Unit = {
                     Column(Modifier.fillMaxSize().background(background)) {
@@ -87,6 +90,7 @@ internal fun SettingsScreen(
                             messages.show(AppMessageKind.Default, "此页为静态说明，无需刷新")
                         } else refreshSettings()
                     }, refreshingText = "正在刷新${page.title}", content = pageContent)
+                }
                 }
             }
         }

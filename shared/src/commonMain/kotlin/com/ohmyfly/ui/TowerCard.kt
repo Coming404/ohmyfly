@@ -32,13 +32,8 @@ internal fun TowerCard(
     selectedNodeIds: Set<String> = emptySet(), onNodeSelection: (Set<String>) -> Unit = {},
     nodeSelectionMode: Boolean = false,
 ) {
-    // 同步操作按原型固定蓝/红语义，避免动态壁纸主题把正常同步改成其他色相。
-    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    val syncColor = when {
-        tower.failure.isNotBlank() -> if (dark) Color(0xFFFF6B6B) else Color(0xFFCF2E2E)
-        dark -> Color(0xFF6FA6FF)
-        else -> Color(0xFF1F6FE5)
-    }
+    val syncColor = if (tower.failure.isNotBlank()) MiuixTheme.colorScheme.error
+        else MiuixTheme.colorScheme.primary
     val select = if (nodeSelectionMode) null else hapticClick(onSelect)
     val flightsEnabled = !loading && tower.failure.isBlank() && tower.lastSuccessAt != null
     // 交互放入 Card 的连续圆角表面内，长按遮罩和卡片共用相同裁剪。
@@ -69,7 +64,8 @@ internal fun TowerCard(
             if (!selectionMode && !nodeSelectionMode) TowerFooter(tower, loading, ready, flightsEnabled,
                 expanded, revision, syncColor, onExpand, onRefresh, onStop, onEdit, onRemove, onSourceImport)
             CatalogExpansion(expanded && flightsEnabled && !selectionMode) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Column(Modifier.padding(start = ChromeMetrics.TowerFlightsHorizontalInset,
+                    end = ChromeMetrics.TowerFlightsHorizontalInset, bottom = ChromeMetrics.TowerFlightsBottomInset)) {
                     TowerFlights(tower.id, revision, tower.nodeCount, selectedNodeIds, onNodeSelection, nodeSelectionMode)
                 }
             }

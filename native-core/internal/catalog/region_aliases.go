@@ -5,6 +5,7 @@ package catalog
 
 // LA 与老挝代码冲突，只保留洛杉矶全名；国旗标记由解析器按实际代码识别。
 var regionExtraAliases = []struct{ code, names string }{
+	{code: "cloudflare", names: "CCloudflare"},
 	{code: "AE", names: "迪拜|Dubai|UAE"},
 	{code: "AT", names: "维也纳|Vienna"},
 	{code: "AU", names: "澳洲|悉尼|墨尔本|Sydney|Melbourne"},

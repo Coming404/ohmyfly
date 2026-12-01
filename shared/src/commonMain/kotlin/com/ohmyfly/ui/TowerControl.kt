@@ -41,9 +41,6 @@ internal fun TowerControl(state: CatalogState, ready: Boolean, onCancel: () -> U
                 ControlTowerMark(colors.primary)
                 Text("总控", Modifier.weight(1f).padding(start = 8.dp).semantics { heading() },
                     fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Box(Modifier.size(ChromeMetrics.ControlSize), contentAlignment = Alignment.Center) {
-                    CatalogExpansionArrow(expanded)
-                }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 ControlMetric("塔台", if (state.ready) summary.towers.toString() else "—")

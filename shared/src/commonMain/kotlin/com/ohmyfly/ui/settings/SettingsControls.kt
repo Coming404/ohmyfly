@@ -52,6 +52,7 @@ internal fun SettingsList(
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
+    com.ohmyfly.ui.RegisterSettingsScrollTarget(state)
     LazyColumn(
         modifier = Modifier.fillMaxSize().imePadding(),
         state = state,

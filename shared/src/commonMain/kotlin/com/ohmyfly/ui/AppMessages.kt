@@ -169,7 +169,7 @@ private fun AppSnackbar(data: SnackbarData, kind: AppMessageKind) {
                 AppMessageKind.Success -> StatusSemantic.Success
                 AppMessageKind.Failure, AppMessageKind.Error -> StatusSemantic.Error
                 AppMessageKind.Uncertain -> StatusSemantic.Warning
-            }, size = 24.dp)
+            }, size = StatusIconMetrics.Notification)
             Spacer(Modifier.width(12.dp))
             Text(
                 text = data.visuals.message,
