@@ -14,12 +14,15 @@ import top.yukonga.miuix.kmp.blur.colorControls
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.highlight.Highlight
 
-internal fun BackdropEffectScope.glassEffects(preset: GlassPreset, pressProgress: Float = 0f) {
+internal fun BackdropEffectScope.glassEffects(
+    preset: GlassPreset, pressProgress: Float = 0f,
+    touch: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset(0.5f, 0.5f),
+) {
     if (preset.convexLensEnabled) {
-        mochiRegular(preset)
+        mochiRegular(preset, pressProgress, touch)
         return
     }
-    padding = maxOf(padding, preset.effectSamplingReachDp.dp.toPx())
+    padding = maxOf(padding, preset.samplingReachDp.dp.toPx())
     colorControls(brightness = preset.brightness, saturation = preset.saturation)
     blur(preset.effectiveBlurDp.dp.toPx())
     if (preset.liquidResponse) {
@@ -42,10 +45,11 @@ internal fun Modifier.glassSurface(
     highlight: State<Highlight>,
     layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
     pressProgress: () -> Float = { 0f },
+    touch: () -> androidx.compose.ui.geometry.Offset = { androidx.compose.ui.geometry.Offset(0.5f, 0.5f) },
 ): Modifier = drawBackdrop(
     backdrop = backdrop,
     shape = { shape },
-    effects = { glassEffects(preset, pressProgress()) },
+    effects = { glassEffects(preset, pressProgress(), touch()) },
     highlight = { if (preset.convexLensEnabled) highlight.value.copy(alpha = 0f) else highlight.value },
     layerBlock = layerBlock,
     onDrawSurface = {

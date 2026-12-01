@@ -28,16 +28,7 @@ internal fun DriftNavigationBar(
     dark: Boolean,
     materialMode: MaterialMode,
 ) {
-    Box(
-        modifier = Modifier.fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .then(if (platform() == Platform.IOS) Modifier.padding(bottom = ChromeMetrics.NavigationBottomInset)
-                else Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                    .padding(bottom = 8.dp))
-            .padding(horizontal = ChromeMetrics.NavigationOuterInset),
-        contentAlignment = Alignment.Center,
-    ) {
+    NavigationBarContainer {
         GlassNavigationSurface(
             destination = destination,
             onDestination = onDestination,
@@ -48,4 +39,20 @@ internal fun DriftNavigationBar(
             modifier = Modifier.widthIn(max = ChromeMetrics.NavigationMaxWidth).fillMaxWidth(),
         )
     }
+}
+
+/** 两种底栏共用系统安全区，材质内部尺寸不再按平台分叉。 */
+@Composable
+internal fun NavigationBarContainer(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .then(if (platform() == Platform.IOS) Modifier.padding(bottom = ChromeMetrics.NavigationBottomInset)
+                else Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(bottom = 8.dp))
+            .padding(horizontal = ChromeMetrics.NavigationOuterInset),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
 }

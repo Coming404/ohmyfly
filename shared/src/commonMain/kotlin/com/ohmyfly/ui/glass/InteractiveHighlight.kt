@@ -49,6 +49,13 @@ internal class InteractiveHighlight(
 
     val pressProgress: Float get() = pressProgressAnimation.value
 
+    // 材质使用归一化触点，避免不同尺寸的按钮各自换算照明坐标。
+    val normalizedPosition: Offset get() = if (gestureSize == Size.Zero) Offset(0.5f, 0.5f) else {
+        val point = position(gestureSize, positionAnimation.value)
+        Offset((point.x / gestureSize.width).coerceIn(0f, 1f),
+            (point.y / gestureSize.height).coerceIn(0f, 1f))
+    }
+
     val modifier: Modifier = Modifier.drawHighlight()
 
     fun Modifier.drawHighlight(alpha: () -> Float = highlightAlpha, sourceScale: Float = 1f): Modifier = drawWithContent {

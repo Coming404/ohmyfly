@@ -22,6 +22,7 @@ internal fun CatalogSelectionHost(
     towerIds: Set<Long>,
     settings: AppSettings,
     toolbarModifier: Modifier,
+    embedded: Boolean = false,
     onDone: () -> Unit,
 ) {
     var sheet by remember(mode) { mutableStateOf("") }
@@ -34,7 +35,7 @@ internal fun CatalogSelectionHost(
         if (ok) { messages.show(AppMessageKind.Success, text); sheet = ""; onDone() }
         else failure = text
     }
-    CatalogSelectionToolbar(mode, modifier = toolbarModifier, enabled = count > 0 && !busy,
+    CatalogSelectionToolbar(mode, modifier = toolbarModifier, embedded = embedded, enabled = count > 0 && !busy,
         onSpeed = { messages.show(AppMessageKind.Default, "测速功能尚未开放") },
         onToggle = { sheet = "toggle"; failure = null }, onMove = { sheet = "move" },
         onShare = { sheet = "share" }, onDelete = { sheet = "delete"; failure = null },

@@ -38,13 +38,6 @@ internal data class GlassPreset(
     val effectiveChromaticAberration: Float
         get() = chromaticAberration
 
-    val effectSamplingReachDp: Float
-        get() = maxOf(
-            samplingReachDp,
-            if (convexLensEnabled) {
-                MochiRegularParameters.SamplingReachDp + effectiveBlurDp
-            } else samplingReachDp,
-        )
 }
 
 /** 常态与按压配方共用的 Melox 参数。 */

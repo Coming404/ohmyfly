@@ -37,27 +37,33 @@ internal fun AppTopBar(
         actions = when {
             selectionMode != null -> {
                 {
+                    ChromeSurface(backdrop) {
                     CatalogSelectionTopToolbar(
-                        modifier = Modifier.chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode),
+                        modifier = Modifier,
                         selecting = selectingAll, selectAllLabel = selectionAllLabel,
                         onCancel = onCancelSelection, onSelectAll = onSelectAll,
                     )
+                    }
                 }
             }
             destination == AppDestination.NodeLibrary -> {
                 {
-                    CatalogActionToolbar(Modifier.chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode)) {
+                    ChromeSurface(backdrop) {
+                    CatalogActionToolbar(Modifier) {
                         CatalogToolbarAction("搜索航班", SettingsIcons.Search, onClick = onCatalogSearch)
                         FlightFilterAction(onClick = onFlightFilter)
+                    }
                     }
                 }
             }
             destination == AppDestination.Subscriptions -> {
                 {
-                    CatalogActionToolbar(Modifier.chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode)) {
+                    ChromeSurface(backdrop) {
+                    CatalogActionToolbar(Modifier) {
                         CatalogToolbarAction("搜索塔台", SettingsIcons.Search, onClick = onCatalogSearch)
                         CatalogToolbarAction("添加塔台", MirrorIcons.Add, onClick = onTowerAdd,
                             enabled = !settingsSession.state.readFailed)
+                    }
                     }
                 }
             }

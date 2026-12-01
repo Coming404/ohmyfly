@@ -41,9 +41,9 @@ class PageHeaderTests(unittest.TestCase):
         for value in ('Column(', 'Modifier.weight(1f)', 'ChromeMetrics.NavigationIconSize', 'ChromeMetrics.NavigationLabelSize', 'ChromeMetrics.NavigationLabelHeight'):
             self.assertIn(value, bottom)
         self.assertIn('AppCorners.Capsule', bottom)
-        self.assertIn('settings.materialMode, NavigationBarShape)', (COMMON / 'App.kt').read_text())
+        self.assertIn('settings.materialMode, NavigationBarShape)', (COMMON / 'AppBottomBar.kt').read_text())
         self.assertNotIn('widthIn(max = 360.dp)', selection)
-        self.assertIn('Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)', (COMMON / 'App.kt').read_text())
+        self.assertIn('Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)', (COMMON / 'AppBottomBar.kt').read_text())
         self.assertIn('Modifier.fillMaxWidth().padding(horizontal = 14.dp)', footer)
         self.assertIn('BoxWithConstraints(', footer)
         for anchor in ('CenterStart', 'Center', 'CenterEnd'):
@@ -65,8 +65,9 @@ class PageHeaderTests(unittest.TestCase):
         self.assertIn('indication = null', source)
         self.assertIn('role = Role.Button', source)
         self.assertIn('Modifier.size(ChromeMetrics.ToolbarIconSize).then(iconModifier)', source)
-        self.assertIn('Modifier.size(ChromeMetrics.ToolbarButtonSize).then(surface()).indication(interaction, LocalIndication.current)', source)
-        self.assertIn('val surface = LocalHeaderSurface.current', source)
+        self.assertIn('Modifier.size(ChromeMetrics.ToolbarButtonSize).indication(interaction, LocalIndication.current)', source)
+        self.assertIn('val backdrop = LocalHeaderBackdrop.current', source)
+        self.assertIn('ChromeSurface(backdrop, Modifier.size(ChromeMetrics.ToolbarButtonSize))', source)
         self.assertNotIn('IconButton(', source)
 
     def test_titles_and_back_share_the_existing_navigation_state(self):
@@ -95,7 +96,10 @@ class PageHeaderTests(unittest.TestCase):
         self.assertIn('NavDisplay(', screen)
         self.assertIn('onBack = onBack', screen)
         self.assertNotIn('SettingsBackHandler', app)
-        self.assertRegex(app, r'if\s*\(!settingsChild\s*&&\s*selectionMode\s*==\s*null\s*&&\s*!imeVisible\)\s*DriftNavigationBar\(')
+        routing = (COMMON / 'AppBottomBar.kt').read_text()
+        self.assertIn('if (settingsChild || imeVisible) return', routing)
+        self.assertIn('else if (mode == null)', routing)
+        self.assertIn('DriftNavigationBar(destination, onDestination', routing)
         self.assertIn('contentPadding = padding', app)
 
     def test_only_real_actions_get_a_surface(self):
@@ -136,7 +140,8 @@ class PageHeaderTests(unittest.TestCase):
         self.assertNotIn('drawRect', source)
         self.assertNotIn('StatusBarFade', source)
         self.assertNotIn('pageColor', source)
-        self.assertIn('Modifier.chromeMaterial(backdrop, glassEnabled, dark, materialMode)', source)
+        self.assertIn('ChromeSurface(backdrop, enabled = glassEnabled,', source)
+        self.assertIn('dark = dark, mode = materialMode)', source)
         self.assertIn('.consumeWindowInsets(padding)', app)
         self.assertIn('if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier', app)
         self.assertIn('val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl', source)

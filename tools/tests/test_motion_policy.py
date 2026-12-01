@@ -53,7 +53,7 @@ class MotionPolicyTests(unittest.TestCase):
 
     def test_policy_change_cancels_only_gesture_owner_and_keeps_measured_width(self):
         gesture = (GLASS / 'GlassNavigationGesture.kt').read_text()
-        reset = gesture.index('return key(motionAllowed, effectsEnabled, liquid, count, inset, ltr)')
+        reset = gesture.index('return key(motionAllowed, effectsEnabled, liquid, mochi, count, inset, ltr)')
         self.assertLess(gesture.index('val measuredWidth = remember'), reset)
         self.assertGreater(gesture.index('val scope = rememberCoroutineScope()'), reset)
         self.assertIn('var width by measuredWidth', gesture)

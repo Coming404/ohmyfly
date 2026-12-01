@@ -31,7 +31,26 @@ internal fun CatalogSelectionToolbar(
     onShare: () -> Unit,
     onDelete: () -> Unit,
     onSync: () -> Unit,
+    embedded: Boolean = false,
 ) {
+    val actions: @Composable RowScope.() -> Unit = {
+        if (mode == CatalogSelectionMode.Nodes) {
+            SelectionToolbarAction(enabled, "测速", DriftIcons.Speed, onSpeed)
+            SelectionToolbarAction(enabled, "启停", MirrorIcons.Power, onToggle)
+            SelectionToolbarAction(enabled, "分组", DriftIcons.Nodes, onMove)
+            SelectionToolbarAction(enabled, "分享", SettingsIcons.Backup, onShare)
+            SelectionToolbarAction(enabled, "删除", MirrorIcons.Trash, onDelete, tint = MiuixTheme.colorScheme.error)
+        } else {
+            SelectionToolbarAction(enabled, "同步", SettingsIcons.Retry, onSync)
+            SelectionToolbarAction(enabled, "删除", MirrorIcons.Trash, onDelete, tint = MiuixTheme.colorScheme.error)
+        }
+    }
+    if (embedded) {
+        Row(modifier.fillMaxWidth().heightIn(min = ChromeMetrics.NavigationHeight)
+            .padding(ChromeMetrics.NavigationIndicatorInset), verticalAlignment = Alignment.CenterVertically,
+            content = actions)
+        return
+    }
     Box(Modifier.fillMaxWidth().padding(horizontal = ChromeMetrics.NavigationOuterInset),
         contentAlignment = Alignment.Center) {
         Row(
@@ -40,18 +59,7 @@ internal fun CatalogSelectionToolbar(
                 .then(modifier).heightIn(min = ChromeMetrics.NavigationHeight)
                 .padding(ChromeMetrics.NavigationIndicatorInset),
             verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (mode == CatalogSelectionMode.Nodes) {
-                SelectionToolbarAction(enabled, "测速", DriftIcons.Speed, onSpeed)
-                SelectionToolbarAction(enabled, "启停", MirrorIcons.Power, onToggle)
-                SelectionToolbarAction(enabled, "分组", DriftIcons.Nodes, onMove)
-                SelectionToolbarAction(enabled, "分享", SettingsIcons.Backup, onShare)
-                SelectionToolbarAction(enabled, "删除", MirrorIcons.Trash, onDelete, tint = MiuixTheme.colorScheme.error)
-            } else {
-                SelectionToolbarAction(enabled, "同步", SettingsIcons.Retry, onSync)
-                SelectionToolbarAction(enabled, "删除", MirrorIcons.Trash, onDelete, tint = MiuixTheme.colorScheme.error)
-            }
-        }
+        ) { actions() }
     }
 }
 

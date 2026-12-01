@@ -15,7 +15,10 @@ class GlassAccessibilityTests(unittest.TestCase):
         self.assertIn('glassEffectsEnabled(reduceTransparency, glassShaderSupported(), systemReduceTransparency)', app)
         self.assertIn('!reduceTransparency && !systemReduceTransparency && shaderSupported', preset)
         topbar = (COMMON / 'AppTopBar.kt').read_text()
-        self.assertEqual(2, (app + topbar).count('glassEnabled = glassEnabled,'))
+        self.assertIn('ChromeSurface(backdrop', topbar)
+        chrome = (COMMON / 'ui/ChromeSurface.kt').read_text()
+        self.assertIn('if (!enabled || mode != MaterialMode.LiquidGlass || !settings.convexLensEnabled)', chrome)
+        self.assertIn('modifier.chromeMaterial(backdrop, enabled, dark, mode', chrome)
         self.assertNotIn('mirrorOverlay', app)
         self.assertNotIn('.blur(depth)', app)
         # System accessibility input never replaces the saved application choice.

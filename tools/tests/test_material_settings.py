@@ -52,7 +52,7 @@ class MaterialSettingsTests(unittest.TestCase):
             '@Composable\nprivate fun PreviewNavigationItem(', 1,
         )[0]
         record_layer = preview.index('Box(Modifier.fillMaxSize().layerBackdrop(backdrop))')
-        glass_materials = [index for index in range(len(preview)) if preview.startswith('.chromeMaterial(', index)]
+        glass_materials = [index for index in range(len(preview)) if preview.startswith('com.ohmyfly.ui.ChromeSurface(', index)]
         self.assertEqual(2, len(glass_materials))
         self.assertTrue(all(record_layer < index for index in glass_materials))
         self.assertIn('Brush.linearGradient(', preview)
@@ -67,7 +67,9 @@ class MaterialSettingsTests(unittest.TestCase):
         self.assertIn('settings.materialMode == MaterialMode.LiquidGlass &&', app)
         self.assertIn('glassEffectsEnabled(reduceTransparency, glassShaderSupported(), systemReduceTransparency)', app)
         topbar = (MAIN / 'AppTopBar.kt').read_text()
-        self.assertEqual(2, (app + topbar).count('glassEnabled = glassEnabled,'))
+        chrome = (MAIN / 'ui/ChromeSurface.kt').read_text()
+        self.assertIn('if (!enabled || mode != MaterialMode.LiquidGlass || !settings.convexLensEnabled)', chrome)
+        self.assertIn('modifier.chromeMaterial(backdrop, enabled, dark, mode', chrome)
         self.assertNotIn('materialMode =', (MAIN / 'PersistedSettings.kt').read_text())
         presets = (MAIN / 'ui/glass/GlassPreset.kt').read_text()
         self.assertIn('!reduceTransparency && !systemReduceTransparency && shaderSupported', presets)

@@ -39,9 +39,7 @@ import com.ohmyfly.settings.MaterialMode
 import com.ohmyfly.settings.SettingsLimits
 import com.ohmyfly.ui.CatalogTextButton
 import com.ohmyfly.ui.LocalChromeAppearance
-import com.ohmyfly.ui.NavigationBarShape
 import com.ohmyfly.ui.appIconTint
-import com.ohmyfly.ui.chromeMaterial
 import com.ohmyfly.ui.withSettings
 import com.ohmyfly.ui.hapticClick
 import com.ohmyfly.ui.glass.glassPreset
@@ -238,10 +236,10 @@ private fun GlassMaterialPreview(
             Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            com.ohmyfly.ui.ChromeSurface(backdrop, Modifier.fillMaxWidth(), enabled = enabled,
+                dark = dark, mode = MaterialMode.LiquidGlass, settings = settings) {
             Row(
-                Modifier.fillMaxWidth().height(52.dp).chromeMaterial(
-                    backdrop, enabled, dark, MaterialMode.LiquidGlass, NavigationBarShape, settings,
-                ),
+                Modifier.fillMaxWidth().height(52.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CatalogToolbarAction("搜索", SettingsIcons.Search, {})
@@ -255,15 +253,17 @@ private fun GlassMaterialPreview(
                 )
                 CatalogToolbarAction("设置", com.ohmyfly.ui.DriftIcons.Settings, {})
             }
+            }
+            com.ohmyfly.ui.ChromeSurface(backdrop, Modifier.fillMaxWidth(), enabled = enabled,
+                dark = dark, mode = MaterialMode.LiquidGlass, settings = settings) {
             Row(
-                Modifier.fillMaxWidth().height(62.dp).chromeMaterial(
-                    backdrop, enabled, dark, MaterialMode.LiquidGlass, NavigationBarShape, settings,
-                ),
+                Modifier.fillMaxWidth().height(62.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Overview, "概览", true, Modifier.weight(1f))
                 PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Flights, "航班", false, Modifier.weight(1f))
                 PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Nodes, "塔台", false, Modifier.weight(1f))
+            }
             }
         }
     }

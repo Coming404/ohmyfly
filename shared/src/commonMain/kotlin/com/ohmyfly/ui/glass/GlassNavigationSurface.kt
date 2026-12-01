@@ -62,16 +62,20 @@ internal fun GlassNavigationSurface(
         effectsEnabled = enabled,
         liquid = preset.liquidResponse,
         motionAllowed = motion,
+        mochi = preset.convexLensEnabled,
         onSelect = com.ohmyfly.ui.hapticChange { index: Int -> onDestination(AppDestination.entries[index]) },
     )
+    if (enabled && preset.convexLensEnabled) {
+        MochiNavigationSurface(destination, onDestination, backdrop, preset, response, modifier)
+        return
+    }
     val highlight = rememberGlassHighlight(enabled, motion, preset)
     val surface = MiuixTheme.colorScheme.surface
-    val tint = if (preset.convexLensEnabled) glassTint(surface, dark)
-        else MiuixTheme.colorScheme.surfaceContainer
+    val tint = MiuixTheme.colorScheme.surfaceContainer
     val spot = if (enabled && preset.liquidResponse && motion) response.spot else null
     val tabsBackdrop = rememberLayerBackdrop()
     val selectionBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
-    val recordingPreset = if (preset.liquidResponse && !preset.convexLensEnabled) preset.copy(
+    val recordingPreset = if (preset.liquidResponse) preset.copy(
         blur = LiquidGlassParameters.recordingBlurDp, blurIsExplicit = true,
     ) else preset
     Box(
@@ -107,30 +111,43 @@ internal fun GlassNavigationSurface(
             )
         }
         if (enabled) {
-            // Alpha belongs OUTSIDE layerBackdrop: record real accent glyphs, but never draw the
-            // duplicate directly. It has no focus, pointer or accessibility actions.
-            Row(
-                modifier = Modifier.matchParentSize().clearAndSetSemantics {}
-                    .graphicsLayer { alpha = 0f }
-                    .layerBackdrop(tabsBackdrop)
-                    .drawBackdrop(backdrop = backdrop, shape = { NavigationBarShape },
-                        effects = { glassEffects(recordingPreset) },
-                        onDrawSurface = {
-                            if (!preset.convexLensEnabled || preset.surfaceAlphaIsExplicit) {
-                                drawRect((preset.effectiveSurfaceColor ?: tint).copy(alpha = preset.effectiveSurfaceAlpha))
-                            }
-                        })
-                    .clip(NavigationBarShape)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlassNavigationTabs(destination.ordinal, {}, recording = true) {
-                    1f + LiquidGlassParameters.pressMagnification * response.drag.pressProgress
-                }
-            }
+            GlassNavigationRecording(destination, backdrop, tabsBackdrop, recordingPreset, tint, response)
         }
         GlassNavigationSelection(response, focusedIndex, dark, selectionBackdrop, preset, enabled)
     }
+}
+
+/** Melox 透明度位于录制层之外，图标副本仅供镜片采样。 */
+@Composable
+private fun BoxScope.GlassNavigationRecording(
+    destination: AppDestination, backdrop: Backdrop,
+    tabsBackdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop,
+    recordingPreset: GlassPreset, tint: Color, response: GlassNavigationGesture,
+) {
+    Row(
+        modifier = Modifier.matchParentSize().clearAndSetSemantics {}
+            .graphicsLayer { alpha = 0f }.layerBackdrop(tabsBackdrop)
+            .drawBackdrop(backdrop = backdrop, shape = { NavigationBarShape },
+                effects = { glassEffects(recordingPreset) },
+                onDrawSurface = {
+                    drawRect((recordingPreset.effectiveSurfaceColor ?: tint).copy(alpha = recordingPreset.effectiveSurfaceAlpha))
+                })
+            .clip(NavigationBarShape).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassNavigationTabs(destination.ordinal, {}, recording = true) {
+            1f + LiquidGlassParameters.pressMagnification * response.drag.pressProgress
+        }
+    }
+}
+
+/** Melox 保留其原有速度和尺度响应；Mochi 由独立材质宿主处理。 */
+private fun androidx.compose.ui.graphics.GraphicsLayerScope.glassSelectionTransform(response: GlassNavigationGesture) {
+    scaleX = response.drag.scaleX
+    scaleY = response.drag.scaleY
+    val velocity = response.drag.velocity / 10f
+    scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
+    scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
 }
 
 @Composable
@@ -174,14 +191,7 @@ private fun BoxScope.GlassNavigationSelection(
                 highlight = {
                     pillHighlight.value.copy(alpha = if (melox) response.drag.pressProgress else 0f)
                 },
-                layerBlock = {
-                    // 镜片与录制图标一起放大，边缘不再截断放大后的文字。
-                    scaleX = response.drag.scaleX
-                    scaleY = response.drag.scaleY
-                    val velocity = response.drag.velocity / 10f
-                    scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
-                    scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
-                },
+                layerBlock = { glassSelectionTransform(response) },
                 onDrawSurface = {
                     val progress = response.drag.pressProgress
                     drawRect(selectionFill.copy(alpha = selectionFill.alpha * (1f - progress)))

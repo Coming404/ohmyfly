@@ -57,7 +57,7 @@ class GlassPipelineTests(unittest.TestCase):
         self.assertIn('chromaticAberration', lens)
         self.assertIn('float base = max(1.0 - edge * edge * edge * edge, 0.0001)', lens)
         self.assertIn('float slope = edge * edge * edge / (base * y)', lens)
-        self.assertIn('mochiRegular(preset)',
+        self.assertIn('mochiRegular(preset, pressProgress, touch)',
                       (GLASS / 'GlassEffects.kt').read_text())
         self.assertIn('Pill("pill", 10f, 38f, 0.618f)',
                       (COMMON / 'settings/GlassLensProfile.kt').read_text())
@@ -81,7 +81,12 @@ class GlassPipelineTests(unittest.TestCase):
         self.assertIn('70636705c25b170d9424c9ea6669752ab8f6ece1', notice)
         self.assertIn('mochi-compose contributors', notice)
         for file in GLASS.glob('*.kt'):
-            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt', 'MochiRegular.kt'}:
+            if file.name.startswith(('Mochi', 'GlassContrast')) or file.name in {
+                'ChromeSurface.kt', 'ChromeGroup.kt',
+            }:
+                self.assertIn(file.name, notice)  # 派生光学统一记入NOTICE，代码不重复上游署名。
+                continue
+            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt'}:
                 continue  # 原生配置与动画策略，不承载上游移植代码。
             header = file.read_text()[:800]
             self.assertTrue('SPDX-License-Identifier' in header or 'Derived from' in header, file.name)

@@ -313,16 +313,9 @@ private fun AppFrame(
     Box(Modifier.fillMaxSize()) {
     Scaffold(
         floatingToolbar = {
-            selectionMode?.let { mode ->
-                key(mode, selectionTowerId) {
-                    com.ohmyfly.ui.CatalogSelectionHost(mode,
-                        selectedIds.mapNotNull { it.toLongOrNull() }.toSet(), selectedTowerIds,
-                        settingsSession.state.confirmedSettings ?: settings,
-                        toolbarModifier = Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)
-                            .chromeMaterial(backdrop, glassEnabled, dark, settings.materialMode, NavigationBarShape),
-                        onDone = { onSelectionMode(null); onSelection(emptySet()); onTowerSelection(emptySet()) })
-                }
-            }
+            SelectionFloatingToolbar(selectionMode, selectionTowerId, selectedIds, selectedTowerIds,
+                settingsSession.state.confirmedSettings ?: settings, backdrop, glassEnabled, dark,
+                onDone = { onSelectionMode(null); onSelection(emptySet()); onTowerSelection(emptySet()) })
         },
         floatingToolbarPosition = ToolbarPosition.BottomCenter,
         containerColor = Color.Transparent,
@@ -341,23 +334,21 @@ private fun AppFrame(
                     ) else Modifier,
                 ),
             ) {
+                ChromeGroup(backdrop) {
                 AppTopBar(destination, settingsChild, settingsBack, mirrorPage, mirrorAdd, logsPage, logClear,
                     selectedIds, selectedTowerIds, selectionMode,
                     selectionAllLabel, selectingAll, onCancelSelection, onSelectAll,
                     backdrop, glassEnabled, dark, settings, settingsSession,
                     onCatalogSearch = onCatalogSearch, onTowerAdd = onTowerAdd,
                     onFlightFilter = { filterOpen = true }, towerCount = towerCount)
+                }
             }
         },
         bottomBar = {
-            if (!settingsChild && selectionMode == null && !imeVisible) DriftNavigationBar(
-                destination = destination,
-                onDestination = onDestination,
-                backdrop = backdrop,
-                glassEnabled = glassEnabled,
-                dark = dark,
-                materialMode = settings.materialMode,
-            )
+            AppBottomBar(destination, onDestination, selectionMode, selectionTowerId, selectedIds, selectedTowerIds,
+                settingsSession.state.confirmedSettings ?: settings, backdrop, glassEnabled, dark,
+                settingsChild, imeVisible,
+                onDone = { onSelectionMode(null); onSelection(emptySet()); onTowerSelection(emptySet()) })
         },
     ) { padding ->
         Box(

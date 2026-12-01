@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val LocalHeaderSurface = staticCompositionLocalOf<@Composable () -> Modifier> { { Modifier } }
+private val LocalHeaderBackdrop = staticCompositionLocalOf<Backdrop> { error("顶栏背景尚未初始化") }
 
 @Composable
 internal fun DriftTopBar(
@@ -77,10 +77,7 @@ internal fun DriftTopBar(
         return
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val surface: @Composable () -> Modifier = {
-        Modifier.chromeMaterial(backdrop, glassEnabled, dark, materialMode)
-    }
-    CompositionLocalProvider(LocalHeaderSurface provides surface) {
+    CompositionLocalProvider(LocalHeaderBackdrop provides backdrop) {
         Row(
             // 安全区只用于控件定位，顶部左右两侧不绘制额外遮挡。
             modifier = Modifier.fillMaxWidth().then(safeArea)
@@ -100,13 +97,16 @@ internal fun DriftTopBar(
             // 回顶仅覆盖标题和留白，返回与操作按钮（包括禁用态）保持独立。
             if (title.isNotEmpty()) Box(Modifier.weight(1f).heightIn(min = ChromeMetrics.ControlSize).then(tapToTop),
                 contentAlignment = Alignment.CenterStart) {
-                if (titleCapsule || titleCount != null) Row(Modifier.then(surface()).heightIn(min = ChromeMetrics.TitleCapsuleHeight)
-                    .padding(horizontal = ChromeMetrics.TitleInset).semantics { heading() },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(title, Modifier.weight(1f, fill = false), fontSize = ChromeMetrics.TitleSize,
-                        fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    titleCount?.let { Text(it.toString(), fontSize = ChromeMetrics.TitleSize,
-                        fontWeight = FontWeight.Bold, maxLines = 1) }
+                if (titleCapsule || titleCount != null) ChromeSurface(backdrop, enabled = glassEnabled,
+                    dark = dark, mode = materialMode) {
+                    Row(Modifier.heightIn(min = ChromeMetrics.TitleCapsuleHeight)
+                        .padding(horizontal = ChromeMetrics.TitleInset).semantics { heading() },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(title, Modifier.weight(1f, fill = false), fontSize = ChromeMetrics.TitleSize,
+                            fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        titleCount?.let { Text(it.toString(), fontSize = ChromeMetrics.TitleSize,
+                            fontWeight = FontWeight.Bold, maxLines = 1) }
+                    }
                 } else Text(title, modifier = Modifier.semantics { heading() }, fontSize = ChromeMetrics.TitleSize,
                     fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -127,7 +127,7 @@ internal fun HeaderAction(
     iconModifier: Modifier = Modifier,
     tint: Color? = null,
 ) {
-    val surface = LocalHeaderSurface.current
+    val backdrop = LocalHeaderBackdrop.current
     val iconTint = tint ?: appIconTint()
     val interaction = remember { MutableInteractionSource() }
     TooltipBox(text = label) {
@@ -142,16 +142,16 @@ internal fun HeaderAction(
             ),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier.size(ChromeMetrics.ToolbarButtonSize).then(surface()).indication(interaction, LocalIndication.current),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = label,
-                    tint = if (enabled) iconTint else iconTint.copy(alpha = 0.38f),
-                    modifier = Modifier.size(ChromeMetrics.ToolbarIconSize).then(iconModifier),
-                )
+            ChromeSurface(backdrop, Modifier.size(ChromeMetrics.ToolbarButtonSize)) {
+                Box(Modifier.size(ChromeMetrics.ToolbarButtonSize).indication(interaction, LocalIndication.current),
+                    contentAlignment = Alignment.Center) {
+                    Icon(
+                        icon,
+                        contentDescription = label,
+                        tint = if (enabled) iconTint else iconTint.copy(alpha = 0.38f),
+                        modifier = Modifier.size(ChromeMetrics.ToolbarIconSize).then(iconModifier),
+                    )
+                }
             }
         }
     }
@@ -165,7 +165,7 @@ internal fun HeaderTextAction(
     enabled: Boolean = true,
     tint: Color = MiuixTheme.colorScheme.primary,
 ) {
-    val surface = LocalHeaderSurface.current
+    val backdrop = LocalHeaderBackdrop.current
     val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
@@ -173,13 +173,15 @@ internal fun HeaderTextAction(
                 role = Role.Button, onClick = hapticClick(onClick)),
         contentAlignment = Alignment.Center,
     ) {
-        Row(Modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize).then(surface()).indication(interaction, LocalIndication.current)
+        ChromeSurface(backdrop) {
+        Row(Modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize).indication(interaction, LocalIndication.current)
             .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap)) {
             Icon(icon, label, Modifier.size(ChromeMetrics.ToolbarIconSize), tint = if (enabled) tint else tint.copy(alpha = 0.38f))
             Text(label, color = if (enabled) tint else tint.copy(alpha = 0.38f),
                 fontWeight = FontWeight.SemiBold, fontSize = ChromeMetrics.ToolbarLabelSize,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         }
     }
 }

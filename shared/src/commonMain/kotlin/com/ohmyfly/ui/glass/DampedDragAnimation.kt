@@ -107,8 +107,10 @@ internal class DampedDragAnimation(
         velocityTracker.resetTracking()
         pressJob = animationScope.launch {
             launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
-            launch { scaleXAnimation.animateTo(pressedScale, scaleXAnimationSpec) }
-            launch { scaleYAnimation.animateTo(pressedScale, scaleYAnimationSpec) }
+            if (pressedScale != initialScale) {
+                launch { scaleXAnimation.animateTo(pressedScale, scaleXAnimationSpec) }
+                launch { scaleYAnimation.animateTo(pressedScale, scaleYAnimationSpec) }
+            }
         }
     }
 
@@ -131,19 +133,22 @@ internal class DampedDragAnimation(
                 snapshotFlow { valueAnimation.value }.first { abs(it - valueAnimation.targetValue) < threshold }
             }
             launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
-            launch { scaleXAnimation.animateTo(initialScale, scaleXAnimationSpec) }
-            launch { scaleYAnimation.animateTo(initialScale, scaleYAnimationSpec) }
+            if (pressedScale != initialScale) {
+                launch { scaleXAnimation.animateTo(initialScale, scaleXAnimationSpec) }
+                launch { scaleYAnimation.animateTo(initialScale, scaleYAnimationSpec) }
+            }
         }
     }
 
-    fun updateValue(value: Float) {
+    fun updateValue(value: Float, immediate: Boolean = false) {
         val targetValue = value.coerceIn(valueRange)
         requestedValue = targetValue
         animationScope.launch {
-            if (motionAllowed()) {
+            if (motionAllowed() && !immediate) {
                 valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
             } else {
                 valueAnimation.snapTo(targetValue)
+                if (motionAllowed()) updateVelocity()
             }
         }
     }

@@ -49,15 +49,16 @@ internal fun InlineChromeIconButton(
     TooltipBox(text = label) {
         Box {
             Box(Modifier.matchParentSize().then(if (style.enabled) Modifier.layerBackdrop(backdrop) else Modifier))
+            ChromeSurface(backdrop, enabled = style.enabled, dark = style.dark, mode = style.mode) {
             IconButton(onClick = hapticClick(onClick), enabled = enabled,
-                modifier = Modifier.size(ChromeMetrics.ControlSize)
-                    .chromeMaterial(backdrop, style.enabled, style.dark, style.mode),
+                modifier = Modifier.size(ChromeMetrics.ControlSize),
                 backgroundColor = Color.Transparent, cornerRadius = AppCorners.Toolbar,
             ) {
                 if (busy && LocalAppMotionAllowed.current) CircularProgressIndicator(
                     size = 18.dp, modifier = Modifier.semantics { contentDescription = label },
                 ) else Icon(icon, label, Modifier.size(ChromeMetrics.ToolbarIconSize),
                     tint = appIconTint().let { if (enabled) it else it.copy(alpha = 0.38f) })
+            }
             }
         }
     }
