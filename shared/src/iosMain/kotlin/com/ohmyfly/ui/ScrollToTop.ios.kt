@@ -10,6 +10,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
@@ -42,7 +43,7 @@ internal actual fun NativeStatusBarScrollToTop(onTop: (() -> Unit)?) {
         if (currentOnTop != null) {
             scrollView.window?.rootViewController?.view?.suppressScrollToTopExcept(scrollView, suppressed)
             scrollView.scrollsToTop = true
-            if (scrollView.contentOffset.y <= 0.0) scrollView.setContentOffset(CGPointMake(0.0, 2.0))
+            if (scrollView.contentOffset.useContents { y } <= 0.0) scrollView.setContentOffset(CGPointMake(0.0, 2.0))
         } else {
             scrollView.scrollsToTop = false
             restoreScrollToTop(suppressed)
