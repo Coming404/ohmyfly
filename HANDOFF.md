@@ -12,7 +12,7 @@
 
 ### 已完成
 
-- 图片反馈修复和Android主题调整已本地产品提交 `bf75171`；交接和当前状态文档单独提交为 `eab687a`，两笔均未推送。
+- 图片反馈修复和Android主题调整已本地产品提交 `bf75171`；交接和当前状态文档单独提交为 `eab687a`，随后元信息校准提交 `9414f7a`。均未推送。
 - 浅色页面背景统一 `#F0F1F3`，浅色卡片纯白；暗色保留主题surface/container。LiquidGlass使用Miuix `TonalSpot`/`Spec2025`系统强调色；开关轨道/滑块显式使用primary/onPrimary。
 - Android 12及以上启动页图标和图标底色设为透明，窗口底色为页面灰；Launcher桌面图标保持不变。
 - 交接、权威状态页与工程视觉说明随后单独提交更新，改动均在本地，未推送。
@@ -50,7 +50,7 @@
 
 ## 5. 未决问题 & 阻塞
 
-- 本地产品提交已完成；HANDOFF/NOW文档同步尚待本地提交。
+- 本地产品提交已完成；handoff和NOW文档已提交，最新状态校准见提交 `9414f7a`。未推送。
 - 完整Kotlin/Android/iOS编译没有运行；未做Android/iOS真机验收。特别是Android 12+启动过渡、iOS多个原生UIScrollView竞争回顶和真实Miuix裁剪下的非局部Mochi图集采样，需要实际构建/设备确认。
 - 先前Release `46699626937`中Android job success、iOS job cancelled；其前一次iOS编译出现`ScrollToTop.ios.kt`的`NSObject`包导入错误，已由提交`7221c16`改为`platform.darwin.NSObject`。不能声称iOS构建成功。
 - `AGENTS.md`、`CLAUDE.md`、`.audit/`与历史资料有本地未提交改动，未纳入提交。
