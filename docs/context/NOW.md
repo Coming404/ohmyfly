@@ -1,10 +1,10 @@
 # NOW
 
-当前状态唯一来源。更新：2026-12-03 01:44 +08:00；产品提交 `bf75171` 已本地完成，交接文档同步提交待完成。
+当前状态唯一来源。更新：2026-12-03 01:44 +08:00；图片反馈修复和交接文档分别在本地提交 `bf75171`、`eab687a`，均未推送。
 
 ## 已完成：图片反馈修复并交接
 
-- 项目 `/var/minis/workspace/ohmydrift-core`，远端 `Coming404/ohmyfly`。本地产品提交 `bf75171`；随后补充的 `HANDOFF.md` 与NOW状态同步待本地文档提交。此前 `8fe7b1b` Mochi实现与 `7221c16` iOS NSObject导入修复已推送。
+- 本地产品提交 `bf75171`、交接文档提交 `eab687a` 均已完成，未推送。此前 `8fe7b1b` Mochi实现与 `7221c16` iOS NSObject导入修复已推送。
 - 用户明确要求本地提交、不推送；不触发新云构建。
 - 浅色Android/iOS页面背景统一`#F0F1F3`，浅卡片为白色；LiquidGlass使用Miuix TonalSpot系统强调色，开关轨道与滑块显式使用primary/onPrimary。Android 12+ SplashScreen图标透明，Launcher icon保留。
 - 图片修复还包含状态圆标14/18/48dp、固定多行异常提示字号、塔台底部三按钮等宽/48dp热区、顶栏模糊4→6dp、Android顶栏回顶、iOS scrollsToTop候选冲突处理和Mochi图集Inset采样修复。
@@ -13,8 +13,8 @@
 
 ## 下一步
 
-- 完成 `HANDOFF.md` 与NOW状态同步的本地文档提交；不推送。
-- 不触发新构建；平台构建与真机验收待后续授权。
+- 当前请求已完成；不推送、不触发构建。
+- 若后续要验收真机体验，按新授权运行双端构建和设备检查。
 
 ---
 

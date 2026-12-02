@@ -1,6 +1,6 @@
 # 交接文档：OhMyFly 图片反馈修复与 Android 主题
 
-> 生成时间：2026-12-03 01:44 +08:00 | 项目：`/var/minis/workspace/ohmydrift-core` | 分支：`feat/native-core` | 产品提交：`bf75171` | 文档同步提交待提交；不推送。
+> 生成时间：2026-12-03 01:44 +08:00 | 项目：`/var/minis/workspace/ohmydrift-core` | 分支：`feat/native-core` | 产品提交：`bf75171`、交接文档提交：`eab687a` | 均未推送。
 
 ## 1. 会话目标 (Goals)
 
@@ -12,7 +12,7 @@
 
 ### 已完成
 
-- 图片反馈修复和Android主题调整已本地产品提交 `bf75171`；根交接与NOW同步已更新，文档同步改动尚待单独提交。
+- 图片反馈修复和Android主题调整已本地产品提交 `bf75171`；交接和当前状态文档单独提交为 `eab687a`，两笔均未推送。
 - 浅色页面背景统一 `#F0F1F3`，浅色卡片纯白；暗色保留主题surface/container。LiquidGlass使用Miuix `TonalSpot`/`Spec2025`系统强调色；开关轨道/滑块显式使用primary/onPrimary。
 - Android 12及以上启动页图标和图标底色设为透明，窗口底色为页面灰；Launcher桌面图标保持不变。
 - 交接、权威状态页与工程视觉说明随后单独提交更新，改动均在本地，未推送。
@@ -57,7 +57,7 @@
 
 ## 6. 下一步 (Next Steps)
 
-- 完成本地文档同步提交后即可交接；不推送。
+- 图片反馈修复与交接均已在本地提交完成，不推送。
 - 后续若要确认真机体验，重新授权后运行双端构建并检查Android启动页、主题层次、回顶与Mochi材质。
 
 ## 7. 恢复指引 (How to Resume)
