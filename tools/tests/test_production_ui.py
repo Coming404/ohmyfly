@@ -56,7 +56,7 @@ class ProductionUiTests(unittest.TestCase):
         self.assertIn('appThemeController(dynamicColorSeed, dark, mode, accentPalette)', theme)
         self.assertIn('keyColor = seed', theme)
         self.assertIn('ThemePaletteStyle.Expressive', theme)
-        self.assertIn('ThemePaletteStyle.Neutral', theme)
+        self.assertIn('ThemePaletteStyle.TonalSpot', theme)
         self.assertIn('ThemeColorSpec.Spec2025', theme)
         self.assertIn('App(dynamicColorSeed = null', ios)
         self.assertNotRegex(manifest, r'READ_MEDIA|READ_EXTERNAL_STORAGE|READ_WALLPAPER')
@@ -70,7 +70,16 @@ class ProductionUiTests(unittest.TestCase):
         self.assertIn('.background(background)', app)
         self.assertIn('CompositionLocalProvider(', theme)
         self.assertIn('LocalAppSurfaceColors provides surfaces', theme)
+        surfaces = (shared / 'ui/AppSurfaceColors.kt').read_text()
+        self.assertIn('card = if (dark) colors.surfaceContainer else Color.White', surfaces)
+        self.assertIn('page = if (dark) colors.surface else Color(0xFFF0F1F3)', surfaces)
+        for card in ('ui/TowerCard.kt', 'ui/FlightCard.kt'):
+            source = (shared / card).read_text()
+            self.assertIn('CardDefaults.defaultColors(', source)
+            self.assertIn('color = LocalAppSurfaceColors.current.card', source)
         self.assertIn('CardDefaults.defaultColors(color = surfaces.card, contentColor = surfaces.onCard)', controls)
+        self.assertIn('checkedTrackColor = MiuixTheme.colorScheme.primary', controls)
+        self.assertIn('checkedThumbColor = MiuixTheme.colorScheme.onPrimary', controls)
         self.assertIn('.squircleBorder(', controls)
         self.assertIn('width = 0.5.dp', controls)
         self.assertEqual(2, controls.count('cornerRadius = com.ohmyfly.shapes.AppCorners.SettingsCard'))
@@ -105,6 +114,17 @@ class ProductionUiTests(unittest.TestCase):
         self.assertNotIn('MainViewControllerKt.MainViewController', update)
         self.assertNotRegex(swift, r'\.id\s*\(')
         self.assertNotIn('overrideUserInterfaceStyle', entry + swift)
+
+    def test_android_splash_keeps_the_launcher_icon_but_hides_it_during_startup(self):
+        manifest = (ROOT / 'androidApp/src/main/AndroidManifest.xml').read_text()
+        base = (ROOT / 'androidApp/src/main/res/values/styles.xml').read_text()
+        android12 = (ROOT / 'androidApp/src/main/res/values-v31/styles.xml').read_text()
+        self.assertIn('android:icon="@mipmap/ic_ohmyfly"', manifest)
+        self.assertIn('android:theme="@style/AppTheme"', manifest)
+        self.assertIn('android:windowBackground', base)
+        self.assertIn('android:windowSplashScreenBackground', android12)
+        self.assertIn('android:windowSplashScreenAnimatedIcon">@android:color/transparent', android12)
+        self.assertIn('android:windowSplashScreenIconBackgroundColor">@android:color/transparent', android12)
 
     def test_android_updates_both_icon_sets_without_changing_system_settings(self):
         host = (ROOT / 'androidApp/src/main/kotlin/com/ohmyfly/app/MainActivity.kt').read_text()

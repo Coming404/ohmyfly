@@ -54,7 +54,7 @@ internal object LiquidGlassParameters {
     const val pressMagnification = 0.2f
     const val selectionShadowRadiusDp = 8f
     const val selectionShadowAlpha = 0.15f
-    const val topBlurRadiusDp = 4f
+    const val topBlurRadiusDp = 6f
     const val saturation = 1.5f
     const val brightness = 0f
     const val fillAlphaLight = 0.4f

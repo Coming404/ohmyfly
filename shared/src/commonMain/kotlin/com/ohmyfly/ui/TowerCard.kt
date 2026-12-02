@@ -37,7 +37,13 @@ internal fun TowerCard(
     val select = if (nodeSelectionMode) null else hapticClick(onSelect)
     val flightsEnabled = !loading && tower.failure.isBlank() && tower.lastSuccessAt != null
     // 交互放入 Card 的连续圆角表面内，长按遮罩和卡片共用相同裁剪。
-    Card(Modifier.fillMaxWidth().clip(AppCorners.shape(AppCorners.Card)), cornerRadius = AppCorners.Card, showIndication = true,
+    Card(Modifier.fillMaxWidth().clip(AppCorners.shape(AppCorners.Card)),
+        cornerRadius = AppCorners.Card,
+        colors = CardDefaults.defaultColors(
+            color = LocalAppSurfaceColors.current.card,
+            contentColor = LocalAppSurfaceColors.current.onCard,
+        ),
+        showIndication = true,
         onClick = hapticClick { if (selectionMode) onSelect() else if (flightsEnabled) onExpand() },
         onLongPress = select,
     ) {

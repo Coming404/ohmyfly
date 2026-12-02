@@ -33,7 +33,13 @@ import kotlin.math.roundToLong
 internal fun FlightCard(flight: CatalogFlight, selected: Boolean, selectionMode: Boolean,
     onSelect: () -> Unit, onDetails: () -> Unit, expanded: Boolean) {
     // 卡片外轮廓再次裁剪内部行的按压指示，长按覆盖层与连续圆角保持一致。
-    Card(Modifier.fillMaxWidth().clip(AppCorners.shape(AppCorners.Card)), cornerRadius = AppCorners.Card) {
+    Card(Modifier.fillMaxWidth().clip(AppCorners.shape(AppCorners.Card)),
+        cornerRadius = AppCorners.Card,
+        colors = CardDefaults.defaultColors(
+            color = LocalAppSurfaceColors.current.card,
+            contentColor = LocalAppSurfaceColors.current.onCard,
+        ),
+    ) {
         FlightRow(flight, selected, selectionMode, onSelect, onDetails, expanded, cornerRadius = AppCorners.Card)
         CatalogExpansion(expanded && !selectionMode) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -50,11 +50,11 @@ internal fun BackdropEffectScope.mochiSampling(
     // 不降采样原始层；低频分支从图集获取，字形和折射细节仍保持设备像素精度。
     downscaleFactor = 1
     for (level in 1..levels) {
+        val sourceOrigin = if (packed == null) Size(padding - inset.width, padding - inset.height) else frame.inset
         runtimeShaderEffect("MochiPyramid$level", MOCHI_DOWNSAMPLE_SHADER, "content") {
             setFloatUniform("sampleExtent", extent.width, extent.height)
             setFloatUniform("sampleGutter", gutter)
-            setFloatUniform("sourceOrigin", if (packed == null) padding - inset.width else 0f,
-                if (packed == null) padding - inset.height else 0f)
+            setFloatUniform("sourceOrigin", sourceOrigin.width, sourceOrigin.height)
             setFloatUniform("foregroundOrigin", foregroundOrigin.width, foregroundOrigin.height)
             setFloatUniform("foregroundSize", foregroundSize.width, foregroundSize.height)
             setFloatUniform("level", level.toFloat())
@@ -102,7 +102,7 @@ half4 main(float2 coord) {
     if (level < 1.5) {
         float2 glyph = coord - foregroundOrigin;
         if (glyph.x >= 0.0 && glyph.y >= 0.0 && glyph.x < foregroundSize.x && glyph.y < foregroundSize.y) {
-            return content.eval(sourceOrigin + coord);
+            return content.eval(coord);
         }
         if (coord.x < sampleExtent.x && coord.y < sampleExtent.y) {
             return content.eval(sourceOrigin + coord);

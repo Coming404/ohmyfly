@@ -1,4 +1,4 @@
-// 共享配色入口：玻璃保留中性动态色，Expressive 使用官方表达性色板。
+// 共享配色入口：Liquid Glass沿用系统强调色，Expressive使用官方表达性色板。
 package com.ohmyfly.ui
 
 import androidx.compose.runtime.Composable
@@ -39,7 +39,7 @@ internal fun appThemeController(
     return ThemeController(
         colorSchemeMode = if (seed != null) ColorSchemeMode.MonetSystem else ColorSchemeMode.System,
         keyColor = seed,
-        paletteStyle = if (expressive) ThemePaletteStyle.Expressive else ThemePaletteStyle.Neutral,
+        paletteStyle = if (expressive) ThemePaletteStyle.Expressive else ThemePaletteStyle.TonalSpot,
         colorSpec = ThemeColorSpec.Spec2025,
         isDark = dark,
     )
@@ -63,7 +63,7 @@ internal fun AppTheme(
         val target = remember(controller) { rootColors.copy() }
         val colors = rememberAnimatedThemeColors(target, motionAllowed)
         val surfaces = rememberAnimatedAppSurfaceColors(
-            appSurfaceColors(target, controller.keyColor != null, dark), motionAllowed,
+            appSurfaceColors(target, dark), motionAllowed,
         )
         // The colors overload inherits the root's dynamic-mode marker; it cannot provide it alone.
         MiuixTheme(colors = colors) {

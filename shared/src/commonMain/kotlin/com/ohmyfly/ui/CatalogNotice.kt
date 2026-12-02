@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ohmyfly.ui.settings.MirrorIcons
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -47,7 +48,8 @@ internal fun CatalogNotice(text: String, kind: CatalogNoticeKind = CatalogNotice
                 CatalogNoticeKind.Warning -> "提示"
                 CatalogNoticeKind.Success -> "成功"
             })
-        Text(text, modifier = Modifier.weight(1f), color = foreground, autoSize = CatalogTextSizing.Notice,
+        Text(text, modifier = Modifier.weight(1f), color = foreground,
+            fontSize = CatalogTextSizing.Notice, lineHeight = 18.sp,
             softWrap = true, maxLines = Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
     }
 }

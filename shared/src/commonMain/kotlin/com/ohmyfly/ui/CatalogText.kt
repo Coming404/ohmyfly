@@ -24,7 +24,7 @@ internal object CatalogTextSizing {
     val Button = TextAutoSize.StepBased(13.sp, 15.sp, 0.5.sp)
     val CompactButton = TextAutoSize.StepBased(12.sp, 14.sp, 0.5.sp)
     val Caption = TextAutoSize.StepBased(11.sp, 13.sp, 0.5.sp)
-    val Notice = TextAutoSize.StepBased(12.sp, 14.sp, 0.5.sp)
+    val Notice = 13.sp
     val Body = TextAutoSize.StepBased(13.sp, 15.sp, 0.5.sp)
 }
 

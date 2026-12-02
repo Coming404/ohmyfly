@@ -55,16 +55,12 @@ internal fun rememberAnimatedAppSurfaceColors(target: AppSurfaceColors, motionAl
     return if (motionAllowed) current else target
 }
 
-internal fun appSurfaceColors(colors: Colors, dynamic: Boolean, dark: Boolean): AppSurfaceColors {
-    val lightDynamic = dynamic && !dark
+internal fun appSurfaceColors(colors: Colors, dark: Boolean): AppSurfaceColors {
+    val page = if (dark) colors.surface else Color(0xFFF0F1F3)
     return AppSurfaceColors(
-        page = when {
-            dark -> colors.surface
-            dynamic -> colors.surfaceContainerHigh
-            else -> Color(0xFFF0F1F3)
-        },
-        card = if (lightDynamic) colors.surface else colors.surfaceContainer,
-        onCard = if (lightDynamic) colors.onSurface else colors.onSurfaceContainer,
+        page = page,
+        card = if (dark) colors.surfaceContainer else Color.White,
+        onCard = if (dark) colors.onSurfaceContainer else colors.onSurface,
         cardOutline = if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.04f),
     )
 }

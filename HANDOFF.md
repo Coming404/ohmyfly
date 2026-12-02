@@ -1,99 +1,81 @@
-# 交接文档：OhMyFly（原 ohmydrift）
+# 交接文档：OhMyFly 图片反馈修复与 Android 主题
 
-> 生成时间: 2026-10-25 21:38 Asia/Shanghai | 项目根目录: `/var/minis/workspace/ohmydrift` | 分支: `fix/mirror-page-polish` | HEAD: `186ffda` | 已推送至 `origin/fix/mirror-page-polish` | 其他未提交改动: 用户现有 `AGENTS.md` 改动、本交接及历史归档
->
-> 状态权威来源：`docs/context/NOW.md`。本文件是新会话快照。旧快照已归档到 `handoff/history/handoff-20261025-213838-pre-next-window.md`。
+> 生成时间：2026-12-03 00:50 +08:00 | 项目：`/var/minis/workspace/ohmydrift-core` | 分支：`feat/native-core` | 基线 HEAD：`7221c16fdd899b1dfd2ded3bf32298d389900595` | 交接时产品修改已暂存，尚未提交；不推送。
 
 ## 1. 会话目标 (Goals)
 
-- 在 `fix/mirror-page-polish` 收口真机反馈批次 U10（启动无加载界面、首读成功前不写盘、读失败弹窗可重试）与 U11（删除旧格式兼容，保留设置页已有子页与配置）。
-- 已按用户要求完成本地提交；用户要求推送，但明确“不要提交构建”，因此本轮只推送，不手动触发 Release 构建。
-- 后续验收：修复已推送且轻量 Project checks 通过；Android host tests、Release 双端构建、真机视觉/手势验收和独立审查尚未完成，不自动继续，均按用户后续授权处理。
+- 按用户要求在本地提交图片反馈修复，并更新交接文档，供新窗口继续。
+- 收尾本地暂存修改：Android SplashScreen 启动不显示应用图标；统一 Android/iOS 浅色背景并保留白卡片层次；主题强调色用于开关和主按钮；修复状态标记、异常消息、塔台底部操作、Mochi全黑采样及页面回顶问题。
+- 提交后仅核对本地状态，不推送、不触发云构建、不下载产物。
 
 ## 2. 当前状态
 
 ### 已完成
 
-- 第一批 U5–U9 改名已提交并推送：`3122e90`；仓库为 `Coming404/ohmyfly`。
-- CI 缓存与去 AAB 已提交并推送：`284c87f`。
-- U10+U11 主体实现已提交：`f6ce74b`。
-- N1 返回手势修复：`MirrorDialog.kt` 在 `OverlayDialog` 内容槽内使用已有 `miuix-nav:0.9.4` 公开 `PredictiveBackHandler`。不可关闭弹窗消费预测进度，完成/取消为空；外点关闭及关闭按钮按 `dismissible` 保护。未换 Window，未调用 Miuix internal API。
-- N2：`MirrorEditor.kt` 中“名称”“拼接方式”“地址”“改写预览”四标题及“HTTP(S) 前缀”值统一 13sp Normal、`onSurface`；标题图标保持 16dp 灰色、8dp 间距；输入文字 14sp、预览正文 12sp 不变。
-- S1：PRD、`docs/settings.md`、`docs/context/NOW.md` 等同步为只读拼接行、当前 HTTP(S) 前缀格式和默认灰幕描述；线框原型未改。
-- S2：删除 4 处测试中的多余 `!!`。
-- `793cb2d` 修复 CI 首轮编译错误：`PersistedSettings.kt` 的 `retryRead` 显式声明 `() -> Unit`，避免 `retry++` 将 lambda 推断为 `() -> Any`。
-- `186ffda` 修复 Android host test 的真实失败：`MotionSettingsTest.writeKeepsUnknownKeysAndSchemaOne` 仍断言保留未知 key，与 U11 的 `SettingsCodec.write()` 清空并重建当前 schema 冲突；现改名为 `writeDropsUnknownKeysAndWritesSchemaOne`，断言未知 key 被删除。该提交已推送。
-- 本地轻量验证（在 `186ffda` 前后均完成）：`python3 tools/check_project.py` PASS；`python3 -m unittest discover -s tools/tests` 为 71 tests OK；`git diff --check` 无输出。commonTest `@Test` 源码计数为 179。
-- 上一次 Release run `40195088509` 的 iOS job success；Android job 失败且已定位为上述测试断言，不是编译错误。该 run 的 Android 结果为 179 tests completed, 1 failed。
+- 图片反馈涉及的产品代码与文档已暂存：25个产品源码/资源/测试文件，以及 `HANDOFF.md`、`docs/context/NOW.md`、`docs/engineering.md` 3个交接/现状/视觉规则文档。
+- 浅色页面背景统一 `#F0F1F3`，浅色卡片纯白；暗色保留主题surface/container。LiquidGlass使用Miuix `TonalSpot`/`Spec2025`系统强调色；开关轨道/滑块显式使用primary/onPrimary。
+- Android 12及以上启动页图标和图标底色设为透明，窗口底色为页面灰；Launcher桌面图标保持不变。
+- 旧HANDOFF已原样归档：`handoff/history/handoff-20261203-0049-before-mochi-ui-fixes.md`，归档与原件 `cmp` 一致。项目状态权威文档 `docs/context/NOW.md` 已更新到本任务；`docs/engineering.md` 已将旧Neutral调色板/玻璃描述修正为当前实现。
+- 前一轮本地改动一并纳入暂存：状态圆标14/18/48dp；目录异常文字13sp、18sp行高；塔台三操作等宽、48dp高；顶栏渐进模糊4→6dp；Android整条顶栏回顶；iOS `scrollsToTop` 唯一接收代理；Mochi背景图集首级低通应用正确Inset，避免透明边导致全黑。
+- 最终提交前已复验：`python3 -m unittest discover -s tools/tests` 112项通过；`python3 tools/check_project.py`通过；18个变更Kotlin文件 tree-sitter 语法解析通过；SkSL三段编译及Skia离屏渲染通过；当前暂存差异检查通过。
 
 ### 进行中
 
-- `186ffda` 已推送到 `origin/fix/mirror-page-polish`。该提交的 Project checks 已自动触发并成功：run `40198993788`。
-- 未针对 `186ffda` 手动触发或提交 Release 构建。按用户要求不要手动触发构建。
-- 独立审查者尚未派发；当前结论是主会话核对通过，不等于独立审查或真机验收通过。
+- 28项产品与交接文档改动已暂存，等待最后核对并本地提交。
+- 用户要求不推送、不启动新的云构建。
 
 ## 3. 关键决策 (Decisions)
 
-- U11 保留设置页已有的“起飞”“流媒体与 AI”“塔台与过滤”子页及配置，只删除旧模板、未知 key、`mirror.order` 等过时兼容内容。
-- 拼接方式是只读行，显示 HTTP(S) 前缀，不显示下拉、箭头或浮层。
-- “名称”“拼接方式”“地址”“改写预览”四个标题及 HTTP(S) 前缀值使用 13sp Normal、`onSurface`；标题图标保持灰色；预览正文不改。
-- 失败弹窗使用 Scaffold content 内的 Miuix Overlay，不改 Window 实现。`dismissible = false` 时由内容内后注册的 `PredictiveBackHandler` 优先消费返回事件，避免 Miuix 内部预测缩放和遮罩残留。
-- 本地不编译，完整 Kotlin/Android/iOS 构建走 GitHub Actions；本轮用户明确不要提交/触发构建。
-- `AGENTS.md` 当前有用户已有的 Output style 等未提交改动，不要擅自纳入本批提交或回退。
-- 用户要求每次再次派执行者前先取得批准，即使旧交接写着“已同意”。
+- **只提交产品和必要验证文件**：提交Android启动资源、平台UI/主题/Mochi修复及对应公共测试；排除 `AGENTS.md`、`CLAUDE.md`、`HANDOFF.md`以外的用户规则文件、历史资料、`.audit/`和临时日志。当前要求会更新并提交 `HANDOFF.md`、`docs/context/NOW.md` 与 `docs/engineering.md`。
+- **本地提交不推送**：用户明确要求本地提交；不得将此授权扩展为push或GitHub Actions构建。
+- **背景层次**：用户纠正“卡片应白色”，浅色页为`#F0F1F3`、卡片白色；请保持此明确要求。
+- **双端浅色一致**：使用共享`AppSurfaceColors`常量，Android系统动态色不再改变浅色页面底色；品牌强调色仍从Android系统代表色输入Miuix TonalSpot。
+- **保留iOS/Android行为**：iOS状态栏回顶通过独占候选UIScrollView触发；系统原有可回顶视图状态应恢复。Android在顶栏区域处理回顶；交互按钮仍优先处理自身点击。
+- **玻璃实现**：Mochi是双端共用Compose shader自绘，不使用iOS原生Liquid Glass；Melox原材质与交互保留。图集预处理必须将原始Backdrop坐标和扩展纹理Inset对齐。
 
 ## 4. 改动文件 (Files)
 
-- `shared/src/commonMain/kotlin/com/ohmyfly/PersistedSettings.kt`: 首读与重试装配；`retryRead` 类型修复在 `793cb2d`。
-- `shared/src/commonMain/kotlin/com/ohmyfly/App.kt`: 失败/结果待确认弹窗位于 Scaffold content，`dismissible = false`。
-- `shared/src/commonMain/kotlin/com/ohmyfly/ui/settings/MirrorDialog.kt`: 不可关闭弹窗返回事件拦截。
-- `shared/src/commonMain/kotlin/com/ohmyfly/ui/settings/MirrorEditor.kt`: 只读拼接行和四标题/前缀字号颜色统一。
-- `shared/src/commonMain/kotlin/com/ohmyfly/mirror/` 与 `settings/`: 删除 `MirrorMode` 及旧格式兼容，当前 schema 写入前清空并重建。
-- `shared/src/commonTest/kotlin/com/ohmyfly/settings/MotionSettingsTest.kt`: `186ffda` 修正未知 key 断言。
-- `shared/src/commonTest/kotlin/com/ohmyfly/settings/SettingsSessionInitialReadTest.kt`: 新增首读前不写入、读失败重试测试，必须保留并已纳入 `f6ce74b`。
-- `tools/tests/test_mirror_redesign.py`、`tools/tests/test_optimistic_settings.py`: 结构和行为守卫，当前完整 Python tests 为 71。
-- `docs/context/DECISIONS.md`、`docs/context/NOW.md`、`docs/design/mirror-settings/PRD.md`、`docs/settings.md`、`docs/device-feedback-rework.md`、`docs/requirements.md`：同步决策、状态和规格。
-- `HANDOFF.md`: 本交接文件；旧版本归档在 `handoff/history/`。本轮不要求提交交接文档。
+当前预计暂存25个产品文件，另有本次应纳入提交的3个文档：
+
+- `androidApp/src/main/AndroidManifest.xml`、`androidApp/src/main/res/values/{colors,styles}.xml`、`androidApp/src/main/res/values-v31/styles.xml`：启动主题隐藏系统Splash图标，统一初始底色，不动Launcher icon。
+- `shared/src/commonMain/kotlin/com/ohmyfly/ui/AppSurfaceColors.kt`、`AppTheme.kt`：跨端灰色页面/白色卡片、主题TonalSpot动态强调色。
+- `ui/TowerCard.kt`、`FlightCard.kt`、`TowerCardActions.kt`、`ChromeMetrics.kt`：卡片表面、塔台等宽操作区与触控尺寸。
+- `ui/StatusIcon.kt`、`CatalogNotice.kt`、`CatalogText.kt`、`DriftTopBar.kt`：标记尺寸、固定错误消息字号、回顶触控范围。
+- `ui/glass/GlassPreset.kt`、`MochiEnvironment.kt`、`MochiRegular.kt`、`MochiSampling.kt`：渐进模糊增强与Mochi背景采样修复。
+- `ui/settings/SettingsControls.kt`：开关主色。
+- `shared/src/iosMain/kotlin/com/ohmyfly/ui/ScrollToTop.ios.kt`：恢复冲突的scrollsToTop状态。
+- `shared/src/commonTest/kotlin/com/ohmyfly/ui/AppSurfaceColorsTest.kt`、`AppThemeAnimationTest.kt`，以及`tools/tests/test_glass_pipeline.py`、`test_page_header.py`、`test_production_ui.py`：行为回归覆盖。
+- `docs/engineering.md`、`docs/context/NOW.md`、`HANDOFF.md`：更新当前视觉规则与跨会话状态。
+
+提交前以 `git diff --cached --name-only` 的实际输出为准，确保暂存路径清单干净。
 
 ## 5. 未决问题 & 阻塞
 
-- 推送已完成：`186ffda` 已在远端；其 Project checks run `40198993788` 已 success。不要把上一轮 Release run `40195088509` 的 Android failure 当成当前提交仍失败，失败原因已由测试断言修复。
-- 上一次 Release run Android 因测试断言失败，iOS 已成功；修复后尚未重跑 Release。用户本轮明确要求不要提交构建，后续是否触发 Release 需重新确认。
-- N1 仍未真机验证完成预测返回、取消预测返回、返回键、重试成功退场；N2 仍未做浅/深色、大字体、窄屏、键盘、RTL、读屏视觉验收。
-- 没有独立审查者报告；如果用户要求审查，必须新派审查者且只写报告、不改目标。
-- 未决定是否合并到 `main`、创建 PR；禁止自行合并、创建 PR、删除分支或 force-push。
-- U12（iOS 输入框单击不弹工具栏，双击/长按显示系统默认工具栏）以及第三批 U1+U2、U3 其余、U4 尚未实施；开启下一批前必须取得用户确认。
+- 完整Kotlin/Android/iOS编译没有运行；未做Android/iOS真机验收。特别是Android 12+启动过渡、iOS多个原生UIScrollView竞争回顶和真实Miuix裁剪下的非局部Mochi图集采样，需要实际构建/设备确认。
+- 先前Release `46699626937`中Android job success，iOS job cancelled；其前一次iOS编译出现`ScrollToTop.ios.kt`的`NSObject`包导入错误，已由提交`7221c16`改为`platform.darwin.NSObject`。不能声称iOS构建成功。
+- 最终暂存内容为25个产品文件及3个文档。项目规则与历史资料仍未暂存：`AGENTS.md`、`CLAUDE.md`、`.audit/`、`docs/context/history/now-20261107-011949-before-logging.txt`、`handoff/history/handoff-20261103-085158-before-native-core.md`、`handoff/history/handoff-20261107-011949-before-logging.md`、`handoff/history/handoff-20261118-142451-before-subscription-name.md`。均不纳入本次提交。
 
 ## 6. 下一步 (Next Steps)
 
-- [x] **推送 `186ffda`** — 已推送到 `origin/fix/mirror-page-polish`；Project checks run `40198993788` success。
-- [ ] **核对后续自动检查或按用户授权触发构建** — 当前不需要手动触发 Release；若用户后续要求，先确认再运行 `gh workflow run build.yml ...`。
-- [ ] **根据用户授权决定是否派审查者** — 审查 `f6ce74b..186ffda` 以及 U10/U11 调用链；只写 `runs/<new-review>/output.md`，不修改源码。
-- [ ] **真机验收 U10/U11** — 需要 Android APK/iOS unsigned archive 后，验收弹窗返回手势、读失败重试、首读不写盘、字号颜色和读屏；记录实际结果，不以静态守卫替代设备验证。
-- [ ] **用户确认后再开始 U12 或第三批 U1/U2** — 先读取 `docs/device-feedback-rework.md` 第 8 节和当前 `DECISIONS.md`，确认批次和委派对象；不要根据旧交接自动开启。
-- [ ] **用户明确授权后再考虑 Release、合并或 PR** — 本轮不触发构建、不合并、不创建 PR。
+- [x] 复核仅暂存本次产品修改和3份必要文档，`git diff --cached --check`通过；112项Python测试、`tools/check_project.py`及18个Kotlin文件tree-sitter语法解析均通过。
+- [ ] 以中文提交信息本地提交，例如：`修正跨端表面层次与Android启动主题`；提交后确认HEAD和工作区状态。
+- [ ] 保持不推送、不启动云构建。后续若用户需要双端编译，再按新授权操作。
 
 ## 7. 恢复指引 (How to Resume)
 
-1. 进入项目：`cd /var/minis/workspace/ohmydrift`。
-2. 先读取 `CLAUDE.md`、`AGENTS.md`、`PROJECT_INDEX.md`、`docs/context/NOW.md`，再读取本文件；历史归档只按需读取。
-3. 安全核验：
-   ```sh
-   git status --short --branch
-   git log --oneline -4
-   git log origin/fix/mirror-page-polish..HEAD --oneline
-   ```
-   预期看到 HEAD `186ffda`，本地与远端同步；`AGENTS.md` 为用户未提交改动，HANDOFF/NOW 与新归档为本轮未提交交接资料。
-4. 修复提交已推送，Project checks `40198993788` success。当前不要再次提交、推送或触发 Release。
-5. 下一批优先讨论 U12（iOS 输入工具栏），之后 U1+U2、U3 其余、U4；每批及委派先取得用户批准。完整 Kotlin 测试、真机验收与 Release 需另行授权，不把轻量 Project checks 当成双端构建通过。
+```sh
+cd /var/minis/workspace/ohmydrift-core
+git status --short --branch
+git log -3 --oneline
+git diff --cached --stat
+git diff --cached --check
+```
+
+先看`PROJECT_INDEX.md`，再看本文件、`docs/context/NOW.md`、相关项目规则和当前staged diff。仓库此前发生过iOS `NSObject`导入构建失败，最新修复已推送至`7221c16`。不要把工作树中原有规则/历史文档改动一并提交。
 
 ## 8. 环境 / 约束
 
-- Minis on iOS + iSH Alpine aarch64；项目为 Kotlin Multiplatform + Compose + Miuix 0.9.4，Kotlin 2.4.20。iOS 最低 16.0，Android 最低 API 33。
-- 共享仓库：`Coming404/ohmyfly`；当前分支 `fix/mirror-page-polish`。
-- 推送使用环境变量 `GITHUB_TOKEN`，仅引用变量名，不记录值；`gh` 使用 `GH_TOKEN="$GITHUB_TOKEN"`。
-- 本地禁止 Gradle/Kotlin 编译；轻量验证可运行 Python 检查、Python tests、`git diff --check`。
-- 禁止未经用户明确授权的 commit、push、Release 构建、合并、PR、改名、删分支和 force-push。`186ffda` 推送与自动 Project checks 已完成；2026-10-25 用户要求标记完成并开始下一步，当前进入 U12 前置调查，派执行者前仍需批准。本轮没有触发构建。
-- 工作区现存 `AGENTS.md` 用户改动必须保留；不要回退、覆盖或混入 `186ffda`。
-
-minis_url: minis://workspace/ohmydrift/HANDOFF.md
+- Minis/iOS；本地iSH Alpine Linux。仓库路径`/var/minis/workspace/ohmydrift-core`，分支`feat/native-core`，远端`Coming404/ohmyfly`。
+- 固定版本：Miuix 0.9.4、Kotlin 2.4.20、Compose Multiplatform 1.12.0；Android最低API 33，iOS 16。
+- 按项目约束不在本地执行Gradle/Kotlin/Xcode构建。构建使用GitHub Actions，但本次用户明确不推送。
+- Git提交消息用中文；不加Co-Authored-By或AI署名。只有本地暂存的本次产品修改及明确更新的交接/状态/视觉说明可入提交。

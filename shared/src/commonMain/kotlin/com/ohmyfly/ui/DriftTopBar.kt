@@ -70,9 +70,9 @@ internal fun DriftTopBar(
     val safeArea = Modifier.windowInsetsPadding(
         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
     )
-    // Android 留出应用内回顶热区；iOS 无标题时仍只保留系统安全区。
+    // Android 整条顶栏含安全区留白可回顶；内部按钮保留自身点击行为。
     if (title.isEmpty() && onBack == null && actions == null) {
-        Spacer(Modifier.fillMaxWidth().then(safeArea).then(tapToTop)
+        Spacer(Modifier.fillMaxWidth().then(tapToTop).then(safeArea)
             .heightIn(min = if (canTapToTop) ChromeMetrics.ControlSize else 0.dp))
         return
     }
@@ -80,7 +80,7 @@ internal fun DriftTopBar(
     CompositionLocalProvider(LocalHeaderBackdrop provides backdrop) {
         Row(
             // 安全区只用于控件定位，顶部左右两侧不绘制额外遮挡。
-            modifier = Modifier.fillMaxWidth().then(safeArea)
+            modifier = Modifier.fillMaxWidth().then(tapToTop).then(safeArea)
                 .padding(horizontal = 16.dp, vertical = 5.dp)
                 .heightIn(min = ChromeMetrics.ControlSize),
             verticalAlignment = Alignment.CenterVertically,
@@ -94,8 +94,8 @@ internal fun DriftTopBar(
                     iconModifier = Modifier.graphicsLayer { scaleX = if (rtl) 1f else -1f },
                 )
             }
-            // 回顶仅覆盖标题和留白，返回与操作按钮（包括禁用态）保持独立。
-            if (title.isNotEmpty()) Box(Modifier.weight(1f).heightIn(min = ChromeMetrics.ControlSize).then(tapToTop),
+            // 子级返回和操作按钮优先处理点击，未命中按钮的顶栏区域回到列表顶部。
+            if (title.isNotEmpty()) Box(Modifier.weight(1f).heightIn(min = ChromeMetrics.ControlSize),
                 contentAlignment = Alignment.CenterStart) {
                 if (titleCapsule || titleCount != null) ChromeSurface(backdrop, enabled = glassEnabled,
                     dark = dark, mode = materialMode) {
@@ -110,7 +110,7 @@ internal fun DriftTopBar(
                 } else Text(title, modifier = Modifier.semantics { heading() }, fontSize = ChromeMetrics.TitleSize,
                     fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else Spacer(Modifier.weight(1f).heightIn(min = ChromeMetrics.ControlSize).then(tapToTop))
+            } else Spacer(Modifier.weight(1f).heightIn(min = ChromeMetrics.ControlSize))
             if (actions != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, content = actions)
             }

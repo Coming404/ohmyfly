@@ -42,6 +42,7 @@ import com.ohmyfly.ui.withPageSpacing
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.SwitchDefaults
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -99,7 +100,16 @@ internal fun ToggleSetting(
                 SettingsName(title)
                 if (summary.isNotBlank()) SettingsHint(summary)
             }
-            Switch(checked = value, enabled = enabled, onCheckedChange = null, modifier = Modifier.clearAndSetSemantics {})
+            Switch(
+                checked = value,
+                onCheckedChange = null,
+                colors = SwitchDefaults.switchColors(
+                    checkedTrackColor = MiuixTheme.colorScheme.primary,
+                    checkedThumbColor = MiuixTheme.colorScheme.onPrimary,
+                ),
+                enabled = enabled,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
         }
     }
 }

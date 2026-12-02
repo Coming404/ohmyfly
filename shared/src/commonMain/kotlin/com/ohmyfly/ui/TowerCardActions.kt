@@ -83,18 +83,14 @@ internal fun TowerIdentity(tower: CatalogTower, loading: Boolean, progress: Cata
 internal fun TowerFooter(tower: CatalogTower, loading: Boolean, ready: Boolean, flightsEnabled: Boolean,
     expanded: Boolean, revision: Long, syncColor: Color, onExpand: () -> Unit, onRefresh: () -> Unit,
     onStop: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit, onSourceImport: (CatalogSource) -> Unit) {
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        // 三个动作以卡片为锚点定位，不再用文字宽度分配剩余间距。
-        TowerFooterAction("航班 ${tower.nodeCount}", DriftIcons.Nodes,
-            Modifier.align(Alignment.CenterStart).widthIn(max = maxWidth / 2 - ChromeMetrics.ToolbarButtonSize), flightsEnabled,
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        TowerFooterAction("航班 ${tower.nodeCount}", DriftIcons.Nodes, Modifier.weight(1f), flightsEnabled,
             MiuixTheme.colorScheme.primary, expanded, onExpand)
         TowerFooterAction(if (loading) "停止" else if (tower.sourceKind == "http" || tower.sourceKind == "merged") "同步" else "重导",
-            if (loading) DriftIcons.Clear else SettingsIcons.Retry, Modifier.align(Alignment.Center), loading || ready,
+            if (loading) DriftIcons.Clear else SettingsIcons.Retry, Modifier.weight(1f), loading || ready,
             if (loading) MiuixTheme.colorScheme.error else syncColor, onClick = if (loading) onStop else onRefresh)
-        TowerMoreMenu(tower, loading, revision, Modifier.align(Alignment.CenterEnd), onEdit, onRemove, onSourceImport)
+        TowerMoreMenu(tower, loading, revision, Modifier.weight(1f), onEdit, onRemove, onSourceImport)
     }
 }
 
@@ -102,8 +98,10 @@ internal fun TowerFooter(tower: CatalogTower, loading: Boolean, ready: Boolean, 
 @Composable
 private fun TowerFooterAction(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier, enabled: Boolean, color: Color, expanded: Boolean? = null, onClick: () -> Unit) {
-    Button(onClick = hapticClick(onClick), modifier = modifier.wrapContentWidth().clip(AppCorners.shape(AppCorners.Control)), enabled = enabled, minWidth = 0.dp,
-        minHeight = ChromeMetrics.ToolbarButtonSize, insideMargin = PaddingValues(0.dp),
+    Button(onClick = hapticClick(onClick), modifier = modifier.fillMaxWidth()
+        .heightIn(min = ChromeMetrics.TowerActionSize).clip(AppCorners.shape(AppCorners.Control)),
+        enabled = enabled, minWidth = 0.dp, minHeight = ChromeMetrics.TowerActionSize,
+        insideMargin = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(color = Color.Transparent, disabledColor = Color.Transparent,
             contentColor = color, disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface), cornerRadius = AppCorners.Control) {
         TowerFooterLabel(text, icon, if (enabled) color else MiuixTheme.colorScheme.disabledOnSurface, expanded)
@@ -114,7 +112,7 @@ private fun TowerFooterAction(text: String, icon: androidx.compose.ui.graphics.v
 @Composable
 private fun TowerFooterLabel(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
     color: Color, expanded: Boolean? = null) {
-    Row(Modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize),
+    Row(Modifier.fillMaxWidth().heightIn(min = ChromeMetrics.TowerActionSize),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap, Alignment.CenterHorizontally)) {
         Icon(icon, null, Modifier.size(ChromeMetrics.ToolbarIconSize), tint = color)
@@ -185,8 +183,9 @@ internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long
             icon = { Icon(DriftIcons.Subscriptions, null, it) }))
         add(DropdownItem(text = "删除塔台", enabled = !loading, onClick = { panel = "delete" },
             icon = { Icon(MirrorIcons.Trash, null, it, tint = MiuixTheme.colorScheme.error) }))
-    }), modifier = modifier.wrapContentWidth().clip(AppCorners.shape(AppCorners.Control)),
-        minWidth = 0.dp, minHeight = ChromeMetrics.ToolbarButtonSize,
+    }), modifier = modifier.fillMaxWidth().heightIn(min = ChromeMetrics.TowerActionSize)
+        .clip(AppCorners.shape(AppCorners.Control)),
+        minWidth = 0.dp, minHeight = ChromeMetrics.TowerActionSize,
         cornerRadius = AppCorners.Control, backgroundColor = Color.Transparent) {
         TowerFooterLabel("更多", MirrorIcons.More, MiuixTheme.colorScheme.primary)
     }

@@ -9,13 +9,12 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 class AppSurfaceColorsTest {
     @Test
-    fun builtInLightSeparatesCanvasWithoutChangingCardColors() {
+    fun builtInLightSeparatesWhiteCardsFromPage() {
         val colors = lightColorScheme()
-        val surfaces = appSurfaceColors(colors, dynamic = false, dark = false)
+        val surfaces = appSurfaceColors(colors, dark = false)
         assertEquals(Color(0xFFF0F1F3), surfaces.page)
-        assertNotEquals(colors.surface, surfaces.page)
-        assertEquals(colors.surfaceContainer, surfaces.card)
-        assertEquals(colors.onSurfaceContainer, surfaces.onCard)
+        assertEquals(Color.White, surfaces.card)
+        assertEquals(colors.onSurface, surfaces.onCard)
         assertEquals(Color.Black.copy(alpha = 0.04f), surfaces.cardOutline)
     }
 
@@ -28,23 +27,21 @@ class AppSurfaceColorsTest {
             surfaceContainerHigh = Color(0xFFE8E6E2),
             onSurfaceContainer = Color(0xFF292A26),
         )
-        val surfaces = appSurfaceColors(colors, dynamic = true, dark = false)
-        assertEquals(colors.surfaceContainerHigh, surfaces.page)
-        assertEquals(colors.surface, surfaces.card)
+        val surfaces = appSurfaceColors(colors, dark = false)
+        assertEquals(Color(0xFFF0F1F3), surfaces.page)
+        assertEquals(Color.White, surfaces.card)
         assertEquals(colors.onSurface, surfaces.onCard)
         assertNotEquals(surfaces.page, surfaces.card)
         assertEquals(Color.Black.copy(alpha = 0.04f), surfaces.cardOutline)
     }
 
     @Test
-    fun darkPreservesExistingCanvasAndContainerForBothColorSources() {
+    fun darkUsesThemeSurfaceAndContainerForCards() {
         val colors = darkColorScheme()
-        for (dynamic in listOf(false, true)) {
-            val surfaces = appSurfaceColors(colors, dynamic, dark = true)
-            assertEquals(colors.surface, surfaces.page)
-            assertEquals(colors.surfaceContainer, surfaces.card)
-            assertEquals(colors.onSurfaceContainer, surfaces.onCard)
-            assertEquals(Color.White.copy(alpha = 0.08f), surfaces.cardOutline)
-        }
+        val surfaces = appSurfaceColors(colors, dark = true)
+        assertEquals(colors.surface, surfaces.page)
+        assertEquals(colors.surfaceContainer, surfaces.card)
+        assertEquals(colors.onSurfaceContainer, surfaces.onCard)
+        assertEquals(Color.White.copy(alpha = 0.08f), surfaces.cardOutline)
     }
 }

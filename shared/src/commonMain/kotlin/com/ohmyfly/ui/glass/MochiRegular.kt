@@ -115,7 +115,7 @@ half4 main(float2 coord) {
     float3 boundary = materialBoundary(p);
     float d = boundary.z / density;
     float2 normal = boundary.xy;
-    float2 signal = environmentSignal();
+    float3 signal = environmentSignal();
     float appearance = materialAppearance(signal);
     float2 uv = coord + offset + surfaceInset + sampleInset;
     float3 lens = lensState.z > 0.0 ? lensBoundary(p) : float3(0.0, 0.0, 1e5);

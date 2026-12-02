@@ -43,12 +43,14 @@ uniform float4 darkFace0;
 uniform float4 darkFace1;
 uniform float4 darkFace2;
 float luminance(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
-float2 environmentSignal() {
+float3 environmentSignal() {
     float2 uv = foregroundOrigin + float2(foregroundSize.x + 2.5, 0.5);
-    return float2(content.eval(uv).rg);
+    return float3(content.eval(uv).rgb);
 }
-float materialAppearance(float2 signal) {
-    return mix(dark, smoothstep(appearanceRange.x, appearanceRange.y, 1.0 - signal.x), adaptive);
+float materialAppearance(float3 signal) {
+    float sampledAppearance = smoothstep(appearanceRange.x, appearanceRange.y, 1.0 - signal.x);
+    float sampleStrength = adaptive * step(0.5, signal.z);
+    return mix(dark, sampledAppearance, sampleStrength);
 }
 float3 regularFace(float3 c, float appearance) {
     float lumaComp = mix(0.06, clamp(0.4 + (height - 64.0) / 160.0, 0.4, 0.65), appearance);
@@ -72,7 +74,7 @@ float3 adaptiveGlyph(float3 original, float ink) {
     float3 tinted = ink < 0.5 ? hue * 0.42 : mix(hue, float3(1.0), 0.5);
     return mix(float3(ink), tinted, chroma);
 }
-float4 mochiForeground(float4 surface, float2 local, float2 signal, float appearance, float coverage) {
+float4 mochiForeground(float4 surface, float2 local, float3 signal, float appearance, float coverage) {
     if (foregroundSize.x < 0.5) return surface;
     float3 restingFace = regularFace(float3(signal.x), appearance);
     restingFace = mix(restingFace, float3(appearance > 0.5 ? 0.06 : 0.96), max(fillAlpha, contrast * 0.85));
@@ -108,16 +110,18 @@ half4 main(float2 coord) {
         coord.y < metadata.y || coord.y >= metadata.y + 1.0) return content.eval(coord);
     float sum = 0.0;
     float squares = 0.0;
+    float validSamples = 0.0;
     for (int y = 0; y < 3; y++) {
         for (int x = 0; x < 3; x++) {
             float2 uv = sampleInset + surfaceInset + size * (float2(float(x), float(y)) * 0.3 + 0.2);
             float l = dot(sampleGlass(uv, environmentRadius), float3(0.2126, 0.7152, 0.0722));
             sum += l;
             squares += l * l;
+            validSamples += step(0.5, content.eval(uv).a);
         }
     }
     float mean = sum / 9.0;
     float detail = clamp(sqrt(max(squares / 9.0 - mean * mean, 0.0)) * 4.0, 0.0, 1.0);
-    return half4(half(mean), half(detail), 0.0, 1.0);
+    return half4(half(mean), half(detail), half(validSamples / 9.0), 1.0);
 }
 """

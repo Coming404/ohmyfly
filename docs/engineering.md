@@ -65,7 +65,7 @@ Miuix 已提供颜色、文字层级和组件 Defaults，项目只补页面级�
 | 图标 | 业务线条图标24dp，不替换组件内部图标默认值 |
 | 圆角 | Card 默认 24dp |
 
-航班保留卡片列表与选择语义；运行时不包含固定假航班或假延迟，初始为空。禁止通过全局density/fontScale缩放掩盖布局问题。LiquidGlass 使用 Neutral＋Spec2025 动态色；Expressive 使用官方 Expressive 调色板，配色支持自动与七种固定种子。Android自动项使用系统动态代表色，iOS自动项使用产品蓝生成 Expressive 色板。五页复用升级前图文采样、折射与高光管线，顶栏额外应用渐进模糊；抽屉、对话框、浮层与菜单保留普通组件表面。
+航班保留卡片列表与选择语义；运行时不包含固定假航班或假延迟，初始为空。禁止通过全局density/fontScale缩放掩盖布局问题。LiquidGlass基于系统动态强调色，使用 Miuix `TonalSpot` / `Spec2025` 色板；Expressive 使用官方 Expressive 调色板，支持自动与固定种子。浅色 Android/iOS 页面底色统一为 `#F0F1F3`，卡片使用纯白层次；暗色模式使用主题 surface/container 角色。Mochi Regular 在 Android/iOS 共用Compose shader中处理背景采样、明暗与字形适配、折射、高光、阴影和同级融合；Melox保留原配方。顶栏叠加6dp渐进模糊。抽屉、对话框、浮层与菜单保留普通组件表面。
 
 - 文字优先引用 `MiuixTheme.textStyles`，仅为起飞大数字等明确用途增加样式。
 - 默认使用平台适配字体；不擅自打包小米专有字体或把字体授权视为组件库授权的一部分。

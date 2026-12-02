@@ -19,6 +19,7 @@ internal object ChromeMetrics {
     val LogSectionHeight = 24.dp
     val SettingsArrowWidth = 10.dp
     val ToolbarButtonSize = 44.dp
+    val TowerActionSize = 48.dp
     val ToolbarIconSize = 20.dp
     val ToolbarLabelSize = 13.sp
     val TitleSize = 16.sp

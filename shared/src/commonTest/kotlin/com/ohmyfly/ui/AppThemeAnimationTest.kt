@@ -56,14 +56,12 @@ class AppThemeAnimationTest {
 
     @Test
     fun pageAndCardsUseTheirOwnMappedEndpointsDuringAppearanceChange() {
-        for (dynamic in listOf(false, true)) {
-            val start = appSurfaceColors(lightColorScheme(), dynamic, false)
-            val end = appSurfaceColors(darkColorScheme(), dynamic, true)
-            val actual = interpolateAppSurfaceColors(start, end, 0.5f)
-            assertEquals(lerp(start.page, end.page, 0.5f), actual.page)
-            assertEquals(lerp(start.card, end.card, 0.5f), actual.card)
-            assertEquals(lerp(start.onCard, end.onCard, 0.5f), actual.onCard)
-            assertEquals(lerp(start.cardOutline, end.cardOutline, 0.5f), actual.cardOutline)
-        }
+        val start = appSurfaceColors(lightColorScheme(), dark = false)
+        val end = appSurfaceColors(darkColorScheme(), dark = true)
+        val actual = interpolateAppSurfaceColors(start, end, 0.5f)
+        assertEquals(lerp(start.page, end.page, 0.5f), actual.page)
+        assertEquals(lerp(start.card, end.card, 0.5f), actual.card)
+        assertEquals(lerp(start.onCard, end.onCard, 0.5f), actual.onCard)
+        assertEquals(lerp(start.cardOutline, end.cardOutline, 0.5f), actual.cardOutline)
     }
 }

@@ -17,9 +17,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 internal enum class StatusSemantic { Success, Error, Warning, Info, Pending }
 
 internal object StatusIconMetrics {
-    val Inline = 16.dp
-    val Notification = 20.dp
-    val Empty = 56.dp
+    val Inline = 14.dp
+    val Notification = 18.dp
+    val Empty = 48.dp
     const val SymbolRatio = 0.65f
 }
 
