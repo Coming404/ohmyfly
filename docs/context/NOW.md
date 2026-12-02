@@ -1,11 +1,11 @@
 # NOW
 
-当前状态唯一来源。更新：2026-12-03 00:50 +08:00；基线 `7221c16`。图片反馈修复、Android主题调整和本次交接已暂存，准备只做本地提交。
+当前状态唯一来源。更新：2026-12-03 01:44 +08:00；产品提交 `bf75171` 已本地完成，交接文档同步提交待完成。
 
-## 当前任务：提交图片反馈修复并交接
+## 已完成：图片反馈修复并交接
 
-- 项目 `/var/minis/workspace/ohmydrift-core`，分支 `feat/native-core`，远端 `Coming404/ohmyfly`。之前 `8fe7b1b` Mochi实现与 `7221c16` iOS NSObject导入修复已推送。
-- 当前暂存28项：25项产品源码、资源、测试，加 `HANDOFF.md`、`docs/context/NOW.md`、`docs/engineering.md`。规则文件和历史资料仍排除。
+- 项目 `/var/minis/workspace/ohmydrift-core`，远端 `Coming404/ohmyfly`。本地产品提交 `bf75171`；随后补充的 `HANDOFF.md` 与NOW状态同步待本地文档提交。此前 `8fe7b1b` Mochi实现与 `7221c16` iOS NSObject导入修复已推送。
+- 用户明确要求本地提交、不推送；不触发新云构建。
 - 浅色Android/iOS页面背景统一`#F0F1F3`，浅卡片为白色；LiquidGlass使用Miuix TonalSpot系统强调色，开关轨道与滑块显式使用primary/onPrimary。Android 12+ SplashScreen图标透明，Launcher icon保留。
 - 图片修复还包含状态圆标14/18/48dp、固定多行异常提示字号、塔台底部三按钮等宽/48dp热区、顶栏模糊4→6dp、Android顶栏回顶、iOS scrollsToTop候选冲突处理和Mochi图集Inset采样修复。
 - 最终复验：112项Python测试通过；`tools/check_project.py`与资源/差异检查通过；18个变更Kotlin文件tree-sitter语法解析通过；此前3个SkSL着色器编译及Skia离屏场景通过。
@@ -13,9 +13,8 @@
 
 ## 下一步
 
-1. 复查staged范围与`git diff --cached --check`。
-2. 用中文提交信息本地提交这些28项改动。
-3. 核对HEAD和剩余工作区；不推送、不启动构建。
+- 完成 `HANDOFF.md` 与NOW状态同步的本地文档提交；不推送。
+- 不触发新构建；平台构建与真机验收待后续授权。
 
 ---
 
