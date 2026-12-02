@@ -73,6 +73,7 @@ internal fun BackdropEffectScope.mochiRegular(
             setFloatUniform("groupBody$index", bounds)
         }
         for (index in bodies.size until 4) setFloatUniform("groupBody$index", floatArrayOf(0f, 0f, 0f, 0f))
+        setFloatUniform("lensInset", com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset.value * pixelsPerDp)
         setFloatUniform("lensState", lens?.center ?: 0.5f, lens?.trailingCenter ?: 0.5f,
             lens?.width ?: 0f, lens?.press ?: 0f)
         sampling.uniforms(this)
@@ -148,7 +149,7 @@ half4 main(float2 coord) {
         float lensCoverage = clamp(0.5 - lens.z * density, 0.0, 1.0);
         c = mix(c, float3(appearance > 0.5 ? 1.0 : 0.0), lensCoverage * 0.08 * (1.0 - lensState.w));
         c = mochiLight(c, p - float2((lensState.x - 0.5) * size.x, 0.0), lens.xy, lens.z, lensState.w,
-            float2(size.x * lensState.z, size.y - 6.0 * density));
+            float2(size.x * lensState.z, size.y - 2.0 * lensInset));
     }
     float shifted = groupDistance(p - float2(0.0, shadowOffset * density)) / density;
     float shadow = exp(-0.5 * pow(max(shifted, 0.0) / shadowRadius, 2.0)) *

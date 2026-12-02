@@ -7,9 +7,10 @@ internal data class MochiLensState(
 
 internal const val MOCHI_LENS_FUNCTIONS = """
 uniform float4 lensState;
+uniform float lensInset;
 float lensDistance(float2 p) {
     float width = size.x * lensState.z;
-    float radius = (size.y - 6.0 * density) * 0.5;
+    float radius = (size.y - 2.0 * lensInset) * 0.5;
     float2 halfLens = float2(width * 0.5, radius);
     float center = (lensState.x - 0.5) * size.x;
     float tail = (lensState.y - 0.5) * size.x;

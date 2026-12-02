@@ -17,4 +17,6 @@
 
 导航外壳由共享背景录制，Mochi 的选中镜片复用该材质与独立字形层。Melox 继续保留原始背景、4dp 录制层模糊、独立镜片高光和原按压配方。Mochi 双端共用镜片内部尺寸；应用安全区仍由各平台处理。
 
-本批在既有Mochi Regular上补齐局部明暗适配、字形对比、动态阴影、同级融合和导航形变；仍通过Miuix KMP背景与着色器接口绘制。没有接入iOS原生玻璃、复制上游Android专用渲染器或恢复独立设置圆钮。
+## 塔台导入抽屉
+
+`TowerImportSheet.kt` 与 `TowerImportSheetMotion.kt` 参考上述固定提交的 `MochiSheet.kt`、`MochiSheetState.kt`：悬浮轮廓、按释放速度预测停靠点以及保留速度的弹簧收束。针对现有原型改为内容高度和可见区域 80% 两档；复用 Miuix `DialogLayout`，使用 Compose 共用的安全区、IME 与嵌套滚动。导入按钮为主题强调色实体胶囊，只有布局采用悬浮方式，不复用导航玻璃材质。

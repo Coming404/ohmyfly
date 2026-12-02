@@ -164,9 +164,7 @@ private fun BoxScope.GlassNavigationSelection(
     val melox = preset.liquidResponse && !preset.convexLensEnabled
     val pillHighlight = rememberGlassHighlight(enabled && melox, LocalAppMotionAllowed.current, preset,
         extraDegrees = LiquidGlassParameters.selectionLightOffsetDegrees)
-    val indicatorInset = if (top.yukonga.miuix.kmp.utils.platform() == top.yukonga.miuix.kmp.utils.Platform.IOS) {
-        com.ohmyfly.ui.ChromeMetrics.NavigationIndicatorInset
-    } else 4.dp
+    val indicatorInset = com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset
     Box(Modifier.matchParentSize().padding(horizontal = 4.dp, vertical = indicatorInset).clearAndSetSemantics {}) {
         val pillShape = NavigationBarShape
         val selectionFill = if (melox) (if (dark) Color.White else Color.Black)

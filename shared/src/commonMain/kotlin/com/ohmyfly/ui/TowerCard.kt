@@ -19,7 +19,6 @@ import com.ohmyfly.catalog.*
 import com.ohmyfly.ui.settings.*
 import kotlinx.serialization.json.*
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @Composable
 internal fun TowerCard(
@@ -84,7 +83,7 @@ private fun TowerUsage(tower: CatalogTower) {
     tower.usage?.let { usage ->
         val used = if (usage.upload != null && usage.download != null) usage.upload + usage.download else null
         Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap)) {
                 Text("已用 ${formatUsage(used)} / ${formatUsage(usage.total)}", fontSize = 13.sp)
                 usage.expireEpochSeconds?.let { expires ->
                     Text(subscriptionExpiryLabel(expires), fontSize = 12.sp,
@@ -114,10 +113,6 @@ private fun TowerUsage(tower: CatalogTower) {
 
 private fun subscriptionExpired(epochSeconds: Long): Boolean =
     epochSeconds <= Clock.System.now().epochSeconds
-
-private fun subscriptionExpiryLabel(epochSeconds: Long): String =
-    if (subscriptionExpired(epochSeconds)) "已过期"
-    else "到期 ${Instant.fromEpochSeconds(epochSeconds).toString().take(10)}"
 
 internal fun sourceLabel(kind: String) = when (kind) { "file" -> "本地文件"; "text" -> "粘贴正文"; else -> "网络订阅" }
 

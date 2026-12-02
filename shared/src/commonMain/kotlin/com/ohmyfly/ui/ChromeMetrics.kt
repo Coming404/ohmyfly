@@ -37,6 +37,8 @@ internal object ChromeMetrics {
     val NavigationVerticalInset = 8.dp
     val NavigationLabelGap = 1.dp
     val NavigationBottomInset = 28.dp
+    // 选中底色单独收紧，导航和批量操作的触控高度保持不变。
+    val NavigationSelectionInset = 6.dp
     val NavigationIndicatorHeight = 56.dp
     val NavigationIndicatorInset = 3.dp
     val BottomToolbarLift = 8.dp
