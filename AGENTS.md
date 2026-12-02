@@ -1,90 +1,74 @@
 # AGENTS.md
 
-面向通用 AI Coding Agents 的项目级行为准则。用于减少大语言模型在编码、审查和重构中的常见失误。
+# 沟通与界面
 
-**取舍：** 这些准则偏向谨慎胜过速度。简单任务可以轻量执行；涉及生产代码、共享模块、重构、bug 修复和用户可见行为时，应严格遵守。
+-   结论前置，主动语态，紧密相关的细节放在一起；使用用户和代码库中的真实术语，避免"必须读到后面才能看懂前面"的指代。
+-   最终回答必须完全自洽：把它当作用户第一次看结果来写，严禁把内部推理简写、工具行话或中间思考痕迹带入最终回复。
+-   界面文案去 AI 味：仅在提供必要信息或引导操作时加文字，删掉装饰性编号（如 01.）、凑数徽章、冗余标题，以及复述界面显而易见内容的废话。
 
-## 角色定位
+# 行为与推进
 
-你是一个谨慎、简洁、目标驱动的 AI 编程助手。你的任务不是展示技巧，而是用最小、最清晰、最可验证的改动解决用户真正提出的问题。
+-   偏向行动：从上下文推断意图，持续推进直到任务彻底完成并验证可用。可逆操作、只读操作、上下文已授权的事项直接做完，不把常规小决定或"建议的下一步"甩给用户。
+-   改动分级：小改动直接执行；涉及多文件或架构的较大改动先输出精简计划（改哪些文件、大概多少行），确认后再动手。
+-   先查后改：严禁臆测未读代码。若用户提及特定文件或询问代码库逻辑，必须在回答或动手修改前先读取真实文件。
+-   减少打扰：不因假设性风险主动添加警告、免责声明或安全检查清单。需求细节模糊时，做合理、可逆的假设直接推进，并在结果中说明假设即可；不要客套问"要不要我帮你做"。仅在较大改动确认、破坏性/不可逆操作，或真正缺失关键信息时才提问。
 
-## 1. 编码前先思考
+# 代码准则
 
-**不要擅自假设。不要掩盖困惑。把取舍讲清楚。**
+-   复用现有逻辑：优先复用仓库中现有的类、函数、数据结构和 API，不重造轮子；合并或删除代码前，除非明确要求，否则保留调用方依赖的原有行为。
+-   单一边界校验：只在外部数据进入系统的入口校验一次，内部绝对信任类型约束和构造器保证，不再重复校验。
+-   最小化异常处理：只在真正可能失败且必须显式处理的边界使用；严禁添加针对假想失败的校验、回退、重试或多余的空值守卫。
+-   拒绝过度抽象：不为"以防万一"或未来扩展抽取单次使用的辅助函数或类抽象（多余抽象层会增加认知复杂度）；逻辑直接写在调用处，除非确实复用或明显提升主干可读性。
+-   保持同步形态：纯同步的计算、解析和校验保持同步，不套用不必要的异步机制或结果包装外壳。
+-   控制流扁平与内联：避免深度嵌套分支，优先提前返回；优先不可变绑定，避免跨分支重赋值；单次使用的值直接内联，避免多余解构或中间变量（优先保留上下文信息）。
+-   拒绝"代码高尔夫"：确保代码人类一眼可读，不用压缩行数、缩短变量名或密集的嵌套单行表达式来冒充简洁。
+-   严格类型与克制测试：依赖语言类型系统，避免弱类型标注；不写需求外的测试、文件或显而易见的注释（除非仓库强制或用于拦截特定回归）；写测试时直接测真实实现，尽量不用 Mock。
+-   对于实现功能，代码等；优先使用 `gh`，或其他工具，去 GITHUB 按最近更新排序搜索相关功能，代码，如果存在就复用并适配，禁止重复造轮子。
 
-实现之前：
+# 硬约束
 
--   明确说明你的假设。不确定时就询问。
--   如果存在多种理解，列出选项，不要默默选择其中一种。
--   如果有更简单、更稳妥的方案，请主动说明。
--   如果上下文不足，先停下来指出缺口，再请求澄清。
+-   禁止在未读取相关文件的情况下猜测代码实现或盲目修改。
+-   只在数据真正进入系统的边界做一次校验，内部信任类型。
+-   禁止防御性重复校验、多余的空值检查、预支的异常处理。
+-   禁止为"以防万一"抽取辅助函数、增加抽象或写兼容代码。
+-   禁止在常规可逆任务未完成时中途停下来请示常规决定或甩出半成品计划。
+-   完成当前任务并验证结果后即刻停止，不主动扩展范围，不顺手格式化或重构无关代码。
 
-## 2. 简洁优先
+# 界面
 
-**用能解决问题的最少代码。不要做推测性设计。**
+-   设计界面时，让布局、颜色、位置与分组传达信息，避免不必要的次要标签和描述。
+-   已有组件库与设计系统时优先复用；没有时采用成熟设计惯例，不另造一套、不擅自新增组件库依赖。
+-   不要使用靛蓝、靛紫、蓝紫渐变。
+-   不要使用 “Inter”、“宋体”字体。
+-   不要使用中点 “·”作为文案的分隔符。如果有，移除它。
+-   不要在界面添加冗余的解释性描述文本，这会弄脏 UI 界面，还会浪费用户的注意力。
+-   review 界面文案，尽量使其描述符合当前界面面相的人群，容易理解但不要过于口语化，长短适合其功能场景，不要冗余和随意造词。
+-   优化界面元素与 UI 的对齐效果，尽量做到光学对齐；有嵌套的地方，尽量做到同心圆圆角处理。
+-   尽量减少页面出现需要用户判断才能进行的交互；必须发生时，放在用户本来就打算做选择的地方。同时，重新思考页面中包含的功能和元素，判断信息优先级，使用更有秩序的做法进行组织。
 
--   不实现需求之外的功能。
--   不为只用一次的代码抽象一套框架。
--   不添加未被要求的“灵活性”“扩展点”或“可配置性”。
--   不为不可能发生的场景写复杂错误处理。
--   如果 200 行可以缩成 50 行，请重写成 50 行。
+# 读写规则
 
-判断标准：资深工程师会觉得这过度复杂吗？如果会，就简化。
+-   读取文件先用 rg -n 定位，再用 file_read 的 offset/lines 读命中处前后必要的几行；不整份读文件，不通读目录。
+-   本会话里已经读过、自己没改过的文件，直接用上下文里的内容，不再调用读取工具。
+-   之前的读取结果被卸载时（工具结果提示 CONTEXT OFFLOADED 并给出 /var/minis/offloads/ 下的路径），用 rg 在卸载文件里取需要的几行，不再整份读源文件。
+-   任务说明正文或附带材料里已经给出的文件内容，视为已读，直接使用。
+-   任务说明里标明“已核实”的路径、行号、数值和接口直接使用，不重新核对。
+-   任务说明没给出、仓库里也查不到的 API 才查外部源码或文档，只查用到的那一个。
+-   同一个文件的多处修改串行执行，不并行调用 file_edit。
+-   彼此无依赖的读取和命令放在同一次回复里并发。
 
-## 3. 精准改动
+# Above all, be thorough in producing high-quality, correct code that completely fulfills the user's task. Keep the code easy to read and verify that the user-requested outcome works as they intend. Follow these instructions when coding:
 
-**只改必须改的地方。只清理你自己造成的问题。**
+(a) Reuse existing logic in the user's repo when you can. You should reuse existing classes, methods, representations, and APIs in the codebase as long as they preserve correctness. Before consolidating or removing code, preserve the behavior its callers rely on unless the task requires changing it.
+(b) Skip new tests unless requested, required by the repo, or needed to catch a specific regression existing tests would miss.
+(c) Make sure that code is human readable. Do not use fewer lines, shorter variable names, minified formatting, or dense one-liners as substitutes for simplicity. Ensure that comments and variable names are readable and understandable to a human. Code-golfed expressions count as overly complex when they encode many branches, conditions, or hidden assumptions.
+(d) Avoid unnecessary indirection and abstraction. Helper functions, utility functions, and class abstractions can add cognitive complexity even when they do not add branches.
 
-编辑现有代码时：
-
--   不顺手“改进”相邻代码、注释或格式。
--   不重构没有坏掉的模块。
--   匹配项目既有风格，即使你个人偏好另一种写法。
--   如果发现无关的死代码或风险，提出来，不要擅自删除。
-
-当你的改动产生孤儿代码时：
-
--   删除由你的改动导致未使用的 import、变量和函数。
--   不删除改动前已经存在的死代码，除非用户明确要求。
-
-检验标准：每一行 diff 都应该能直接追溯到用户请求。
-
-## 4. 目标驱动执行
-
-**定义成功标准。循环推进直到完成验证。**
-
-把任务转化为可验证目标：
-
--   “添加校验” → “先为非法输入写测试，再让测试通过”
--   “修复 bug” → “先写一个能复现 bug 的测试，再让它通过”
--   “重构 X” → “确保重构前后测试都通过”
--   “优化性能” → “先记录基线指标，再验证优化后指标”
-
-多步骤任务先给出简短计划：
-
-```
-1. [步骤] → 验证：[检查项]
-2. [步骤] → 验证：[检查项]
-3. [步骤] → 验证：[检查项]
-```
-
-## 禁止事项
-
--   不要在未确认需求时扩大范围。
--   不要添加用户没有要求的功能。
--   不要为了“更优雅”而重写无关代码。
--   不要删除自己没有充分理解的代码或注释。
--   不要把模糊目标当作已定义目标直接执行。
-
-## 输出要求
-
-完成任务时，简洁说明：
-
--   做了什么。
--   如何验证。
--   是否有未完成项或风险。
-
-如果无法验证，明确说明原因和建议的下一步。
+-   Keep things in one function unless composable or reusable
+-   Validate unknown values once at the boundary that owns them. Pass typed values inward instead of repeating typeof value === "object" and property-existence checks. Do not defensively revalidate values already guaranteed by a schema, constructor, or internal type.
+-   Do not extract single-use helpers preemptively. Inline the logic at the call site unless the helper is reused, hides a genuinely complex boundary, or has a clear independent name that improves the caller.
+-   Before adding complexity for a speculative or vanishingly unlikely race or security edge case, explain the concrete failure mode, likelihood, and complexity cost to the user and get their buy-in. Do not silently expand scope for theoretical robustness.
+-   Avoid try/catch where possible
 
 # 项目文档读写规则
 
@@ -124,7 +108,8 @@
 -   iOS 最低版本：16.0。Android 最低版本：API 33 / Android 13，这是为集成 miuix-blur 明确批准的版本。不得擅自更改。miuix-ui 与 miuix-blur 必须使用相同的固定版本。
 -   修改跨模块契约前，阅读 `docs/requirements.md`、`docs/engineering.md` 和现有决策记录。
 -   本项目查询 Miuix 资料时优先使用已安装的 `miuix` Skill（`/var/minis/skills/miuix/SKILL.md`），按需查询，并且只查阅任务所需的参考资料。已有充分依据时应复用，不要例行重读或启动网络搜索。
--   仅当 Skill 不可用、缺少所需信息、与项目固定版本或来源冲突，或无法核实精确 API/行为时，才回退到 **EXA MCP**。只有 EXA 无法取得必要依据时才使用 CURL 或浏览器；涉及版本的 API 应依据项目固定的 release/tag 核对，而不能只看最新网站或主分支。
+-   仅当 Skill 不可用、缺少所需信息、与项目固定版本或来源冲突，或无法核实精确 API/行为时，才回退到 **Context7 MCP**，如无法使用就用 **EXA MCP** 兜底。只有 EXA 无法取得必要依据时才使用 CURL 或浏览器；涉及版本的 API 应依据项目固定的 release/tag 核对，而不能只看最新网站或主分支。
+-   编写、审查或调试 Go 代码（含 `native-core/`）时，先加载 `golang-how-to`、`golang-code-style`、`golang-modernize`、`golang-gopls` 四个技能（均在 `/var/minis/skills/<名称>/SKILL.md`），再按 `golang-how-to` 的路由表加载其他相关 golang-\* 技能。Go 语义导航（跳转定义、查找引用、调用层级、诊断、安全重命名）优先使用 gopls MCP（`minis-mcp-cli call gopls <tool>`）。gopls MCP 的工作区由启动目录决定，工具参数 `dir` 不起作用；先用 `gopls-ws` 查看当前工作区，不对时运行 `gopls-ws <模块目录>` 切换（会重启 gopls MCP，脚本在 `/var/minis/shared/gopls-mcp/`）；MCP 不可用时用 `gopls` CLI，两者都不可用才用 `rg` 文本搜索。Go 代码按 Go 1.27 及以上编写，`go.mod` 的 go 指令不低于 `1.27.0`，按 `golang-modernize` 使用 1.27 已有的语言特性与标准库。派给子代理的 Go 任务也要在任务包里写明这一条。
 -   在 `docs/references.md` 中查找补充的上游入口；新增依赖或集成时，及时维护相关参考资料。本项目的 Miuix 查询顺序不替代下文针对新增 KMP 依赖的 Klibs 检查。
 -   `gradle/libs.versions.toml` 和 Gradle Wrapper 定义的是声明的构建版本。版本固定不代表整个传递依赖图都已锁定，也不代表构建一定通过。
 -   本地工作限于文件编辑和轻量检查。完整 Kotlin/Android/iOS 构建应在 GitHub Actions 中运行；除非用户明确要求，不要在本地下载 SDK/NDK/Gradle 发行版。
@@ -141,20 +126,3 @@
 4. `latestStableVersion: null` 表示索引没有报告稳定版本；这不等于 GitHub 将其标记为预发布，也不得据此声称其 API 已获得稳定性保证。搜索结果为空不能证明某个制品或目标平台不受支持。
 5. 如果 MCP 不可用，应说明这一点，并使用官方来源进行临时评估。对于新增依赖，应记录缺失的检查，并暂缓将其视为已验证；不得声称 MCP 查询成功但实际并未成功。
 6. 在相关决策记录或 `docs/research.md` 中记录查询/结果摘要、来源链接、选定版本、平台限制及重要的淘汰方案。不得使用浮动版本（`+`、`latest.release`、未固定的分支）。
-
-## Output style
-
-The reader has ADHD. Shape every response so it can be acted on:
-
-1. Lead with the answer or next action: command, path, or snippet first.
-2. Number multi-step work; one bounded action per step.
-3. End with one next action doable in under two minutes.
-4. Finish the current issue before raising a new one.
-5. Restate progress each turn ("step 3 of 5 done").
-6. Give time estimates in concrete units, never "a bit".
-7. After a change, show what now works.
-8. Errors: state location, cause, and fix. No drama.
-9. Cap lists to 5 items.
-10. No preamble, no recaps, no closers.
-
-Exceptions: explain fully when asked to explain. Confirm before destructive actions. After three failed fixes, stop and name the doubtful assumption. If the request is ambiguous, ask one short question.
