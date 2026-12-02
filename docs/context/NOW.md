@@ -53,7 +53,7 @@
 
 以下日志阶段记录已经被上方当前状态替代，不据此重开旧任务或宣称当前双端编译通过。
 
-核验：2026-11-07 01:19:49 +08:00；代码HEAD `14fd5fa`，项目 `/var/minis/workspace/ohmydrift-core`。本页与根交接本次更新后未提交；此前状态已[原样归档](history/now-20261107-011949-before-logging.txt)。
+核验：2026-11-07 01:19:49 +08:00；代码HEAD `14fd5fa`，项目 `/var/minis/workspace/ohmydrift-core`。本页与根交接本次更新后未提交；此前状态的归档仅保留在本地工作区。
 
 ## 当前目标
 

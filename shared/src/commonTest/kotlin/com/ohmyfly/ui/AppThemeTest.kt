@@ -14,13 +14,13 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 class AppThemeTest {
     @Test
-    fun dynamicSeedUsesNeutral2025AndRequestedAppearance() {
+    fun dynamicSeedUsesTonalSpot2025AndRequestedAppearance() {
         val seed = Color(0xFF52856C)
         for (dark in listOf(false, true)) {
             val controller = appThemeController(seed, dark)
             assertEquals(ColorSchemeMode.MonetSystem, controller.colorSchemeMode)
             assertEquals(seed, controller.keyColor)
-            assertEquals(ThemePaletteStyle.Neutral, controller.paletteStyle)
+            assertEquals(ThemePaletteStyle.TonalSpot, controller.paletteStyle)
             assertEquals(ThemeColorSpec.Spec2025, controller.colorSpec)
             assertEquals(dark, controller.isDark)
         }
@@ -55,7 +55,7 @@ class AppThemeTest {
         val preset = AccentPalette.Miyazaki
         val liquidGlass = appThemeController(systemSeed, false, MaterialMode.LiquidGlass, preset)
         assertEquals(systemSeed, liquidGlass.keyColor)
-        assertEquals(ThemePaletteStyle.Neutral, liquidGlass.paletteStyle)
+        assertEquals(ThemePaletteStyle.TonalSpot, liquidGlass.paletteStyle)
         assertNull(appThemeController(null, false, MaterialMode.LiquidGlass, preset).keyColor)
         val expressive = appThemeController(systemSeed, false, MaterialMode.Expressive, preset)
         assertEquals(Color(preset.seedArgb!!), expressive.keyColor)
