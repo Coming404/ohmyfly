@@ -39,6 +39,8 @@ internal fun SubscriptionsScreen(
     var importing by remember { mutableStateOf(importOpen) }
     LaunchedEffect(importOpen) { importing = importOpen }
     LaunchedEffect(importing) { onImportOpenChange(importing) }
+    // 草稿归属页面，关闭抽屉只移除弹层；重新导入按来源 ID 独立保留。
+    val importDrafts = remember { mutableMapOf<Long, TowerImportDraft>() }
     var target by remember { mutableStateOf<CatalogTower?>(null) }
     var editing by remember { mutableStateOf<CatalogTower?>(null) }
     LaunchedEffect(catalog.towerSearch) { listState.scrollToItem(0) }
@@ -61,8 +63,13 @@ internal fun SubscriptionsScreen(
             importing = true
         }, onReimport = { target = it; importing = true }, modifier = Modifier.fillMaxSize())
     if (importing) TowerImportPanel(importReady && catalog.ready, settings.subscription, target,
+        draft = importDrafts.getOrPut(target?.id ?: 0L) { TowerImportDraft(target) },
         onSubmit = { inputs, name, merge, id -> store.importSources(inputs, name, merge, settings.subscription, mirrors, id) },
-        onClose = { importing = false; target = null })
+        onClose = { submitted ->
+            if (submitted) importDrafts.remove(target?.id ?: 0L)
+            importing = false
+            target = null
+        })
     editing?.let { tower -> TowerEditSheet(tower, store) { editing = null } }
 }
 

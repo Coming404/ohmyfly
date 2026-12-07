@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.ohmyfly.catalog.*
+import com.ohmyfly.logging.logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -47,7 +48,9 @@ internal fun FlightDetails(flight: CatalogFlight) {
                 val checkedVersion = (detail["mihomoCheck"] as? JsonObject)?.get("version")?.jsonPrimitive?.contentOrNull
                 val currentVersion = detail["mihomoVersion"]?.jsonPrimitive?.contentOrNull
                 if (checkedVersion != currentVersion) {
-                    catalogCall("mihomoCheck") { put("id", flight.id) }
+                    logger.debug { "[Mihomo 检查] 航班 ${flight.id} 开始详情补检，核心版本 $currentVersion" }
+                    val result = catalogCall("mihomoCheck") { put("id", flight.id) }
+                    logger.debug { "[Mihomo 检查] 航班 ${flight.id}：${result["status"]?.jsonPrimitive?.content}；${result["reason"]?.jsonPrimitive?.contentOrNull ?: "配置加载成功"}" }
                     detail = catalogCall("detail") { put("id", flight.id) }
                 }
                 detail

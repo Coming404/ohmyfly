@@ -11,7 +11,13 @@ internal data class SubscriptionUsage(
     val download: Long? = null,
     val total: Long? = null,
     val expireEpochSeconds: Long? = null,
+    val remaining: Long? = null,
+    val used: Long? = null,
 )
+
+// 公告只有剩余额度时保持独立字段，不能把剩余量伪装成套餐总量。
+internal val SubscriptionUsage.usedBytes: Long?
+    get() = if (upload != null && download != null) upload + download else used
 
 internal fun parseSubscriptionUserInfo(header: String?): SubscriptionUsage? {
     var upload: Long? = null

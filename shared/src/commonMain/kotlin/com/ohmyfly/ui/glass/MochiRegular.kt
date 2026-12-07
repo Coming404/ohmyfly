@@ -3,7 +3,6 @@ package com.ohmyfly.ui.glass
 
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
-import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
 
 internal object MochiRegularParameters {
     const val BlurDp = 8f
@@ -39,7 +38,7 @@ internal fun BackdropEffectScope.mochiRegular(
     mochiEnvironment(sampling, bodySize, inset, environmentRadius)
     val face = MochiRegularParameters.FaceLight
     val darkFace = MochiRegularParameters.FaceDark
-    runtimeShaderEffect("MochiRegular", MOCHI_REGULAR_SHADER, "content") {
+    mochiMaterialEffect(packed, MOCHI_REGULAR_SHADER) {
         setFloatUniform("size", bodySize.width, bodySize.height)
         setFloatUniform("offset", -padding - inset, -padding - inset)
         setFloatUniform("surfaceInset", inset)

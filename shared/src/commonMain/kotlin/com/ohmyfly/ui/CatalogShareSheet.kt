@@ -44,7 +44,8 @@ internal fun CatalogShareSheet(ids: Set<Long>, onClose: () -> Unit, onChecksUpda
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                com.ohmyfly.catalog.logCatalogFailure(if (prepared == null) "Mihomo 导出预检" else "导出已确认配置", error)
                 failed = true
                 notice = "导出失败，请重试"
             } finally {

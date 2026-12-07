@@ -31,7 +31,9 @@ internal class CatalogRefreshService(
 
     private fun commit(ticket: RefreshTicket, block: JsonObjectBuilder.() -> Unit) {
         try {
+            logger.debug { "[Mihomo 检查] 塔台 ${ticket.id} 开始配置加载检查与入库" }
             val response = request("commit", block)
+            logger.debug { "[Mihomo 检查] 塔台 ${ticket.id} 配置检查与入库完成，检查状态和原因已保存" }
             response["timingsMs"]?.jsonObject?.let { timings ->
                 if (timings.isNotEmpty()) logger.debug {
                     "[塔台航班] Go 提交阶段耗时：" + timings.entries.joinToString("，") { (name, value) ->
@@ -40,6 +42,7 @@ internal class CatalogRefreshService(
                 }
             }
         } catch (error: Exception) {
+            logger.debug { "[Mihomo 检查] 塔台 ${ticket.id} 检查或提交未返回成功，正在确认提交状态" }
             val status = request("status") { put("id", ticket.id) }
             if (status.getValue("committed").jsonPrimitive.long == ticket.generation) return
             if (!status.getValue("exists").jsonPrimitive.boolean ||

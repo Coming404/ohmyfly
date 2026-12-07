@@ -70,7 +70,7 @@ private fun MihomoCheckDetail(config: JsonObject?) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically) {
             StatusIcon(icon, semantic)
-            Text(value, Modifier.weight(1f), fontSize = 14.sp, textAlign = TextAlign.End,
+            Text(value, Modifier.weight(1f, fill = false), fontSize = 14.sp, textAlign = TextAlign.Start,
                 softWrap = true)
         }
     }

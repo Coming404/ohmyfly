@@ -19,16 +19,15 @@ import androidx.compose.ui.text.font.FontWeight
 
 @Composable
 internal fun TowerImportPanel(
-    ready: Boolean, settings: SubscriptionSettings, target: CatalogTower?,
-    onSubmit: (List<CatalogImportSource>, String, Boolean, Long?) -> Deferred<Unit>, onClose: () -> Unit,
+    ready: Boolean, settings: SubscriptionSettings, target: CatalogTower?, draft: TowerImportDraft,
+    onSubmit: (List<CatalogImportSource>, String, Boolean, Long?) -> Deferred<Unit>, onClose: (Boolean) -> Unit,
 ) {
-    val draft = remember(target?.id) { TowerImportDraft(target) }
     val focus = LocalFocusManager.current
     val messages = LocalAppMessages.current
     var submitted by remember { mutableStateOf(false) }
     TowerImportSheet(title = if (target == null) "塔台导入" else "重新导入", busy = draft.reading,
         hasEditor = draft.mode == "url" || draft.mode == "text",
-        onClose = onClose,
+        onClose = { onClose(submitted) },
         action = { close ->
             Button(onClick = hapticClick {
                 try {
@@ -55,14 +54,14 @@ internal fun TowerImportPanel(
         when (draft.mode) {
             "file" -> TowerImportFiles(draft, settings, replacing = target != null)
             "crawl" -> TowerImportUnavailable()
-            else -> TowerImportEditor(draft, motion, toggleExpanded)
+            else -> TowerImportEditor(draft, motion, settings.maxMiB, toggleExpanded)
         }
         if (target == null && draft.hasInput) Row(Modifier.fillMaxWidth().heightIn(min = TowerImportMetrics.TouchSize),
             verticalAlignment = Alignment.CenterVertically) {
             Text("合并为一个塔台", Modifier.weight(1f), style = catalogInputStyle())
             Switch(checked = draft.merge, onCheckedChange = { draft.merge = it }, enabled = !draft.reading && !submitted)
         }
-        val sourceKinds = listOf(draft.urls.isNotBlank() || draft.text.isNotBlank(), draft.files.isNotEmpty()).count { it }
+        val sourceKinds = draft.sourceKinds
         if (sourceKinds > 1) TowerImportMessage("已填写 $sourceKinds 种来源，将一起导入")
         if (draft.reading) TowerImportMessage("正在选择文件…", StatusSemantic.Pending)
         if (!ready) TowerImportMessage("目录正在准备，完成后可导入", StatusSemantic.Pending)

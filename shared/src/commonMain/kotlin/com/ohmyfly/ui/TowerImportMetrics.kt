@@ -30,6 +30,10 @@ internal object TowerImportMetrics {
     val HintSize = 12.sp
     val LineHeight = 24.sp
     val EditorHeight = 176.dp
+    val ScrollbarWidth = 3.dp
+    val ScrollbarInset = 4.dp
+    val ScrollbarMinHeight = 24.dp
+    const val CountDelayMillis = 350L
     val FileEntryHeight = 144.dp
     val DashLength = 6.dp
     val DashGap = 4.dp

@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.utils.Platform
-import top.yukonga.miuix.kmp.utils.platform
 import com.ohmyfly.settings.MaterialMode
 import com.ohmyfly.ui.glass.GlassNavigationSurface
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -47,10 +44,7 @@ internal fun NavigationBarContainer(content: @Composable androidx.compose.founda
     Box(
         modifier = Modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .then(if (platform() == Platform.IOS) Modifier.padding(bottom = ChromeMetrics.NavigationBottomInset)
-                else Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                    .padding(bottom = 8.dp))
+            .padding(bottom = navigationBottomInset())
             .padding(horizontal = ChromeMetrics.NavigationOuterInset),
         contentAlignment = Alignment.Center,
         content = content,

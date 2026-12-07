@@ -81,11 +81,13 @@ private fun TowerImportSheetFrame(
     val allowed = LocalAppMotionAllowed.current
     var headerHeight by remember { mutableIntStateOf(0) }
     var contentHeight by remember { mutableIntStateOf(0) }
-    val bottom = maxOf(WindowInsets.ime.getBottom(density), WindowInsets.safeDrawing.getBottom(density))
-    // 底部只避让系统安全区，不再额外叠加外边距；顶部对齐既有工具栏上沿。
+    val bottomInset = maxOf(with(density) { WindowInsets.ime.getBottom(this).toDp() }, navigationBottomInset())
+    val bottom = with(density) { bottomInset.toPx() }
     val toolbarTopGap = (ChromeMetrics.TopBarHeight - ChromeMetrics.ControlSize) / 2
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))
-        .padding(start = TowerImportMetrics.OuterGap, end = TowerImportMetrics.OuterGap, top = toolbarTopGap),
+    BoxWithConstraints(Modifier.fillMaxSize()
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+        .padding(start = TowerImportMetrics.OuterGap, end = TowerImportMetrics.OuterGap,
+            top = toolbarTopGap, bottom = bottomInset),
         contentAlignment = Alignment.BottomCenter) {
         val maximumPx = constraints.maxHeight.toFloat()
         val clearancePx = with(density) { TowerImportMetrics.ButtonClearance.toPx() }
@@ -159,7 +161,7 @@ private fun TowerImportSheetBody(
     }
 }
 
-// 先展开面板再滚动正文；正文回到顶部后，下拉位移交还抽屉。
+// 正文优先消费滚动；到达顶部后的下拉余量才交还抽屉，展开由手柄或按钮驱动。
 @Composable
 private fun rememberImportSheetScroll(
     motion: TowerImportSheetMotion, enabled: Boolean, close: () -> Unit,
@@ -167,14 +169,6 @@ private fun rememberImportSheetScroll(
     val currentClose by rememberUpdatedState(close)
     return remember(motion, enabled) {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (!enabled || source != NestedScrollSource.UserInput || motion.closing) return Offset.Zero
-                if (available.y < 0f && motion.offset > -motion.span) {
-                    val delta = available.y.coerceAtLeast(-motion.span - motion.offset)
-                    return Offset(0f, motion.drag(delta))
-                }
-                return Offset.Zero
-            }
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (!enabled || source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
                 return Offset(0f, motion.drag(available.y))

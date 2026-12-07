@@ -1,5 +1,7 @@
 ## 鸣谢
 
+- [Tower](https://github.com/pengchujin/tower/tree/78abbbc9f171bb3b265e012ce619e10c8cd5d800)：订阅状态行、节点公告中的流量与到期信息提取参考其元信息优先级，适配为 Kotlin 共享逻辑和双端本地日期解析；MIT 许可证见 [Tower-MIT.txt](third-party/licenses/Tower-MIT.txt)。
+
 - [KotlinConf App](https://github.com/JetBrains/kotlinconf-app/tree/f496aacda6d1d5ef4ba74a51eea5eba541cee29e)：iOS 状态栏回顶参考其原生 `UIScrollView` 桥接思路，回调接入当前 Compose 列表；遵循 Apache-2.0，许可见[上游 LICENSE](https://github.com/JetBrains/kotlinconf-app/blob/f496aacda6d1d5ef4ba74a51eea5eba541cee29e/LICENSE)。
 
 - [Mihomo](https://github.com/MetaCubeX/mihomo/tree/v1.19.34)：原生核心固定 `v1.19.34`，用于节点配置加载检查，不执行连接或测速；Mihomo 品牌图标改绘自其官方 Meta 标识。核心依照 GPL-3.0 发布，许可证保留于 [Mihomo-GPL-3.0.txt](third-party/licenses/Mihomo-GPL-3.0.txt)。

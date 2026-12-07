@@ -33,7 +33,7 @@ class SubscriptionTowerStoreTest {
         try {
             val store = TestCatalogStore(SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) }))
             assertNull(store.add("  https://sub.example/p  ", settings))
-            assertEquals(TestTower("https://sub.example/p", listOf(SubscriptionNode("HK", "ss", "node.example", 443, testNode().fields)), name = "sub.example"), store.towers.value.single())
+            assertEquals(TestTower("https://sub.example/p", listOf(SubscriptionNode("HK", "ss", "node.example", 443, testNode().fields)), name = ""), store.towers.value.single())
         } finally { client.close() }
     }
 
@@ -67,7 +67,7 @@ class SubscriptionTowerStoreTest {
             val store = TestCatalogStore(SubscriptionImporter(SubscriptionFetcher(client), { error("must not parse") }))
             assertNull(store.add("https://sub.example/p", settings))
             assertEquals(TestTower(
-                "https://sub.example/p", failure = "服务器未找到订阅资源（HTTP 404）", name = "sub.example"),
+                "https://sub.example/p", failure = "服务器未找到订阅资源（HTTP 404）", name = ""),
                 store.towers.value.single())
         } finally { client.close() }
     }

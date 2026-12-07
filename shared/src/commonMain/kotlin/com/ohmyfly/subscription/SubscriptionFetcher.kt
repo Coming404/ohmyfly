@@ -131,9 +131,12 @@ internal class SubscriptionFetcher(
                 val name = if (resolveName) parseSubscriptionName(
                     response.headers["profile-title"], response.headers[HttpHeaders.ContentDisposition], body,
                 ) else null
-                SubscriptionResponse(
-                    body, parseSubscriptionUserInfo(response.headers[SubscriptionUsageHeader]), name,
-                )
+                val usage = parseSubscriptionUserInfo(response.headers[SubscriptionUsageHeader])
+                logger.debug {
+                    "[订阅 $operation] 元信息：流量响应头${if (response.headers[SubscriptionUsageHeader] == null) "缺失" else if (usage == null) "无有效字段" else "已解析"}；" +
+                        "名称${if (!resolveName) "沿用已有值" else if (name.isNullOrBlank()) "未解析到有效值" else "已解析"}"
+                }
+                SubscriptionResponse(body, usage, name)
             }
         } ?: throw SubscriptionFetchException("请求超时", retryable = true)
     }

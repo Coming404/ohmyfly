@@ -59,14 +59,15 @@ internal fun MochiNavigationContent(
 ) {
     var focused by remember { mutableIntStateOf(-1) }
     Box {
-        Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 4.dp),
+        Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset),
             verticalAlignment = Alignment.CenterVertically) {
             GlassNavigationTabs(destination.ordinal, { onDestination(AppDestination.entries[it]) },
                 onFocusChange = { index, active ->
                     if (active) focused = index else if (focused == index) focused = -1
                 })
         }
-        if (focused >= 0) BoxWithConstraints(Modifier.matchParentSize().padding(4.dp).clearAndSetSemantics {}) {
+        if (focused >= 0) BoxWithConstraints(Modifier.matchParentSize()
+            .padding(com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset).clearAndSetSemantics {}) {
             val width = maxWidth / AppDestination.entries.size
             Box(Modifier.fillMaxHeight().width(width).offset(x = width * focused)
                 .border(2.dp, MiuixTheme.colorScheme.onSurface, AppCorners.Capsule))

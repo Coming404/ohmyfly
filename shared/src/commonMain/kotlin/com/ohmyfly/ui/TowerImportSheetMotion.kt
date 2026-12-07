@@ -30,6 +30,7 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
     val presence: Float get() = if (initialized && hidden > 0f)
         (1f - offset.coerceAtLeast(0f) / (hidden + closingExpansion)).coerceIn(0f, 1f) else 0f
     private var animation: Job? = null
+    private var animationTarget = 0f
     private var motionAllowed = true
     private var backStart: Float? = null
 
@@ -106,7 +107,14 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
         target: Float, velocity: Float = 0f,
         specification: AnimationSpec<Float> = TowerImportMetrics.spring(), finished: () -> Unit = {},
     ) {
+        // 内容测量与键盘布局可能重复报告同一停靠点，继续现有动画而不重置速度。
+        if (animation?.isActive == true && animationTarget == target) return
         animation?.cancel()
+        animationTarget = target
+        if (offset == target) {
+            finished()
+            return
+        }
         animation = scope.launch {
             if (motionAllowed) {
                 Animatable(offset).animateTo(target, specification, initialVelocity = velocity) {

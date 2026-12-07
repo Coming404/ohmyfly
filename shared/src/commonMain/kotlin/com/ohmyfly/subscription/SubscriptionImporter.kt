@@ -113,10 +113,12 @@ internal class SubscriptionImporter(
         val budgetMillis = minOf(settings.timeoutSeconds * 4000L, 60_000L).coerceAtLeast(1)
         val started = timeSource.markNow()
         fun remaining() = budgetMillis - started.elapsedNow().inWholeMilliseconds
-        val initial = fetchSnapshot(target, settings, emptyMap(), ::remaining, operation, resolveName, mirrors)
-        val parsed = initial.parsed
-            ?: return SubscriptionImportResult(failure = initial.failure ?: "获取 url 失败")
+        val fetched = fetchSnapshot(target, settings, emptyMap(), ::remaining, operation, resolveName, mirrors)
+        val parsed = fetched.parsed
+            ?: return SubscriptionImportResult(failure = fetched.failure ?: "获取 url 失败")
         try {
+            val initial = fetched.copy(usage = resolveSubscriptionUsage(fetched.usage, parsed, fetched.body, operation))
+            logger.debug { "[订阅 $operation] 名称解析：${if (!resolveName) "保留已有名称" else initial.name?.let { "已获取名称“${it.take(256).replace('\n', ' ')}”" } ?: "未获取有效名称，保留空值等待后续补齐"}" }
             initial.name?.takeIf(String::isNotBlank)?.let(resolvedName)
             if (accept != null) return streamContent(target, initial, settings, operation, ::remaining, mirrors, accept)
             val resolved = resolveSubscriptionProviders(target, parsed, parse, ::remaining, operation, queue = queue()) { providerUrl, headers ->

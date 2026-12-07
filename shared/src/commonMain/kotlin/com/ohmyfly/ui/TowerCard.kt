@@ -1,6 +1,7 @@
 package com.ohmyfly.ui
 
 import com.ohmyfly.shapes.AppCorners
+import com.ohmyfly.subscription.usedBytes
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -81,11 +82,15 @@ internal fun TowerCard(
 @Composable
 private fun TowerUsage(tower: CatalogTower) {
     tower.usage?.let { usage ->
-        val used = if (usage.upload != null && usage.download != null) usage.upload + usage.download else null
+        val used = usage.usedBytes ?: usage.total?.let { total ->
+            usage.remaining?.takeIf { it <= total }?.let { total - it }
+        }
         Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("已用 ${formatUsage(used)} / ${formatUsage(usage.total)}", Modifier.weight(1f),
+                val quota = if (used == null && usage.remaining != null) "剩余 ${formatUsage(usage.remaining)}"
+                    else "已用 ${formatUsage(used)} / ${formatUsage(usage.total)}"
+                Text(quota, Modifier.weight(1f),
                     autoSize = CatalogTextSizing.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 usage.expireEpochSeconds?.let { expires ->
                     Text(subscriptionExpiryLabel(expires),

@@ -1,7 +1,14 @@
 // 导航与独立控件共用尺寸，避免普通态和选择态出现不同的点击区域。
 package com.ohmyfly.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.utils.Platform
+import top.yukonga.miuix.kmp.utils.platform
 import androidx.compose.ui.unit.sp
 
 internal object ChromeMetrics {
@@ -38,6 +45,7 @@ internal object ChromeMetrics {
     val NavigationVerticalInset = 8.dp
     val NavigationLabelGap = 1.dp
     val NavigationBottomInset = 28.dp
+    val AndroidNavigationBottomInset = 8.dp
     // 选中底色单独收紧，导航和批量操作的触控高度保持不变。
     val NavigationSelectionInset = 6.dp
     val NavigationIndicatorHeight = 56.dp
@@ -45,4 +53,12 @@ internal object ChromeMetrics {
     val BottomToolbarLift = 8.dp
     val OutlineWidth = 0.5.dp
     const val OutlineAlpha = 0.10f
+}
+
+// 导航外壳与悬浮抽屉共用相对窗口底边的距离，避免重复叠加安全区。
+@Composable
+internal fun navigationBottomInset(): Dp {
+    if (platform() == Platform.IOS) return ChromeMetrics.NavigationBottomInset
+    val density = LocalDensity.current
+    return with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() } + ChromeMetrics.AndroidNavigationBottomInset
 }

@@ -9,10 +9,13 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
+import top.yukonga.miuix.kmp.blur.RuntimeShader
 
 internal class MochiBackdrop(val source: Backdrop, val foreground: Backdrop) : Backdrop {
     override val isCoordinatesDependent = true
     var sampling: MochiSampling? = null
+    var materialShader: RuntimeShader? = null
+    var materialRenderer: MochiMaterialRenderer? = null
 
     /** 采样布局由同一绘制节点先计算，随后按其坐标重放两个独立图层。 */
     override fun DrawScope.drawBackdrop(
@@ -21,8 +24,7 @@ internal class MochiBackdrop(val source: Backdrop, val foreground: Backdrop) : B
     ) {
         val frame = sampling ?: return
         val scope = density as BackdropEffectScope
-        // Miuix 已平移 padding；图集使用零原点，因此先抵消后按各区域重放。
-        translate(-scope.padding, -scope.padding) {
+        val atlas: DrawScope.() -> Unit = {
             clipRect(0f, 0f, frame.extent.width, frame.extent.height) {
                 translate(frame.inset.width, frame.inset.height) {
                     with(source) { drawBackdrop(density, coordinates, layerBlock, 1) }
@@ -35,6 +37,11 @@ internal class MochiBackdrop(val source: Backdrop, val foreground: Backdrop) : B
                     with(foreground) { drawBackdrop(density, coordinates, layerBlock, 1) }
                 }
             }
+        }
+        // Miuix 已平移 padding；图集和最终材质都使用离屏纹理的零原点。
+        translate(-scope.padding, -scope.padding) {
+            val renderer = materialRenderer
+            if (renderer == null) atlas() else with(renderer) { drawMaterial(atlas) }
         }
     }
 }

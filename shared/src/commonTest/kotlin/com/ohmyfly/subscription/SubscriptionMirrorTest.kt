@@ -127,7 +127,7 @@ class SubscriptionMirrorTest {
     }
 
     @Test
-    fun originalDomainFallbackAndLargeBodyArePreservedThroughMirror() = runTest {
+    fun originalAddressAndLargeBodyArePreservedWithoutSynthesizingName() = runTest {
         val body = "n".repeat(70_000)
         val client = mirroredSubscriptionClient { respond(body) }
         try {
@@ -138,7 +138,7 @@ class SubscriptionMirrorTest {
             val tower = store.towers.value.single()
             assertNull(tower.failure)
             assertEquals(mirrorSubscriptionUrl, tower.address)
-            assertEquals("raw.githubusercontent.com", tower.name)
+            assertEquals("", tower.name)
         } finally { client.close() }
     }
 }

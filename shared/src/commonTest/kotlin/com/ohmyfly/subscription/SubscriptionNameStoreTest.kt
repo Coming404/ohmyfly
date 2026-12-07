@@ -51,7 +51,7 @@ class SubscriptionNameStoreTest {
     }
 
     @Test
-    fun emptyOrInvalidHeadersFallBackToOriginalHostAfterRedirect() = runTest {
+    fun emptyOrInvalidHeadersKeepNameEmptyAfterRedirect() = runTest {
         for (title in listOf(null, " ", "base64:!!!")) {
             val hosts = mutableListOf<String>()
             val client = subscriptionClient { request ->
@@ -65,27 +65,26 @@ class SubscriptionNameStoreTest {
             try {
                 val store = TestCatalogStore(SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) }))
                 store.add("https://user:secret@origin.example/private.yaml?token=hidden", settings)
-                assertEquals("origin.example", store.towers.value.single().name)
+                assertEquals("", store.towers.value.single().name)
                 assertEquals(listOf("origin.example", "cdn.example"), hosts)
             } finally { client.close() }
         }
     }
 
     @Test
-    fun initialFailurePreservesSuppliedNameOrFillsHostAndRecoveryDoesNotOverwriteIt() = runTest {
+    fun initialFailurePreservesNameAndRecoveryFillsOnlyAnEmptyName() = runTest {
         for (name in listOf("", "  Personal  ")) {
             var status = HttpStatusCode.NotFound
             val client = subscriptionClient { respond("body", status, headersOf("profile-title", "Remote")) }
             try {
                 val store = TestCatalogStore(SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) }))
                 store.add(address, settings, name)
-                val expected = if (name.isEmpty()) "sub.example" else name
-                assertEquals(expected, store.towers.value.single().name)
+                assertEquals(name, store.towers.value.single().name)
                 assertEquals("服务器未找到订阅资源（HTTP 404）", store.towers.value.single().failure)
                 status = HttpStatusCode.OK
                 store.refresh(address, settings)
                 assertNull(store.towers.value.single().failure)
-                assertEquals(expected, store.towers.value.single().name)
+                assertEquals(if (name.isEmpty()) "Remote" else name, store.towers.value.single().name)
             } finally { client.close() }
         }
     }

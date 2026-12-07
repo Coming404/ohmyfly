@@ -20,7 +20,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -53,7 +52,7 @@ internal fun rememberGlassNavigationGesture(
 ): GlassNavigationGesture {
     val density = LocalDensity.current
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val inset = with(density) { 4.dp.toPx() }
+    val inset = with(density) { com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset.toPx() }
     val measuredWidth = remember { mutableFloatStateOf(0f) }
     // Replacing only the gesture owner cancels old springs/spot jobs, not pages or selection.
     return key(motionAllowed, effectsEnabled, liquid, mochi, count, inset, ltr) {
@@ -77,8 +76,8 @@ internal fun rememberGlassNavigationGesture(
                 valueRange = 0f..(count - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                // Mochi 的缩放由同一个按压进度派生，不再另跑两条尺寸弹簧。
-                pressedScale = if (mochi) 1f else 78f / 56f,
+                // 两种材质都由按压进度推导镜片几何，避免三条弹簧各自改变轮廓。
+                pressedScale = 1f,
                 motionAllowed = { moving },
                 deformationAllowed = { deforming },
                 canDrag = { it.x in 0f..response.width },

@@ -2,12 +2,8 @@
 package com.ohmyfly.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -17,12 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -32,9 +22,6 @@ import com.ohmyfly.shapes.AppCorners
 import com.ohmyfly.ui.settings.MirrorIcons
 import com.ohmyfly.ui.settings.SettingsIcons
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -62,45 +49,6 @@ internal fun TowerImportTabs(draft: TowerImportDraft) {
                         .background(colors.primary, AppCorners.Capsule))
                 }
             }
-        }
-    }
-}
-
-@Composable
-internal fun TowerImportEditor(draft: TowerImportDraft, motion: TowerImportSheetMotion, toggleExpanded: () -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    val value = if (draft.mode == "text") draft.text else draft.urls
-    var focused by remember { mutableStateOf(false) }
-    val focusRequester = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    Box(Modifier.fillMaxWidth().layout { measurable, limits ->
-        val height = TowerImportMetrics.EditorHeight.roundToPx() + motion.expansionPx.toInt()
-        val placeable = measurable.measure(limits.copy(minHeight = height, maxHeight = height))
-        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-    }.clip(AppCorners.shape(AppCorners.Input)).background(LocalAppSurfaceColors.current.page)
-        .border(TowerImportMetrics.Outline, if (focused) colors.primary else colors.dividerLine, AppCorners.shape(AppCorners.Input))) {
-        BasicTextField(value = value, onValueChange = {
-            if (draft.mode == "text") draft.text = it else draft.urls = it
-            draft.failure = null
-        }, enabled = !draft.reading, modifier = Modifier.fillMaxSize()
-            .padding(start = TowerImportMetrics.ContentInset, top = TowerImportMetrics.ContentInset,
-                end = TowerImportMetrics.ContentInset, bottom = TowerImportMetrics.TouchSize)
-            .focusRequester(focusRequester).onFocusChanged { focused = it.isFocused }
-            .semantics { contentDescription = "订阅地址、协议链接或 YAML 正文" },
-            textStyle = catalogInputStyle().copy(color = colors.onSurface, fontSize = TowerImportMetrics.BodySize,
-                lineHeight = TowerImportMetrics.LineHeight), cursorBrush = SolidColor(colors.primary),
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Default))
-        if (value.isEmpty() && !focused) TowerImportExamples(Modifier.fillMaxSize()
-            .padding(bottom = TowerImportMetrics.TouchSize).verticalScroll(rememberScrollState())
-            .clickable(interactionSource = null, indication = null, enabled = !draft.reading) {
-                focusRequester.requestFocus(); keyboard?.show()
-            }.padding(TowerImportMetrics.ContentInset))
-        IconButton(onClick = hapticClick(toggleExpanded), enabled = !draft.reading,
-            modifier = Modifier.align(Alignment.BottomEnd).size(TowerImportMetrics.TouchSize),
-            cornerRadius = AppCorners.Toolbar, backgroundColor = Color.Transparent) {
-            Icon(if (motion.expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
-                if (motion.expanded) "收起输入框" else "展开输入框", Modifier.size(TowerImportMetrics.SmallIconSize),
-                tint = colors.onSurfaceVariantSummary)
         }
     }
 }

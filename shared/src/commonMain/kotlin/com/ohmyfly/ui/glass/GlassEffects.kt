@@ -57,4 +57,9 @@ internal fun Modifier.glassSurface(
             drawRect((preset.effectiveSurfaceColor ?: surface).copy(alpha = preset.effectiveSurfaceAlpha))
         }
     },
+    onDrawFront = {
+        if (preset.liquidResponse && !preset.convexLensEnabled) {
+            drawMeloxRim(shape, preset.darkStyle)
+        }
+    },
 )

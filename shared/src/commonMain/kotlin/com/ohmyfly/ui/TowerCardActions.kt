@@ -4,11 +4,14 @@ package com.ohmyfly.ui
 import com.ohmyfly.shapes.AppCorners
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -18,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.ohmyfly.catalog.*
 import com.ohmyfly.ui.settings.*
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
+import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -113,13 +116,18 @@ internal fun TowerFooter(tower: CatalogTower, loading: Boolean, ready: Boolean, 
 @Composable
 private fun TowerFooterAction(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier, enabled: Boolean, color: Color, expanded: Boolean? = null, onClick: () -> Unit) {
-    Button(onClick = hapticClick(onClick), modifier = modifier
-        .heightIn(min = ChromeMetrics.TowerActionSize).clip(AppCorners.shape(AppCorners.Control)),
-        enabled = enabled, minWidth = 0.dp, minHeight = ChromeMetrics.TowerActionSize,
-        insideMargin = PaddingValues(0.dp),
-        colors = ButtonDefaults.buttonColors(color = Color.Transparent, disabledColor = Color.Transparent,
-            contentColor = color, disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface), cornerRadius = AppCorners.Control) {
-        TowerFooterLabel(text, icon, if (enabled) color else MiuixTheme.colorScheme.disabledOnSurface, expanded)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val colors = MiuixTheme.colorScheme
+    val tint = when {
+        !enabled -> colors.disabledOnSurface
+        pressed -> colors.onSurfaceVariantSummary
+        else -> color
+    }
+    Box(modifier.sizeIn(minWidth = ChromeMetrics.ControlSize, minHeight = ChromeMetrics.TowerActionSize)
+        .clickable(enabled = enabled, interactionSource = interaction, indication = null,
+            role = Role.Button, onClick = hapticClick(onClick)), contentAlignment = Alignment.Center) {
+        TowerFooterLabel(text, icon, tint, expanded)
     }
 }
 
@@ -183,8 +191,9 @@ internal fun TowerStatusBadge(tower: CatalogTower, loading: Boolean) {
 internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long, modifier: Modifier,
     onEdit: () -> Unit, onRemove: () -> Unit, onSourceImport: (CatalogSource) -> Unit) {
     var panel by remember(tower.id) { mutableStateOf("") }
+    var menuOpen by remember(tower.id) { mutableStateOf(false) }
     val messages = LocalAppMessages.current
-    OverlayIconDropdownMenu(entry = DropdownEntry(items = buildList {
+    val entries = listOf(DropdownEntry(items = buildList {
         add(DropdownItem(text = "编辑塔台", enabled = !loading, onClick = onEdit,
             icon = { Icon(SettingsIcons.Rename, null, it) }))
         if (tower.sourceKind == "http" && tower.address.isNotBlank()) {
@@ -199,11 +208,13 @@ internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long
             icon = { Icon(DriftIcons.Subscriptions, null, it) }))
         add(DropdownItem(text = "删除塔台", enabled = !loading, onClick = { panel = "delete" },
             icon = { Icon(MirrorIcons.Trash, null, it, tint = MiuixTheme.colorScheme.error) }))
-    }), modifier = modifier.heightIn(min = ChromeMetrics.TowerActionSize)
-        .clip(AppCorners.shape(AppCorners.Control)),
-        minWidth = 0.dp, minHeight = ChromeMetrics.TowerActionSize,
-        cornerRadius = AppCorners.Control, backgroundColor = Color.Transparent) {
-        TowerFooterLabel("更多", MirrorIcons.More, MiuixTheme.colorScheme.primary)
+    }))
+    Box(modifier) {
+        TowerFooterAction("更多", MirrorIcons.More, Modifier, true, MiuixTheme.colorScheme.primary) {
+            menuOpen = !menuOpen
+        }
+        OverlayDropdownPopup(entries = entries, show = menuOpen, onDismiss = { menuOpen = false },
+            onDismissFinished = {}, collapseOnSelection = true)
     }
     if (panel == "result") TowerImportResultSheet(tower) { panel = "" }
     if (panel == "sources") OverlayBottomSheet(show = true, title = "管理来源", insideMargin = catalogSheetMargin(),
