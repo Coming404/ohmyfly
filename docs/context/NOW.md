@@ -1,8 +1,15 @@
 # NOW
 
-当前状态唯一来源。更新：2026-12-07；当前为 Mihomo 官方配置检查与导出性能修复，发布前基线为 `1f8c4f8`。
+当前状态唯一来源。更新：2026-12-07；当前为 `d753663` 云端构建错误修复，分支 `feat/native-core`。
 
-## 本次提交与构建授权
+## 云端构建错误修复与重建
+
+- `d753663` 已提交并推送。上一轮 Release 的 Android 失败于共享 Kotlin 编译：`CatalogSelectionHost` 缺少 `onClose` 参数、`DriftIcons` 的 `cubicTo` 无法解析。
+- 分享抽屉调用改为显式命名 `onClose`；Mihomo 图标的 23 处曲线调用改为项目已使用的 `PathBuilder.curveTo`，坐标保持不变。两个修改后的 Kotlin 文件语法解析通过。
+- 上轮 Android NativeCore AAR 已成功构建，独立核心构建也成功上传 AAR；这补齐了 Android 原生链接验证。iOS Release 与独立核心任务均被取消。Release 注释明确为 macOS arm64 执行器容量不足，未获得执行器，未进入编译步骤。
+- 用户再次授权修复、提交推送，清空当前 Actions 记录后重新启动双端 Release。旧跟进任务已停止；本次仍使用原有执行器配置，后续以新提交的构建结果为准。
+
+## 上轮提交与构建授权
 
 - 用户已授权提交本轮累计修复、推送 `feat/native-core`，并启动 Android/iOS 双端 Release。
 - 构建前清理 `Coming404/ohmyfly` 仓库现有全部 Actions 运行记录。清理在推送前执行，保留本次推送触发的新检查与核心构建记录。

@@ -46,7 +46,7 @@ internal fun CatalogSelectionHost(
                 finish(true, "所选塔台已加入同步队列")
             } catch (_: Exception) { messages.show(AppMessageKind.Failure, "同步未加入队列，请稍后重试") }
         })
-    if (sheet == "share") CatalogShareSheet(nodeIds) { sheet = "" }
+    if (sheet == "share") CatalogShareSheet(nodeIds, onClose = { sheet = "" })
     if (sheet == "move") FlightGroupMove(nodeIds, onMoved = { sheet = ""; onDone() }, onClose = { sheet = "" })
     if (sheet == "toggle" || sheet == "delete") OverlayBottomSheet(show = true, insideMargin = catalogSheetMargin(),
         title = if (sheet == "toggle") "启停 $count 个航班" else "删除 $count 个${if (mode == CatalogSelectionMode.Nodes) "航班" else "塔台"}",
