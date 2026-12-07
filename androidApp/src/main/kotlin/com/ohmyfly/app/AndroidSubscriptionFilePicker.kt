@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.ohmyfly.subscription.SubscriptionFile
 import com.ohmyfly.subscription.SubscriptionFilePicker
 import com.ohmyfly.subscription.SubscriptionFileSelection
+import com.ohmyfly.subscription.SubscriptionFileTypes
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 internal class AndroidSubscriptionFilePicker(private val activity: ComponentActivity) : SubscriptionFilePicker {
+    private val acceptedMimeTypes = arrayOf("application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml", "text/plain")
     private var pending: CancellableContinuation<List<Uri>>? = null
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         pending?.let { if (it.isActive) it.resume(uris) }
@@ -27,7 +29,7 @@ internal class AndroidSubscriptionFilePicker(private val activity: ComponentActi
             check(pending == null) { "文件选择器已打开" }
             pending = continuation
             continuation.invokeOnCancellation { pending = null }
-            launcher.launch(arrayOf("*/*"))
+            launcher.launch(acceptedMimeTypes)
         }.distinct()
         require(uris.size <= maxFiles) { "最多选择 $maxFiles 个文件" }
         return withContext(Dispatchers.IO) {
@@ -36,6 +38,7 @@ internal class AndroidSubscriptionFilePicker(private val activity: ComponentActi
                 activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) name = cursor.getString(0) ?: name
                 }
+                SubscriptionFileTypes.requireSupported(name)
                 SubscriptionFileSelection(name) { maxBytes -> read(uri, maxBytes) }
             }
         }

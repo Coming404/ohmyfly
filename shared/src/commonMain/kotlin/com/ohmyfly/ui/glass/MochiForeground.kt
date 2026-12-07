@@ -1,4 +1,4 @@
-// 只把原控件绘制到前景图层，不设置零透明度，保留点击、焦点和无障碍可见性。
+// 原控件保持正常绘制，同时录制前景副本供同一宿主的材质采样。
 package com.ohmyfly.ui.glass
 
 import androidx.compose.runtime.Composable
@@ -21,6 +21,7 @@ internal class MochiForeground(private val layer: GraphicsLayer) : Backdrop {
     override val isCoordinatesDependent = true
     val modifier = Modifier.onGloballyPositioned { origin = it }.drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
+        drawContent()
     }
 
     /** 消费者只在同一宿主中重放原尺寸字形，扩展画布的偏移由布局坐标决定。 */

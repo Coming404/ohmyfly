@@ -11,7 +11,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.Foundation.*
 import platform.darwin.NSObject
-import platform.UniformTypeIdentifiers.UTTypeData
+import platform.UniformTypeIdentifiers.UTType
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
@@ -37,7 +37,10 @@ internal class IosSubscriptionFilePicker(private val presenter: () -> UIViewCont
         val urls = suspendCancellableCoroutine<List<NSURL>> { continuation ->
             check(pending == null) { "文件选择器已打开" }
             // 使用 iOS 14 起的类型化导入 API；复制语义与原导入模式一致。
-            val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeData), asCopy = true)
+            val contentTypes = SubscriptionFileTypes.extensions.map { extension ->
+                requireNotNull(UTType.typeWithFilenameExtension(extension)) { "系统无法识别 .$extension 文件类型" }
+            }
+            val picker = UIDocumentPickerViewController(forOpeningContentTypes = contentTypes, asCopy = true)
             pending = continuation
             picker.delegate = delegate
             picker.allowsMultipleSelection = maxFiles > 1
@@ -45,7 +48,11 @@ internal class IosSubscriptionFilePicker(private val presenter: () -> UIViewCont
             presenter().presentViewController(picker, animated = true, completion = null)
         }.distinctBy { it.absoluteString }
         require(urls.size <= maxFiles) { "最多选择 $maxFiles 个文件" }
-        return urls.map { url -> SubscriptionFileSelection(url.lastPathComponent ?: "导入文件") { maxBytes -> read(url, maxBytes) } }
+        return urls.map { url ->
+            val name = url.lastPathComponent ?: "导入文件"
+            SubscriptionFileTypes.requireSupported(name)
+            SubscriptionFileSelection(name) { maxBytes -> read(url, maxBytes) }
+        }
     }
 
     // 安全访问范围只覆盖实际读取，不随抽屉关闭提前释放任务所需的访问。

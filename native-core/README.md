@@ -60,6 +60,16 @@ func flight.ContentHash(value flight.Flight) string
 - provider 的持久化缓存、定时更新，以及依赖 Clash 本地运行环境的选项执行，不属于本次订阅展开。
 - 本次新增 Kotlin provider 测试尚未在 Actions 编译运行；代码完成不代表双端运行验证通过。
 
+## Mihomo 配置检查
+
+原生模块固定 Mihomo `v1.19.34`。目录导入、旧节点详情补检和 YAML 导出使用同一份最终 proxy 配置调用官方 `adapter.ParseProxy`，创建后关闭适配器，不拨号或启动完整代理服务。
+
+检查结果保存在 `nodes.config` 的 `mihomoCheck` 对象：`status` 为 `supported`、`unsupported` 或 `error`，`reason` 为具体原因，`version` 来自实际链接的核心模块；没有构建版本信息时记录 `unknown`。无需新增数据库列或迁移。检查状态不参与节点去重与测速结果。`detail` 额外返回当前 `mihomoVersion`，详情对缺少结果或版本过期的节点调用 `mihomoCheck` 补检。
+
+`exportYAML` 接收 `nodeIds`，一次返回包含全部所选节点的 `yaml` 与 `warnings`。原生接口单批为 1–100 条，每批复用 `orderedwork` 按 `GOMAXPROCS` 有界并发检查，按节点 ID 顺序汇总 YAML 和警告，再用一个事务保存检查结果。共享层依次请求各批，组成一份完整导出快照；有警告时弹出确认对话框，用户选择“仍然导出”后直接复制或分享同一份 YAML，不再读取数据库或重复检查。取消会释放待确认快照。检查结果写回配置时核对读取快照，避免覆盖并发更新。
+
+未知或当前构建禁用的协议显示“不支持”，字段加载失败显示具体原因。`dialer-proxy` 引用关系尚未做集合检查，标为检查错误；ZeroTier、EasyTier 的本地服务初始化和 SSH 私钥路径读取不在配置检查中执行，记录对应原因。Mux 先用无外部资源的 direct 适配器完成同一套官方包装检查，再加载目标协议，避免包装失败遗失底层资源。
+
 ## 来源与许可
 
 分享链接解析按 SubBoost `401534742802e2b1542783197ce66451bad82739` 逐函数移植，上游许可为 AGPL-3.0-only。每个移植文件的第一行写明上游文件路径和提交。subs-check-pro 只参考了思路，没有复制代码。
@@ -78,7 +88,7 @@ func flight.ContentHash(value flight.Flight) string
 - WireGuard 链接中未单独处理的参数按 mihomo `WireGuardOption` 的字段类型写入：`dns`、`allowed-ips` 按逗号拆成列表，`tfo`、`mptcp`、`remote-dns-resolve` 转成布尔值，无法转换时丢弃。上游原样写字符串，mihomo 解码这些字段时报错，节点无法加载。
 - AnyTLS、TUIC 的整数参数超出 Go `int` 范围时丢弃，上游 `parseInt` 会得到 `1e20` 这类 mihomo 无法读取的值。
 - SOCKS 链接的默认名统一用 `SOCKS-host:port`，只在生成默认名时决定前缀。上游 `parseSocks` 在解析后把等于 `SOCKS5-host:port` 的名称一律改成 `SOCKS-`，用户在 `#` 里显式写的这个名称也会被改；本地保留用户写的名称。
-- SSH 节点（链接和 YAML）缺 `username`，或 `password` 和 `private-key` 都没有时计入跳过（`flight/validate_ssh.go`）。mihomo 的 `username` 是必填字段，缺少时加载报错；上游的有效性检查不查 `username`，只在生成配置时要求至少有一种认证。接入 mihomo 后改用 `adapter.ParseProxy` 检查，届时删除这段手写检查。
+- SSH 节点的认证字段不再由规范化层手工拒绝。目录导入调用 Mihomo 官方加载器，保留配置及检查结果；缺少必填字段显示具体错误。私钥若指向本地文件，配置检查不读取该文件，记录橙色原因。
 
 - Base64 解码遇到非法字符时报错，与浏览器 `atob` 一致。上游在 Node 下用 `Buffer` 解码，会跳过非法字符继续解码。因此 SSR 参数含非法 `%`（如 `remarks=100%`）时保留原文，上游在 Node 下得到乱码；SS 的 `v2ray-plugin` 直接写 JSON 时能识别插件，上游在 Node 下会丢掉插件。VMess JSON 的 Base64 中间夹非法字符时整条拒绝，上游在 Node 下仍能解析。
 - VMess JSON 字段类型不对时按字段需要的类型处理。`id`、`add`、`sni` 为数字时转成字符串，为对象时视为缺失；`alpn` 为数组时忽略。上游会把数字或对象原样写进 `uuid`、`server`、`servername`，`alpn` 为数组时调用 `split` 报错。

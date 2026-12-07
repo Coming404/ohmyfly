@@ -2,7 +2,6 @@ package towerparse
 
 import (
 	"bufio"
-	"fmt"
 	"io"
 	"strings"
 
@@ -25,7 +24,7 @@ type yamlScanner struct {
 
 func scanYAML(source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
 	scanner := bufio.NewScanner(source)
-	scanner.Buffer(make([]byte, 64*1024), maxLineLength)
+	scanner.Buffer(make([]byte, scanInitialBufferBytes), maxScanLineBytes)
 	scanner.Split(splitYAMLLines)
 	s := &yamlScanner{emit: emit, stats: stats, rootIndent: -1, itemIndent: -1}
 	for scanner.Scan() {
@@ -47,7 +46,7 @@ func scanYAML(source io.Reader, emit func(flight.Flight) error, stats Stats) (St
 	}
 	if err := scanner.Err(); err != nil {
 		s.stats.skip(scanErrReason(err))
-		return s.stats, fmt.Errorf("line %d: YAML input error", s.line+1)
+		return s.stats, scanInputError(err, s.line+1, "YAML")
 	}
 	return s.stats, nil
 }

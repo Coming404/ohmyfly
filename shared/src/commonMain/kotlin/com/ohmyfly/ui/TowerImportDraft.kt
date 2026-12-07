@@ -5,6 +5,7 @@ import com.ohmyfly.catalog.CatalogImportSource
 import com.ohmyfly.catalog.CatalogTower
 import com.ohmyfly.settings.SubscriptionSettings
 import com.ohmyfly.subscription.*
+import io.ktor.http.parseUrl
 
 // 输入模式切换保留各来源草稿；提交后捕获值，后台不再依赖抽屉生命周期。
 @Stable
@@ -34,8 +35,19 @@ internal class TowerImportDraft(target: CatalogTower?) {
                 result += CatalogImportSource(newBodyAddress("text"), "YAML 配置") { SubscriptionBody("YAML 配置", content, "text") }
             }
             require(yaml || lines.size <= settings.addressLimit) { "每批最多 ${settings.addressLimit} 个地址" }
-            val (subscriptions, links) = (if (yaml) emptyList() else lines).partition {
-                it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+            val (subscriptions, links) = (if (yaml) emptyList() else lines).partition { line ->
+                val http = line.startsWith("https://", ignoreCase = true) || line.startsWith("http://", ignoreCase = true)
+                if (!http && !line.startsWith("tg://", ignoreCase = true)) return@partition false
+                val url = parseUrl(line)
+                // Telegram 分享地址必须先按主机和路径分流，避免下载网页或误建 t.me 节点。
+                val kind = when {
+                    !http -> url?.host?.lowercase()
+                    url?.host.equals("t.me", ignoreCase = true) ->
+                        url?.encodedPath?.trimStart('/')?.substringBefore('/')?.lowercase()
+                    else -> null
+                }
+                require(kind != "proxy") { "不支持 Telegram MTProxy，请使用 SOCKS5 等受支持代理" }
+                http && kind !in listOf("socks", "http", "https")
             }
             if (subscriptions.isNotEmpty()) subscriptionAddresses(subscriptions.joinToString("\n"), settings.addressLimit).forEach {
                 result += CatalogImportSource(it, "")

@@ -220,7 +220,7 @@ func TestYAMLProviderIndentation(t *testing.T) {
 }
 
 func TestYAMLBoundedBuffers(t *testing.T) {
-	input := "proxies:\n- name: too-big\n  type: ss\n  server: a.example\n  port: 443\n  note: |\n" + strings.Repeat("    "+strings.Repeat("x", 1020)+"\n", maxLineLength/1024+1) + "- " + yamlTestNode + "\n"
+	input := "proxies:\n- name: too-big\n  type: ss\n  server: a.example\n  port: 443\n  note: |\n" + strings.Repeat("    "+strings.Repeat("x", 1020)+"\n", maxYAMLItemBytes/1024+1) + "- " + yamlTestNode + "\n"
 	nodes, stats := scanYAMLTest(t, input)
 	if len(nodes) != 1 || stats.SkippedByReason["yaml item too large"] != 1 {
 		t.Fatalf("nodes=%d stats=%+v", len(nodes), stats)
@@ -254,7 +254,7 @@ func TestYAMLAdditionalLegalBoundaries(t *testing.T) {
 }
 
 func TestYAMLFlowBufferLimit(t *testing.T) {
-	input := "proxy-providers: {\n" + strings.Repeat("# "+strings.Repeat("x", 1021)+"\n", maxLineLength/1024+1) + "}\nproxies:\n- " + yamlTestNode + "\n"
+	input := "proxy-providers: {\n" + strings.Repeat("# "+strings.Repeat("x", 1021)+"\n", maxYAMLItemBytes/1024+1) + "}\nproxies:\n- " + yamlTestNode + "\n"
 	nodes, stats := scanYAMLTest(t, input)
 	if len(nodes) != 1 || stats.SkippedByReason["yaml item too large"] != 1 {
 		t.Fatalf("nodes=%d stats=%+v", len(nodes), stats)

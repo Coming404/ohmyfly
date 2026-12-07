@@ -35,11 +35,6 @@ func NormalizeYAML(input map[string]any) (Flight, error) {
 	if err := normalizeYAMLProtocolFields(node, typ); err != nil {
 		return Flight{}, err
 	}
-	if typ == "ssh" {
-		if err := validateSSH(node); err != nil {
-			return Flight{}, err
-		}
-	}
 	return Flight{Name: name, Type: typ, Server: server, Port: port, Fields: node}, nil
 }
 

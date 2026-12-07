@@ -13,9 +13,6 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// maxYAMLDocumentBytes bounds whole-document loading; larger inputs use the item scanner.
-const maxYAMLDocumentBytes = 16 << 20
-
 var (
 	shortIDLine        = regexp.MustCompile(`(?m)^(\s*short-id\s*:\s*)([0-9]+)(\s*(?:#.*)?)$`)
 	mihomoIntPattern   = regexp.MustCompile(`^(?:[0-9]+|0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+)$`)

@@ -27,6 +27,7 @@ internal fun FlightSummary(flight: CatalogFlight, config: JsonObject?) {
             MetricValue(Modifier.weight(1f), SettingsIcons.Download, compactMetric(metrics["download"], "—"), metricColor(metrics["download"]))
             MetricValue(Modifier.weight(1f), SettingsIcons.Upload, compactMetric(metrics["upload"], "—"), metricColor(metrics["upload"]))
         }
+        MihomoCheckDetail(config)
         DetailStatus("ContentHash", config?.get("contentHash")?.jsonPrimitive?.contentOrNull
             ?: if (config == null) "正在读取" else "—", DriftIcons.ContentHash, copyable = true)
         val group = (config?.get("group") as? JsonObject)?.get("name")?.jsonPrimitive?.content
@@ -47,6 +48,33 @@ internal fun FlightSummary(flight: CatalogFlight, config: JsonObject?) {
     }
 }
 
+
+@Composable
+private fun MihomoCheckDetail(config: JsonObject?) {
+    val check = config?.get("mihomoCheck") as? JsonObject
+    val state = check?.get("status")?.jsonPrimitive?.contentOrNull
+    val reason = check?.get("reason")?.jsonPrimitive?.contentOrNull
+    val (semantic, icon, value) = when (state) {
+        "supported" -> Triple(StatusSemantic.Success, DriftIcons.Check, "支持")
+        "unsupported" -> Triple(StatusSemantic.Error, DriftIcons.Clear, "不支持")
+        "error" -> Triple(StatusSemantic.Warning, MirrorIcons.Alert, reason ?: "加载失败")
+        else -> Triple(StatusSemantic.Pending, SettingsIcons.Timer, if (config == null) "正在读取" else "未检查")
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            Icon(DriftIcons.Mihomo, "Mihomo", Modifier.size(28.dp), tint = androidx.compose.ui.graphics.Color.Unspecified)
+        }
+        Text("Mihomo检查", Modifier.width(96.dp), fontSize = 13.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 1)
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically) {
+            StatusIcon(icon, semantic)
+            Text(value, Modifier.weight(1f), fontSize = 14.sp, textAlign = TextAlign.End,
+                softWrap = true)
+        }
+    }
+}
 @Composable
 private fun MetricValue(modifier: Modifier, icon: ImageVector, value: String, color: androidx.compose.ui.graphics.Color) {
     Row(modifier.heightIn(min = 44.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),

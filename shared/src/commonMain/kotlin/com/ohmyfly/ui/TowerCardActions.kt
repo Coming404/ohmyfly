@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
@@ -83,14 +84,28 @@ internal fun TowerIdentity(tower: CatalogTower, loading: Boolean, progress: Cata
 internal fun TowerFooter(tower: CatalogTower, loading: Boolean, ready: Boolean, flightsEnabled: Boolean,
     expanded: Boolean, revision: Long, syncColor: Color, onExpand: () -> Unit, onRefresh: () -> Unit,
     onStop: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit, onSourceImport: (CatalogSource) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        TowerFooterAction("航班 ${tower.nodeCount}", DriftIcons.Nodes, Modifier.weight(1f), flightsEnabled,
+    Layout(modifier = Modifier.fillMaxWidth().padding(horizontal = ChromeMetrics.TowerCardInset), content = {
+        TowerFooterAction("航班 ${tower.nodeCount}", DriftIcons.Nodes, Modifier, flightsEnabled,
             MiuixTheme.colorScheme.primary, expanded, onExpand)
         TowerFooterAction(if (loading) "停止" else if (tower.sourceKind == "http" || tower.sourceKind == "merged") "同步" else "重导",
-            if (loading) DriftIcons.Clear else SettingsIcons.Retry, Modifier.weight(1f), loading || ready,
+            if (loading) DriftIcons.Clear else SettingsIcons.Retry, Modifier, loading || ready,
             if (loading) MiuixTheme.colorScheme.error else syncColor, onClick = if (loading) onStop else onRefresh)
-        TowerMoreMenu(tower, loading, revision, Modifier.weight(1f), onEdit, onRemove, onSourceImport)
+        TowerMoreMenu(tower, loading, revision, Modifier, onEdit, onRemove, onSourceImport)
+    }) { measurables, constraints ->
+        // 先确定中间操作的真实宽度，左右只在各自剩余空间内伸缩，绝不推移中线。
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val center = measurables[1].measure(loose)
+        val centerX = (width - center.width) / 2
+        val side = loose.copy(maxWidth = (centerX - ChromeMetrics.ActionGap.roundToPx()).coerceAtLeast(0))
+        val left = measurables[0].measure(side)
+        val right = measurables[2].measure(side)
+        val height = maxOf(center.height, left.height, right.height)
+        layout(width, height) {
+            left.placeRelative(0, (height - left.height) / 2)
+            center.placeRelative(centerX, (height - center.height) / 2)
+            right.placeRelative(width - right.width, (height - right.height) / 2)
+        }
     }
 }
 
@@ -98,7 +113,7 @@ internal fun TowerFooter(tower: CatalogTower, loading: Boolean, ready: Boolean, 
 @Composable
 private fun TowerFooterAction(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier, enabled: Boolean, color: Color, expanded: Boolean? = null, onClick: () -> Unit) {
-    Button(onClick = hapticClick(onClick), modifier = modifier.fillMaxWidth()
+    Button(onClick = hapticClick(onClick), modifier = modifier
         .heightIn(min = ChromeMetrics.TowerActionSize).clip(AppCorners.shape(AppCorners.Control)),
         enabled = enabled, minWidth = 0.dp, minHeight = ChromeMetrics.TowerActionSize,
         insideMargin = PaddingValues(0.dp),
@@ -112,11 +127,12 @@ private fun TowerFooterAction(text: String, icon: androidx.compose.ui.graphics.v
 @Composable
 private fun TowerFooterLabel(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
     color: Color, expanded: Boolean? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = ChromeMetrics.TowerActionSize),
+    Row(Modifier.heightIn(min = ChromeMetrics.TowerActionSize),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap, Alignment.CenterHorizontally)) {
+        horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap)) {
         Icon(icon, null, Modifier.size(ChromeMetrics.ToolbarIconSize), tint = color)
-        Text(text, modifier = Modifier.weight(1f, fill = false), color = color, fontSize = ChromeMetrics.ToolbarLabelSize,
+        Text(text, modifier = if (expanded != null) Modifier.weight(1f, fill = false) else Modifier,
+            color = color, fontSize = ChromeMetrics.ToolbarLabelSize,
             fontWeight = FontWeight.SemiBold, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         expanded?.let { CatalogExpansionArrow(it, color) }
@@ -183,7 +199,7 @@ internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long
             icon = { Icon(DriftIcons.Subscriptions, null, it) }))
         add(DropdownItem(text = "删除塔台", enabled = !loading, onClick = { panel = "delete" },
             icon = { Icon(MirrorIcons.Trash, null, it, tint = MiuixTheme.colorScheme.error) }))
-    }), modifier = modifier.fillMaxWidth().heightIn(min = ChromeMetrics.TowerActionSize)
+    }), modifier = modifier.heightIn(min = ChromeMetrics.TowerActionSize)
         .clip(AppCorners.shape(AppCorners.Control)),
         minWidth = 0.dp, minHeight = ChromeMetrics.TowerActionSize,
         cornerRadius = AppCorners.Control, backgroundColor = Color.Transparent) {

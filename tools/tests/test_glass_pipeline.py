@@ -48,7 +48,7 @@ class GlassPipelineTests(unittest.TestCase):
 
     def test_mochi_pyramid_tracks_distinct_background_and_foreground_origins(self):
         sampling = (GLASS / 'MochiSampling.kt').read_text()
-        self.assertIn('else frame.inset', sampling)
+        self.assertIn('else Size.Zero', sampling)
         self.assertIn('return content.eval(coord);', sampling)
 
     def test_ios_status_bar_uses_one_scrolls_to_top_candidate(self):

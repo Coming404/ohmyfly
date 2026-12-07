@@ -43,7 +43,14 @@ internal fun FlightDetails(flight: CatalogFlight) {
         failure = null
         try {
             if (config == null) config = withContext(Dispatchers.IO) {
-                catalogCall("detail") { put("id", flight.id) }
+                var detail = catalogCall("detail") { put("id", flight.id) }
+                val checkedVersion = (detail["mihomoCheck"] as? JsonObject)?.get("version")?.jsonPrimitive?.contentOrNull
+                val currentVersion = detail["mihomoVersion"]?.jsonPrimitive?.contentOrNull
+                if (checkedVersion != currentVersion) {
+                    catalogCall("mihomoCheck") { put("id", flight.id) }
+                    detail = catalogCall("detail") { put("id", flight.id) }
+                }
+                detail
             }
             history = readCatalogResults(nodeId = flight.id, before = cursor, limit = 20)
         } catch (cancelled: CancellationException) { throw cancelled
@@ -89,7 +96,10 @@ internal fun FlightDetails(flight: CatalogFlight) {
                     onClick = hapticClick { cursor = 0L })
             }
     }
-    if (sharing) CatalogShareSheet(setOf(flight.id), onClose = { sharing = false })
+    if (sharing) CatalogShareSheet(setOf(flight.id), onClose = { sharing = false }, onChecksUpdated = {
+        config = null
+        retry++
+    })
     if (moving) FlightGroupMove(setOf(flight.id), onMoved = { moving = false; config = null; retry++ }, onClose = { moving = false })
 }
 

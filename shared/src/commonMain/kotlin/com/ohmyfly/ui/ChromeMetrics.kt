@@ -5,7 +5,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal object ChromeMetrics {
-    val TowerFlightsHorizontalInset = 14.dp
+    val TowerCardInset = 14.dp
+    val TowerFlightsHorizontalInset = TowerCardInset
     val TowerFlightsBottomInset = 12.dp
     val ControlSize = 44.dp
     val CompactActionHeight = 28.dp

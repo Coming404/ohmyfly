@@ -19,6 +19,18 @@ public interface SubscriptionFilePicker {
     public suspend fun pick(maxFiles: Int): List<SubscriptionFileSelection>
 }
 
+// 文件格式只在平台选择结果进入应用时校验，文件内容仍在后台按既有上限读取。
+@OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
+@kotlin.native.HiddenFromObjC
+public object SubscriptionFileTypes {
+    public val extensions: List<String> = listOf("yaml", "yml", "txt")
+    public val description: String = extensions.joinToString("、") { ".$it" }
+
+    public fun requireSupported(name: String) {
+        require(name.substringAfterLast('.', "").lowercase() in extensions) { "仅支持 $description 文件" }
+    }
+}
+
 internal fun subscriptionAddresses(text: String, limit: Int): List<String> {
     val addresses = text.lineSequence().map(String::trim).filter(String::isNotEmpty).distinct().toList()
     require(addresses.isNotEmpty() && addresses.size <= limit) { "每批需为 1–$limit 个地址" }

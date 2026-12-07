@@ -1,4 +1,4 @@
-// 共用 Compose 玻璃宿主先记录交互内容，再将背景、字形和投影一次合成。
+// 共用 Compose 玻璃宿主保留原字形绘制，并独立记录前景供采样。
 package com.ohmyfly.ui.glass
 
 import androidx.compose.animation.core.Animatable
@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
@@ -43,8 +44,7 @@ internal fun MochiSurface(
         if (motion) reveal.animateTo(1f, spring(1f, 500f)) else reveal.snapTo(1f)
     }
     Box(modifier) {
-        // 原控件只录制绘制指令，语义与指针保留；合成层不创建重复节点。
-        Box(foreground.modifier, content = content)
+        // 玻璃表面先绘制；实际控件由 Compose 在其上绘制，避免材质采样坐标裁掉图文。
         Box(Modifier.matchParentSize().clearAndSetSemantics {}
             .layout { measurable, constraints ->
                 val inset = MochiEnvironmentParameters.ShadowOutsetDp.dp.roundToPx()
@@ -55,7 +55,10 @@ internal fun MochiSurface(
             }.drawBackdrop(
                 backdrop = packed, shape = { MochiCanvasShape },
                 effects = { mochiRegular(preset, press(), touch(), packed,
-                    if (motion) reveal.value else 1f, contentOpacity(), contrast, lens, group) },
+                    if (motion) reveal.value else 1f, 0f, contrast, lens, group) },
             ))
+        Box(foreground.modifier.graphicsLayer {
+            alpha = contentOpacity().coerceIn(0f, 1f) * (if (motion) reveal.value else 1f)
+        }, content = content)
     }
 }

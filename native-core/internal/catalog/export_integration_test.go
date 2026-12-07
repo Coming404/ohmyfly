@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Coming404/ohmyfly/native-core/internal/mihomocheck"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -55,9 +56,16 @@ func TestExportMihomoNodesFlattensFieldsAndRestoresNames(t *testing.T) {
 	if len(ids) != len(nodes) {
 		t.Fatalf("tower %d has %d stored nodes, want %d", towerID, len(ids), len(nodes))
 	}
-	text, err := s.ExportYAML(context.Background(), ids)
+	text, warnings, err := s.ExportYAML(context.Background(), ids)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if text == "" || len(warnings) == 0 || !strings.Contains(strings.Join(warnings, "\n"), "Tailscale") {
+		t.Fatalf("unexpected preflight result: yaml=%q warnings=%v", text, warnings)
+	}
+	stored, err := s.Detail(context.Background(), ids[2])
+	if err != nil || !strings.Contains(string(stored), `"mihomoCheck"`) || !strings.Contains(string(stored), `"version":"`+mihomocheck.Version+`"`) {
+		t.Fatalf("Mihomo result was not persisted: detail=%s err=%v", stored, err)
 	}
 	var document struct {
 		Proxies []map[string]any `yaml:"proxies"`

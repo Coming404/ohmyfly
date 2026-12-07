@@ -13,6 +13,9 @@ import com.ohmyfly.settings.SubscriptionSettings
 import com.ohmyfly.shapes.AppCorners
 import kotlinx.coroutines.Deferred
 import top.yukonga.miuix.kmp.basic.*
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Import
+import androidx.compose.ui.text.font.FontWeight
 
 @Composable
 internal fun TowerImportPanel(
@@ -23,9 +26,8 @@ internal fun TowerImportPanel(
     val focus = LocalFocusManager.current
     val messages = LocalAppMessages.current
     var submitted by remember { mutableStateOf(false) }
-    TowerImportSheet(title = if (target == null) "导入塔台" else "重新导入", busy = draft.reading,
-        expandedContentExtra = if (draft.mode == "url" || draft.mode == "text")
-            TowerImportMetrics.ExpandedEditorHeight - TowerImportMetrics.EditorHeight else androidx.compose.ui.unit.Dp(0f),
+    TowerImportSheet(title = if (target == null) "塔台导入" else "重新导入", busy = draft.reading,
+        hasEditor = draft.mode == "url" || draft.mode == "text",
         onClose = onClose,
         action = { close ->
             Button(onClick = hapticClick {
@@ -41,25 +43,29 @@ internal fun TowerImportPanel(
                 modifier = Modifier.fillMaxWidth().shadow(TowerImportMetrics.ButtonShadow, AppCorners.Capsule),
                 minHeight = TowerImportMetrics.ButtonHeight, cornerRadius = AppCorners.Toolbar,
                 colors = ButtonDefaults.buttonColorsPrimary()) {
-                Text(if (submitted) "已加入队列" else "导入", autoSize = CatalogTextSizing.Button, maxLines = 1)
+                Icon(MiuixIcons.Import, null, Modifier.size(TowerImportMetrics.IconSize))
+                Spacer(Modifier.width(TowerImportMetrics.CompactGap))
+                Text(if (submitted) "已加入队列" else "导入", fontSize = TowerImportMetrics.ButtonTextSize,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         },
-    ) { expanded, toggleExpanded ->
+    ) { motion, toggleExpanded ->
         if (target == null) TowerImportTabs(draft)
+        TowerImportName(draft)
         when (draft.mode) {
             "file" -> TowerImportFiles(draft, settings, replacing = target != null)
             "crawl" -> TowerImportUnavailable()
-            else -> TowerImportEditor(draft, expanded, toggleExpanded)
+            else -> TowerImportEditor(draft, motion, toggleExpanded)
         }
-        TowerImportName(draft)
         if (target == null && draft.hasInput) Row(Modifier.fillMaxWidth().heightIn(min = TowerImportMetrics.TouchSize),
             verticalAlignment = Alignment.CenterVertically) {
             Text("合并为一个塔台", Modifier.weight(1f), style = catalogInputStyle())
             Switch(checked = draft.merge, onCheckedChange = { draft.merge = it }, enabled = !draft.reading && !submitted)
         }
         val sourceKinds = listOf(draft.urls.isNotBlank() || draft.text.isNotBlank(), draft.files.isNotEmpty()).count { it }
-        if (sourceKinds > 1) Text("已填写 $sourceKinds 种来源", fontSize = TowerImportMetrics.HintSize)
+        if (sourceKinds > 1) TowerImportMessage("已填写 $sourceKinds 种来源，将一起导入")
+        if (draft.reading) TowerImportMessage("正在选择文件…", StatusSemantic.Pending)
+        if (!ready) TowerImportMessage("目录正在准备，完成后可导入", StatusSemantic.Pending)
         draft.failure?.let { CatalogNotice(it) }
-        if (draft.reading) LinearProgressIndicator()
     }
 }

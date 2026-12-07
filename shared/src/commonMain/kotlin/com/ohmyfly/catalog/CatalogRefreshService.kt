@@ -97,14 +97,15 @@ internal class CatalogRefreshService(
                 failed(if (result.failure.startsWith("HTTP ")) "塔台请求失败：$reason" else reason)
                 logCatalogFailure("同步“$name”", IllegalArgumentException(reason))
                 request("fail") { put("id", id); put("generation", ticket.generation)
-                    put("failure", reason); put("name", name) }
+                    put("failure", reason); put("name", ticket.name) }
                 return false
             }
 
             committing()
             writer.flush()
             currentCoroutineContext().ensureActive()
-            val resolvedName = ticket.name.ifBlank { result.name ?: parseUrl(ticket.address)!!.host }
+            // 域名只由卡片临时显示，不落库成正式名称，以便下次响应补齐标题。
+            val resolvedName = ticket.name.ifBlank { result.name.orEmpty() }
             commit(ticket) {
                 put("refresh", buildJsonObject {
                     put("id", id); put("generation", ticket.generation); put("count", result.recordCount)

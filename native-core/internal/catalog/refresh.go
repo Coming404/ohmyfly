@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"github.com/Coming404/ohmyfly/native-core/internal/mihomocheck"
 )
 
 type Node struct {
@@ -20,6 +22,8 @@ type Node struct {
 	ContentHash  string          `json:"contentHash"`
 	Source       json.RawMessage `json:"source"`
 	Eligible     bool            `json:"eligible"`
+	// 核心兼容结果不参与节点身份与去重，旧记录缺失时保持未检查。
+	MihomoCheck *mihomocheck.Result `json:"mihomoCheck,omitempty"`
 }
 
 type Ticket struct {

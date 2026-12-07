@@ -6,7 +6,7 @@ The template archive was downloaded from the default branch on 2026-10-18. Its e
 
 Changes: remove demo application/network/DI/navigation dependencies; retain Android/iOS only; use Miuix 0.9.4; configure ohmydrift development identifiers and iOS16; replace sample app bootstrap; pin build declarations and add project checks.
 
-The copied license covers the template contribution, not all future project code. Go/Mihomo/upstream parsing code has not been imported. Its license obligations must be evaluated and recorded before distribution. Do not assume the template's Apache license overrides GPL obligations.
+The native Go core pins the official [Mihomo](https://github.com/MetaCubeX/mihomo/tree/v1.19.34) module at v1.19.34 for configuration-load checks. Its GPL-3.0 license is retained in [licenses/Mihomo-GPL-3.0.txt](licenses/Mihomo-GPL-3.0.txt). The flight-detail icon is a vector adaptation of Mihomo's official Meta mark. Existing parser and deduplication code remains separately attributed below.
 
 The iOS app icon currently comes from the template and is a development placeholder, not a final product asset.
 

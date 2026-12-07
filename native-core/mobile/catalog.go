@@ -157,6 +157,8 @@ func callCatalog(ctx context.Context, r catalogRequest) (any, error) {
 		return s.TowerFlights(ctx, r.ID, r.Anchor, r.Revision)
 	case "detail":
 		return s.Detail(ctx, r.ID)
+	case "mihomoCheck":
+		return s.CheckMihomo(ctx, r.ID)
 	case "addSources":
 		sources, err := s.AddSources(ctx, r.Sources, r.Merge, r.Name, r.ID)
 		return map[string]any{"sources": sources}, err
@@ -197,8 +199,8 @@ func callCatalog(ctx context.Context, r catalogRequest) (any, error) {
 		ids, err := s.SelectionPage(ctx, r.Kind, r.Name, r.ID, r.Anchor, r.Revision, r.FilterToken)
 		return map[string]any{"ids": ids}, err
 	case "exportYAML":
-		yamlText, err := s.ExportYAML(ctx, r.NodeIDs)
-		return map[string]string{"yaml": yamlText}, err
+		text, warnings, err := s.ExportYAML(ctx, r.NodeIDs)
+		return map[string]any{"yaml": text, "warnings": warnings}, err
 	case "groups":
 		if r.FilterTicket.Token == 0 {
 			return s.Groups(ctx, nil)

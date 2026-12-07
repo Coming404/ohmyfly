@@ -7,6 +7,7 @@ import (
 	"strings"
 )
 
+// 识别 MTProxy 分享地址，确保它不会落入普通 HTTP 代理解析分支。
 func isTelegramHTTPProxyLink(raw string) bool {
 	parsed, err := url.Parse(raw)
 	return err == nil && strings.EqualFold(parsed.Hostname(), "t.me") && telegramProxyKind(parsed) != ""
@@ -20,7 +21,7 @@ func telegramProxyKind(parsed *url.URL) string {
 		kind = strings.ToLower(strings.Split(strings.TrimLeft(parsed.EscapedPath(), "/"), "/")[0])
 	}
 	switch kind {
-	case "socks", "http", "https":
+	case "socks", "http", "https", "proxy":
 		return kind
 	default:
 		return ""
@@ -33,6 +34,10 @@ func parseTelegramProxyLink(raw string) (map[string]any, error) {
 		return nil, fmt.Errorf("无效的 Telegram 代理链接")
 	}
 	kind := telegramProxyKind(parsed)
+	// MTProxy 使用独立的 MTProto 传输，不能作为 SOCKS 或 HTTP 代理导入。
+	if kind == "proxy" {
+		return nil, fmt.Errorf("不支持 Telegram MTProxy，请使用 SOCKS5 等受支持代理")
+	}
 	if kind == "" {
 		return nil, fmt.Errorf("无效的 Telegram 代理链接")
 	}

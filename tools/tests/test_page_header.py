@@ -44,10 +44,9 @@ class PageHeaderTests(unittest.TestCase):
         self.assertIn('settings.materialMode, NavigationBarShape)', (COMMON / 'AppBottomBar.kt').read_text())
         self.assertNotIn('widthIn(max = 360.dp)', selection)
         self.assertIn('Modifier.offset(y = -ChromeMetrics.BottomToolbarLift)', (COMMON / 'AppBottomBar.kt').read_text())
-        self.assertIn('Modifier.fillMaxWidth().padding(horizontal = 14.dp)', footer)
-        self.assertIn('horizontalArrangement = Arrangement.spacedBy(4.dp)', footer)
+        self.assertIn('Modifier.fillMaxWidth().padding(horizontal = ChromeMetrics.TowerCardInset)', footer)
         footer_layout = footer.split('internal fun TowerFooter(', 1)[1].split('private fun TowerFooterAction', 1)[0]
-        self.assertEqual(3, footer_layout.count('Modifier.weight(1f)'))
+        self.assertNotIn('Modifier.weight(1f)', footer_layout)
         self.assertIn('val TowerActionSize = 48.dp', metrics)
         self.assertIn('.heightIn(min = ChromeMetrics.TowerActionSize)', footer)
         self.assertIn('if (loading) "停止"', footer)

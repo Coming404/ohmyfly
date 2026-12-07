@@ -1,6 +1,7 @@
-// 抽屉使用一个连续位移同时控制高度、下拉退出和弹簧速度。
+// 抽屉使用一个连续位移控制高度；开合采用定时曲线，手势释放保留速度。
 package com.ohmyfly.ui
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CoroutineScope
@@ -22,8 +23,12 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
         private set
     var span by mutableFloatStateOf(0f)
         private set
+    // 布局阶段直接读取同一展开量，输入框和外壳逐帧同步，不另起高度动画。
+    private var closingExpansion by mutableFloatStateOf(0f)
+    val expansionPx: Float get() = if (closing) closingExpansion else -offset.coerceIn(-span, 0f)
     private var hidden by mutableFloatStateOf(0f)
-    val presence: Float get() = if (initialized && hidden > 0f) (1f - offset.coerceAtLeast(0f) / hidden).coerceIn(0f, 1f) else 0f
+    val presence: Float get() = if (initialized && hidden > 0f)
+        (1f - offset.coerceAtLeast(0f) / (hidden + closingExpansion)).coerceIn(0f, 1f) else 0f
     private var animation: Job? = null
     private var motionAllowed = true
     private var backStart: Float? = null
@@ -36,9 +41,9 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
         if (!initialized) {
             offset = hidden
             initialized = true
-            animate(0f)
+            animate(0f, specification = TowerImportMetrics.opening())
         } else if (!dragging && !closing && backStart == null) {
-            animate(if (expanded) -span else 0f)
+            animate(if (expanded) -span else 0f, specification = TowerImportMetrics.resizing())
         }
     }
 
@@ -46,14 +51,14 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
     fun drag(delta: Float): Float {
         if (!initialized || closing) return 0f
         animation?.cancel()
+        animation = null
         dragging = true
         val before = offset
-        val resistance = if (offset < -span && delta < 0f) TowerImportMetrics.RubberResistance else 1f
-        offset = (offset + delta * resistance).coerceAtMost(hidden)
+        offset = (offset + delta).coerceIn(-span, hidden)
         return offset - before
     }
 
-    // 向上越界只做橡皮筋回弹；正常区域按释放速度预测最近停靠点。
+    // 松手后按释放速度预测最近停靠点，拖动过程不运行补间动画。
     fun settle(velocity: Float, onDismiss: () -> Unit) {
         if (closing || !dragging) return
         dragging = false
@@ -70,7 +75,7 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
         if (closing) return
         dragging = false
         expanded = !expanded
-        animate(if (expanded) -span else 0f)
+        animate(if (expanded) -span else 0f, specification = TowerImportMetrics.resizing())
     }
 
     // 预测返回与抽屉拖拽共享位移，取消时回到原停靠档。
@@ -90,16 +95,21 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
     // 请求关闭与移除组合分离，保证关闭按钮、提交和手势都完整播放退出。
     fun close(onDismiss: () -> Unit, velocity: Float = 0f) {
         if (closing) return
+        closingExpansion = expansionPx
+        offset = offset.coerceAtLeast(0f)
         closing = true
         dragging = false
-        animate(hidden, velocity, onDismiss)
+        animate(hidden + closingExpansion, velocity, TowerImportMetrics.closing(), onDismiss)
     }
 
-    private fun animate(target: Float, velocity: Float = 0f, finished: () -> Unit = {}) {
+    private fun animate(
+        target: Float, velocity: Float = 0f,
+        specification: AnimationSpec<Float> = TowerImportMetrics.spring(), finished: () -> Unit = {},
+    ) {
         animation?.cancel()
         animation = scope.launch {
             if (motionAllowed) {
-                Animatable(offset).animateTo(target, TowerImportMetrics.spring(), initialVelocity = velocity) {
+                Animatable(offset).animateTo(target, specification, initialVelocity = velocity) {
                     offset = value
                 }
             } else offset = target

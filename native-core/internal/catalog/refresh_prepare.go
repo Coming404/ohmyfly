@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/Coming404/ohmyfly/native-core/internal/flight"
+	"github.com/Coming404/ohmyfly/native-core/internal/mihomocheck"
 	"github.com/Coming404/ohmyfly/native-core/internal/orderedwork"
 	"slices"
 	"strings"
@@ -136,6 +137,13 @@ func prepareNode(input refreshInput, tower, output flight.DeduplicationConfig) (
 	node.Name = name
 	node.ContentHash = hash
 	value.Name = name
+	// 加载失败仍保存原始节点，由详情展示原因，不把兼容失败混入解析跳过。
+	proxyConfig, err := mihomocheck.Configuration(name, node.Fields)
+	if err != nil {
+		return preparedNode{}, err
+	}
+	check := mihomocheck.Check(proxyConfig)
+	node.MihomoCheck = &check
 	config, err := json.Marshal(node)
 	if err != nil {
 		return preparedNode{}, err

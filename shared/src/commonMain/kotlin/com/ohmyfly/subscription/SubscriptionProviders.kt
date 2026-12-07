@@ -67,6 +67,8 @@ internal suspend fun resolveSubscriptionProviders(
         if (accept == null) nodes += node else accept(node)
     }
     val warnings = linkedSetOf<String>()
+    var skipped = root.skipped
+    val skippedByReason = root.skippedByReason.toMutableMap()
     var requested = 0
     try {
     root.proxyProviders.forEach { queue.add(PendingProvider(it, 1, setOf(rootKey))) }
@@ -119,14 +121,20 @@ internal suspend fun resolveSubscriptionProviders(
             warnings += "provider 获取失败：${result.failure ?: "订阅解析失败"}"
             continue
         }
+        // 合并后再生成提示，避免多个子订阅相同的超限提示去重后少算数量。
+        skipped += parsed.skipped
+        parsed.skippedByReason.forEach { (reason, count) ->
+            skippedByReason[reason] = (skippedByReason[reason] ?: 0) + count
+        }
         if (parsed.nodes.isEmpty() && parsed.proxyProviders.isEmpty()) warnings += "provider 未解析到节点或下级引用"
         expandParsedProvider(parsed, provider, rootUrl, pending.depth, ancestors, queue, operation, ::emit)
     }
     } finally { queue.close() }
     // 名称过滤完成后再去重，避免先选中信息节点而丢掉同配置的可用名称。
-    warnings.distinct().forEach { reason -> logger.debug { "[订阅 $operation] 子订阅提示：${reason.replace("provider", "子订阅")}" } }
-    logger.debug { "[订阅 $operation] 获取 1 个根来源、$requested 个子订阅地址，共 $emitted 个航班，产生 ${warnings.distinct().size} 条提示" }
-    return ResolvedSubscription(nodes, warnings.distinct())
+    val combinedWarnings = (subscriptionParseWarnings(skipped, skippedByReason) + warnings).distinct()
+    combinedWarnings.forEach { reason -> logger.debug { "[订阅 $operation] 子订阅提示：${reason.replace("provider", "子订阅")}" } }
+    logger.debug { "[订阅 $operation] 获取 1 个根来源、$requested 个子订阅地址，共 $emitted 个航班，产生 ${combinedWarnings.size} 条提示" }
+    return ResolvedSubscription(nodes, combinedWarnings)
 }
 
 private suspend fun expandParsedProvider(
@@ -189,7 +197,7 @@ private suspend fun parseInlineProvider(
         ParsedAttempt(parsed = parse(JsonObject(mapOf("proxies" to payload)).toString()))
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
-        ParsedAttempt(failure = "内嵌节点解析失败")
+    } catch (error: Exception) {
+        ParsedAttempt(failure = subscriptionParseFailure(error, "内嵌节点解析失败"))
     }
 }

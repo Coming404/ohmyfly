@@ -50,7 +50,8 @@ internal fun BackdropEffectScope.mochiSampling(
     // 不降采样原始层；低频分支从图集获取，字形和折射细节仍保持设备像素精度。
     downscaleFactor = 1
     for (level in 1..levels) {
-        val sourceOrigin = if (packed == null) Size(padding - inset.width, padding - inset.height) else frame.inset
+        // 打包分支已把背景摆进图集；首级直接读图集零原点，不能重复叠加内边距。
+        val sourceOrigin = if (packed == null) Size(padding - inset.width, padding - inset.height) else Size.Zero
         runtimeShaderEffect("MochiPyramid$level", MOCHI_DOWNSAMPLE_SHADER, "content") {
             setFloatUniform("sampleExtent", extent.width, extent.height)
             setFloatUniform("sampleGutter", gutter)

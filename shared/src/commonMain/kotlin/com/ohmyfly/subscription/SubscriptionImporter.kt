@@ -73,10 +73,20 @@ internal class SubscriptionImporter(
         accept: suspend (NativeSubscriptionNode) -> Unit,
     ): SubscriptionImportResult {
         val filter = SubscriptionFilter(settings)
-        val parsed = parse(content)
+        val parsed = try {
+            parse(content)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (error: Exception) {
+            return SubscriptionImportResult(failure = subscriptionParseFailure(error))
+        }
         try {
+            val warnings = subscriptionParseWarnings(parsed.skipped, parsed.skippedByReason).toMutableList()
             if (!hasUsableSubscriptionSnapshot(parsed)) {
-                return SubscriptionImportResult(failure = "未解析到有效节点；本地正文不会自动抓取外部 provider")
+                return SubscriptionImportResult(
+                    failure = warnings.firstOrNull() ?: "未解析到有效节点；本地正文不会自动抓取外部 provider",
+                    warnings = warnings,
+                )
             }
             val excluded = IntArray(4)
             progress(0, parsed.nodes.size)
@@ -87,10 +97,7 @@ internal class SubscriptionImporter(
                 if ((index + 1) % 100 == 0 || index + 1 == parsed.nodes.size) progress(index + 1, parsed.nodes.size)
             }
             logger.debug { "[订阅] 本地正文共解析 ${parsed.nodes.size} 个航班，过滤 ${excluded.sum()} 个（本机 ${excluded[0]}，未匹配包含 ${excluded[1]}，命中排除 ${excluded[2]}，协议 ${excluded[3]}），过滤后 ${parsed.nodes.size - excluded.sum()} 个" }
-            val warnings = buildList {
-                if (parsed.skipped > 0) add("跳过 ${parsed.skipped} 条无法解析的记录")
-                if (parsed.proxyProviders.isNotEmpty()) add("本地正文中的外部 provider 未抓取，请单独添加订阅链接")
-            }
+            if (parsed.proxyProviders.isNotEmpty()) warnings += "本地正文中的外部 provider 未抓取，请单独添加订阅链接"
             return SubscriptionImportResult(recordCount = parsed.nodes.size, warnings = warnings)
         } finally { parsed.close() }
     }
@@ -110,7 +117,7 @@ internal class SubscriptionImporter(
         val parsed = initial.parsed
             ?: return SubscriptionImportResult(failure = initial.failure ?: "获取 url 失败")
         try {
-            resolvedName(initial.name?.takeIf(String::isNotBlank) ?: parseUrl(target)!!.host)
+            initial.name?.takeIf(String::isNotBlank)?.let(resolvedName)
             if (accept != null) return streamContent(target, initial, settings, operation, ::remaining, mirrors, accept)
             val resolved = resolveSubscriptionProviders(target, parsed, parse, ::remaining, operation, queue = queue()) { providerUrl, headers ->
                 fetchSnapshot(providerUrl, settings, headers, ::remaining, operation, resolveName = false, mirrors = mirrors)
@@ -119,7 +126,7 @@ internal class SubscriptionImporter(
             if (!hasUsableSubscriptionSnapshot(merged)) {
                 val failure = if (looksLikeClientUpdatePlaceholderNodes(merged.nodes)) {
                     "订阅服务返回了客户端更新提示占位内容，未导入该结果"
-                } else "未解析到有效节点"
+                } else resolved.warnings.firstOrNull() ?: "未解析到有效节点"
                 return SubscriptionImportResult(failure = failure, warnings = resolved.warnings)
             }
             return filterNodes(merged, settings, operation).copy(
@@ -157,7 +164,7 @@ internal class SubscriptionImporter(
         }
         val failure = when {
             count == 1 && firstPlaceholder -> "订阅服务返回了客户端更新提示占位内容，未导入该结果"
-            !usable -> "未解析到有效节点"
+            !usable -> resolved.warnings.firstOrNull() ?: "未解析到有效节点"
             else -> null
         }
         logger.debug { "[订阅 $operation] 获取 1 个塔台来源，共 $count 个航班；过滤 ${excluded.sum()} 个（本机 ${excluded[0]}，未匹配包含 ${excluded[1]}，命中排除 ${excluded[2]}，协议 ${excluded[3]}），过滤后 ${count - excluded.sum()} 个" }
@@ -289,8 +296,7 @@ internal class SubscriptionImporter(
             throw e
         } catch (error: Exception) {
             logger.error { "[订阅 $operation] 解析失败：${catalogExceptionDetails(error)}" }
-            // NativeCore 错误可能含订阅凭据，不把异常原文放进塔台状态。
-            ParsedAttempt(failure = "订阅解析失败")
+            ParsedAttempt(failure = subscriptionParseFailure(error))
         }
     }
 }
@@ -299,7 +305,14 @@ internal fun pickBetterAttempt(current: ParsedAttempt?, next: ParsedAttempt): Pa
     if (current == null || current === next) return next
     val currentParsed = current.parsed
     val nextParsed = next.parsed
-    if (currentParsed != null && currentParsed === nextParsed) return current
+    // 相同正文共享解析句柄，但不同 UA 可能附带不同完整度的响应元信息。
+    if (currentParsed != null && currentParsed === nextParsed) {
+        fun metadataFields(attempt: ParsedAttempt): Int = listOf(
+            attempt.name?.takeIf(String::isNotBlank), attempt.usage?.upload, attempt.usage?.download,
+            attempt.usage?.total, attempt.usage?.expireEpochSeconds,
+        ).count { it != null }
+        return if (metadataFields(next) > metadataFields(current)) next else current
+    }
     val currentUsable = currentParsed != null && hasUsableSubscriptionSnapshot(currentParsed)
     val nextUsable = nextParsed != null && hasUsableSubscriptionSnapshot(nextParsed)
     if (currentUsable != nextUsable) return if (nextUsable) next else current

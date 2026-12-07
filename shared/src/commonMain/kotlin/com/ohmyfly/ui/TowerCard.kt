@@ -47,7 +47,7 @@ internal fun TowerCard(
         onLongPress = select,
     ) {
         Column(Modifier.fillMaxWidth().catalogSelectionSurface(selected, AppCorners.Card)) {
-            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = ChromeMetrics.TowerCardInset, end = ChromeMetrics.TowerCardInset, top = ChromeMetrics.TowerCardInset)) {
                 TowerIdentity(tower, loading, progress, tasks, selected, selectionMode, syncColor)
                 if (loading) {
                     val ratio = progress?.let { if (it.total == 0) 0f else it.completed.toFloat() / it.total }
@@ -83,10 +83,13 @@ private fun TowerUsage(tower: CatalogTower) {
     tower.usage?.let { usage ->
         val used = if (usage.upload != null && usage.download != null) usage.upload + usage.download else null
         Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap)) {
-                Text("已用 ${formatUsage(used)} / ${formatUsage(usage.total)}", fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("已用 ${formatUsage(used)} / ${formatUsage(usage.total)}", Modifier.weight(1f),
+                    autoSize = CatalogTextSizing.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 usage.expireEpochSeconds?.let { expires ->
-                    Text(subscriptionExpiryLabel(expires), fontSize = 12.sp,
+                    Text(subscriptionExpiryLabel(expires),
+                        autoSize = CatalogTextSizing.Caption, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         color = if (subscriptionExpired(expires)) MiuixTheme.colorScheme.error
                         else MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }

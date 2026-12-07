@@ -7,6 +7,8 @@ import (
 	"errors"
 	"slices"
 	"time"
+
+	"github.com/Coming404/ohmyfly/native-core/internal/mihomocheck"
 )
 
 type Summary struct {
@@ -248,6 +250,10 @@ func (s *Store) Detail(ctx context.Context, id int64) (json.RawMessage, error) {
 		return nil, err
 	}
 	result["group"] = json.RawMessage(group)
+	result["mihomoVersion"], err = json.Marshal(mihomocheck.Version)
+	if err != nil {
+		return nil, err
+	}
 	sources, err := detailSources(ctx, tx, id)
 	if err != nil {
 		return nil, err

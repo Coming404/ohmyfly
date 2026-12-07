@@ -1,37 +1,27 @@
-// SSH 加载前检查：mihomo 无法加载或无法认证的 SSH 节点在规范化时被拒绝。
+// SSH 字段由 Mihomo 官方适配器检查；规范化必须保留无法加载的节点供详情标记。
 package flight
 
 import "testing"
 
-func TestNormalizeSSHRequiredFields(t *testing.T) {
-	tests := []struct {
-		name    string
-		fields  map[string]any
-		wantErr string
-	}{
-		{name: "password", fields: map[string]any{"username": "root", "password": "p"}},
-		{name: "private key", fields: map[string]any{"username": "root", "private-key": "-----BEGIN OPENSSH PRIVATE KEY-----"}},
-		{name: "missing username", fields: map[string]any{"password": "p"}, wantErr: "missing ssh username"},
-		{name: "blank username", fields: map[string]any{"username": " ", "password": "p"}, wantErr: "missing ssh username"},
-		{name: "no auth", fields: map[string]any{"username": "root"}, wantErr: "missing ssh password or private-key"},
-		{name: "blank auth", fields: map[string]any{"username": "root", "password": "", "private-key": " "}, wantErr: "missing ssh password or private-key"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			node := map[string]any{"type": "ssh", "server": "ssh.example.com", "port": 22}
-			for key, value := range tc.fields {
-				node[key] = value
+func TestNormalizeSSHPreservesFieldsForMihomoCheck(t *testing.T) {
+	for _, fields := range []map[string]any{
+		{"username": "root", "password": "p"},
+		{"username": "root", "private-key": "-----BEGIN OPENSSH PRIVATE KEY-----"},
+		{"password": "p"},
+		{"username": "root"},
+	} {
+		node := map[string]any{"type": "ssh", "server": "ssh.example.com", "port": 22}
+		for key, value := range fields {
+			node[key] = value
+		}
+		parsed, err := Normalize(node)
+		if err != nil {
+			t.Fatalf("Normalize() error = %v", err)
+		}
+		for key, want := range fields {
+			if parsed.Fields[key] != want {
+				t.Fatalf("Normalize() lost %s: got %v, want %v", key, parsed.Fields[key], want)
 			}
-			_, err := Normalize(node)
-			if tc.wantErr == "" {
-				if err != nil {
-					t.Fatalf("Normalize() error = %v", err)
-				}
-				return
-			}
-			if err == nil || err.Error() != tc.wantErr {
-				t.Fatalf("Normalize() error = %v, want %q", err, tc.wantErr)
-			}
-		})
+		}
 	}
 }

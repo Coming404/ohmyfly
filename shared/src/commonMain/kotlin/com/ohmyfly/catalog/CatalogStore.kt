@@ -336,20 +336,6 @@ internal class CatalogStore(
         check(state.value.taskFailed == 0) { "${state.value.taskFailed} 个来源导入失败，已保留上次成功数据" }
     }
 
-    suspend fun exportYaml(ids: Set<Long>): String = withContext(worker) {
-        require(ids.isNotEmpty()) { "请先选择航班" }
-        // 每批只跨桥接传输一百个配置，最终保持一个 proxies 集合。
-        buildString {
-            append("proxies:\n")
-            ids.sorted().chunked(100).forEach { batch ->
-                val yaml = call("exportYAML") {
-                    put("nodeIds", JsonArray(batch.map { JsonPrimitive(it) }))
-                }.getValue("yaml").jsonPrimitive.content
-                append(yaml.removePrefix("proxies:\n"))
-            }
-        }
-    }
-
     // 组操作使用目录生命周期；先确认写入，再独立报告列表重读失败。
     fun changeGroup(action: String, id: Long = 0, name: String = "", nodeIds: Set<Long> = emptySet(),
         onResult: (Boolean, String) -> Unit) = scope.launch {

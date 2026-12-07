@@ -13,7 +13,7 @@ internal fun flightConfigurationFields(value: JsonObject): List<Pair<String, Jso
     (value["fields"] as? JsonObject)?.takeIf { it.isNotEmpty() }?.let { fields ->
         return fields.entries.map { it.key to it.value }
     }
-    val internalFields = setOf("fields", "rawInput", "sourceFormat", "fromBase64", "contentHash", "source", "eligible", "sources", "group")
+    val internalFields = setOf("fields", "rawInput", "sourceFormat", "fromBase64", "contentHash", "source", "eligible", "sources", "group", "mihomoCheck", "mihomoVersion")
     return value.entries.filter { it.key !in internalFields }.map { it.key to it.value }
 }
 

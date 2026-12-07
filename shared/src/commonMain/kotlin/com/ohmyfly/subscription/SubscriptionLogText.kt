@@ -2,6 +2,7 @@
 package com.ohmyfly.subscription
 
 import com.ohmyfly.logging.catalogDiagnostic
+import com.ohmyfly.nativecore.NativeCoreException
 
 internal fun subscriptionUserAgentDescription(value: String?): String = when (value) {
     null -> "不设置 User-Agent 请求头"
@@ -54,10 +55,29 @@ internal fun subscriptionRequestFailure(error: Throwable): String {
     return "塔台请求失败：$reason"
 }
 
+// 只保留 Go 生成的完整超限消息；数值由核心预算产生，其他异常继续隐藏输入细节。
+internal fun subscriptionParseFailure(error: Exception, fallback: String = "订阅解析失败"): String {
+    if (error !is NativeCoreException) return fallback
+    val message = error.message.orEmpty().removePrefix("parse subscription: ")
+    return when {
+        Regex("内容单行超过解析上限（[0-9]+ MiB）").matches(message) -> message
+        Regex("Base64 嵌套超过解析上限（[0-9]+ 层）").matches(message) -> message
+        else -> fallback
+    }
+}
+
+// 过大的 YAML 条目单独显示原因和数量，其余跳过项保持原有汇总提示。
+internal fun subscriptionParseWarnings(skipped: Int, skippedByReason: Map<String, Int>): List<String> = buildList {
+    val oversized = skippedByReason["yaml item too large"] ?: 0
+    if (oversized > 0) add("跳过 $oversized 条记录：${subscriptionSkipDescription("yaml item too large")}")
+    val other = skipped - oversized
+    if (other > 0) add("跳过 $other 条无法解析的记录")
+}
+
 internal fun subscriptionSkipDescription(reason: String): String = when (reason) {
     "malformed link" -> "链接格式不完整，缺少合法的协议前缀和 :// 分隔符"
     "invalid base64" -> "Base64 内容无法解码"
-    "base64 depth exceeded" -> "Base64 编码超过最多 3 层的解码限制"
+    "base64 depth exceeded" -> "Base64 嵌套超过解析上限"
     "unknown format" -> "无法识别订阅内容格式"
     "empty YAML" -> "YAML 内容为空"
     "unrecognized YAML" -> "YAML 根结构无法识别"

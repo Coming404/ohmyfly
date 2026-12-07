@@ -20,12 +20,6 @@ import (
 	"github.com/Coming404/ohmyfly/native-core/internal/orderedwork"
 )
 
-const (
-	peekSize      = 64 * 1024
-	maxLineLength = 4 * 1024 * 1024
-	maxBase64Pass = 3
-)
-
 var linkScheme = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):\/\/`)
 
 func parseReader(source io.Reader, emit func(flight.Flight) error) (Stats, error) {
@@ -39,7 +33,7 @@ func parseReaderContext(ctx context.Context, source io.Reader, emit func(flight.
 		return stats, err
 	}
 	format := DetectFormat(prefix)
-	for format == FormatBase64 && stats.Base64Layers < maxBase64Pass {
+	for format == FormatBase64 && stats.Base64Layers < maxBase64Layers {
 		stats.Base64Layers++
 		stats.Base64++
 		reader, prefix, err = peekReader(newBase64StreamReader(reader))
@@ -55,7 +49,7 @@ func parseReaderContext(ctx context.Context, source io.Reader, emit func(flight.
 	}
 	if format == FormatBase64 {
 		stats.skip("base64 depth exceeded")
-		return stats, nil
+		return stats, fmt.Errorf("Base64 嵌套超过解析上限（%d 层）", maxBase64Layers)
 	}
 	stats.FormatCounts[string(format)]++
 	switch format {
@@ -85,7 +79,7 @@ func peekReader(source io.Reader) (*bufio.Reader, []byte, error) {
 
 func parseLinks(ctx context.Context, source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
 	scanner := bufio.NewScanner(source)
-	scanner.Buffer(make([]byte, 64*1024), maxLineLength)
+	scanner.Buffer(make([]byte, scanInitialBufferBytes), maxScanLineBytes)
 	line := 0
 	input := func(yield func(string) bool) {
 		for scanner.Scan() {
@@ -107,7 +101,7 @@ func parseLinks(ctx context.Context, source io.Reader, emit func(flight.Flight) 
 	}
 	if err := scanner.Err(); err != nil {
 		stats.skip(scanErrReason(err))
-		return stats, fmt.Errorf("line %d: link input error", line+1)
+		return stats, scanInputError(err, line+1, "link")
 	}
 	return stats, nil
 }
@@ -117,20 +111,19 @@ type yamlItem struct {
 	lines []string
 }
 
-// parseYAML loads the whole document like upstream parseClashYaml. Only when
-// the document cannot be loaded at all, or exceeds maxYAMLDocumentBytes, does
-// it fall back to the item scanner, which skips just the broken items.
+// 优先完整装载 YAML；装载失败或超过文档装载阈值时，改用逐项扫描。
+// 逐项扫描只跳过损坏的条目，不将装载阈值当作来源大小上限。
 func parseYAML(source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
 	return parseYAMLContext(context.Background(), source, emit, stats)
 }
 
 func parseYAMLContext(ctx context.Context, source io.Reader, emit func(flight.Flight) error, stats Stats) (Stats, error) {
-	data, err := io.ReadAll(io.LimitReader(source, maxYAMLDocumentBytes+1))
+	data, err := io.ReadAll(io.LimitReader(source, yamlDocumentLoadThresholdBytes+1))
 	if err != nil {
 		stats.skip(scanErrReason(err))
 		return stats, err
 	}
-	if len(data) > maxYAMLDocumentBytes {
+	if len(data) > yamlDocumentLoadThresholdBytes {
 		return scanYAML(io.MultiReader(bytes.NewReader(data), source), emit, stats)
 	}
 	value, err := loadClashYAML(string(data))
@@ -276,6 +269,14 @@ func emitYAMLItem(item yamlItem, emit func(flight.Flight) error, stats *Stats) e
 		return nil
 	}
 	return emitYAMLRecord(record, emit, stats)
+}
+
+// 扫描超限只返回预算信息，其他读取失败保留行号且不包含输入原文。
+func scanInputError(err error, line int, format string) error {
+	if errors.Is(err, bufio.ErrTooLong) {
+		return fmt.Errorf("内容单行超过解析上限（%d MiB）", maxScanLineBytes/(1024*1024))
+	}
+	return fmt.Errorf("line %d: %s input error", line, format)
 }
 
 func scanErrReason(err error) string {

@@ -128,7 +128,7 @@ MCP版本/目标信息不足以证明许可证或持续维护；缺失字段查�
 - [Go文档](https://go.dev/doc/)；[Go Mobile](https://pkg.go.dev/golang.org/x/mobile/cmd/gomobile)。
 - [clash-speedtest](https://github.com/faceair/clash-speedtest)；[审查版本的起飞/加载](https://github.com/faceair/clash-speedtest/blob/1e1fb9e2bbb29282cce5613a6c6b946b85169fdc/speedtester/speedtester.go)。
 - [subs-check-pro](https://github.com/sinspired/subs-check-pro)；[审查版本解析目录](https://github.com/sinspired/subs-check-pro/tree/e53554f9ad2cc9770f483f0c08b7d9ea911c331d/proxy/parse)；[去重实现](https://github.com/sinspired/subs-check-pro/blob/e53554f9ad2cc9770f483f0c08b7d9ea911c331d/utils/dedup.go)。
-- [Mihomo仓库](https://github.com/MetaCubeX/mihomo)；[协议配置文档](https://wiki.metacubex.one/config/proxies/)；[许可证](https://github.com/MetaCubeX/mihomo/blob/Meta/LICENSE)。
+- [Mihomo v1.19.34](https://github.com/MetaCubeX/mihomo/tree/0455d0d28c4526937380505153e65a843d8612e8)；[官方单节点加载器](https://github.com/MetaCubeX/mihomo/blob/0455d0d28c4526937380505153e65a843d8612e8/adapter/parser.go)；[协议配置文档](https://wiki.metacubex.one/config/proxies/)；[许可证](https://github.com/MetaCubeX/mihomo/blob/0455d0d28c4526937380505153e65a843d8612e8/LICENSE)。原生模块固定此版本用于配置检查，同步其 protobuf replace；导入、详情补检与导出共用适配器加载，不执行测速。
 - [原始去重函数边界测试记录](evidence/dedup-results.txt)：只证明去重行为，不是完整项目编译或真实网络测试。
 
 ## 构建与持续集成

@@ -206,7 +206,7 @@ type yamlScanItem struct {
 
 func (item *yamlScanItem) add(raw string) {
 	item.size += len(raw) + 1
-	if item.size > maxLineLength && item.reason == "" {
+	if item.size > maxYAMLItemBytes && item.reason == "" {
 		item.reason = "yaml item too large"
 	}
 	if item.reason == "" {
