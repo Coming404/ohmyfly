@@ -214,7 +214,8 @@ internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long
             menuOpen = !menuOpen
         }
         OverlayDropdownPopup(entries = entries, show = menuOpen, onDismiss = { menuOpen = false },
-            onDismissFinished = {}, collapseOnSelection = true)
+            onDismissFinished = {}, maxHeight = null, dropdownColors = DropdownDefaults.dropdownColors(),
+            renderInRootScaffold = true, collapseOnSelection = true)
     }
     if (panel == "result") TowerImportResultSheet(tower) { panel = "" }
     if (panel == "sources") OverlayBottomSheet(show = true, title = "管理来源", insideMargin = catalogSheetMargin(),

@@ -97,8 +97,8 @@ class GlassPipelineTests(unittest.TestCase):
             }:
                 self.assertIn(file.name, notice)  # 派生光学统一记入NOTICE，代码不重复上游署名。
                 continue
-            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt'}:
-                continue  # 原生配置与动画策略，不承载上游移植代码。
+            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt', 'GlassRim.kt'}:
+                continue  # 应用自有配置、动画策略与轮廓绘制，不承载上游移植代码。
             header = file.read_text()[:800]
             self.assertTrue('SPDX-License-Identifier' in header or 'Derived from' in header, file.name)
 

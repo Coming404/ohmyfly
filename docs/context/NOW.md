@@ -6,6 +6,7 @@
 
 - 用户已授权提交并推送当前累计修复，启动 Android/iOS 双端 Release。保留现有构建记录，不执行清理。
 - 提交包含 Android 旧名称断言修正、塔台导入草稿与滚动/动画、按钮反馈、用量公告提取与日志、Mochi iOS 图集采样、导航同心及 Melox 细边/按压、Mihomo 状态图文对齐。
+- 首轮已提交推送 `48b3b47`。Project checks 在玻璃归属断言失败，已为新增 `MochiMaterialEffect` 平台桥接补齐 NOTICE，并将原创 `GlassRim` 纳入应用自有文件分类。Android 编译报更多菜单的 `OverlayDropdownPopup` 缺少 `maxHeight`、`dropdownColors`、`renderInRootScaffold`，已按当前库签名补齐；该文件语法检查通过。本次补充修正后重建双端。
 - 已有本地语法、着色器和结构检查见各节；新增移动端类型编译与运行结果以本次提交对应的 Actions 为准。`.audit` 与既有历史交接文件不纳入提交。
 
 ## 状态图文与 Melox 参考图调整
