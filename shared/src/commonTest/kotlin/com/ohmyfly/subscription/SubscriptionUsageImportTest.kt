@@ -1,4 +1,4 @@
-// 验证用量随同次 GET 的选中根快照传播，不混入其他候选或子订阅。
+// 验证主订阅元信息按 UA 优先级获取，不混入 provider 用量。
 package com.ohmyfly.subscription
 
 import com.ohmyfly.settings.SubscriptionSettings
@@ -37,7 +37,7 @@ class SubscriptionUsageImportTest {
     }
 
     @Test
-    fun usageFollowsTheWinningUserAgentSnapshotWithoutMergingFields() = runTest {
+    fun usageKeepsTheFirstMetadataResponseWithoutMergingFields() = runTest {
         val calls = mutableListOf<String?>()
         val client = subscriptionClient { request ->
             val agent = request.headers[HttpHeaders.UserAgent]
@@ -53,12 +53,12 @@ class SubscriptionUsageImportTest {
             assertNull(result.failure)
             assertEquals(2, result.nodes.size)
             assertEquals(SubscriptionUsage(download = 9), result.usage)
-            assertEquals<List<String?>>(listOf("one", "two"), calls)
+            assertEquals<List<String?>>(listOf("clash.meta", "clash.meta", "one", "one", "two", "two", "one", "two"), calls)
         } finally { client.close() }
     }
 
     @Test
-    fun winningSnapshotWithoutUsageDoesNotBorrowItFromAnotherCandidate() = runTest {
+    fun metadataUsageIsIndependentOfTheWinningNodeSnapshot() = runTest {
         var requests = 0
         val client = subscriptionClient { request ->
             requests++
@@ -72,13 +72,13 @@ class SubscriptionUsageImportTest {
             })
             val result = importer.importSubscription("https://sub.example/profile", SubscriptionSettings(userAgent = "one|two"))
             assertEquals(2, result.nodes.size)
-            assertNull(result.usage)
-            assertEquals(2, requests)
+            assertEquals(SubscriptionUsage(total = 999), result.usage)
+            assertEquals(8, requests)
         } finally { client.close() }
     }
 
     @Test
-    fun equivalentCandidatesKeepTheFirstSnapshotsUsage() = runTest {
+    fun metadataKeepsClashMetaUsageBeforeConfiguredCandidates() = runTest {
         val client = subscriptionClient { request ->
             respond("body", headers = headersOf(SubscriptionUsageHeader,
                 if (request.headers[HttpHeaders.UserAgent] == "one") "total=10" else "total=20"))
@@ -86,7 +86,7 @@ class SubscriptionUsageImportTest {
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) })
             val result = importer.importSubscription("https://sub.example/profile", SubscriptionSettings(userAgent = "one|two"))
-            assertEquals(SubscriptionUsage(total = 10), result.usage)
+            assertEquals(SubscriptionUsage(total = 20), result.usage)
         } finally { client.close() }
     }
 
@@ -108,7 +108,7 @@ class SubscriptionUsageImportTest {
                 assertNull(result.failure)
                 assertEquals(1, result.nodes.size)
                 assertEquals(if (rootUsage == null) null else SubscriptionUsage(total = 10), result.usage)
-                assertEquals(listOf("/root", "/child"), calls)
+                assertEquals(listOf("/root", "/root", "/root", "/root", "/root", "/child"), calls)
             } finally { client.close() }
         }
     }

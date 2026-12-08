@@ -1,6 +1,6 @@
 # 统一连续曲率
 
-`ui-shapes` 是应用与 Miuix 0.9.4 共用的圆角层。非胶囊表面委托 Kyant Shapes 1.2.1 的 `RoundedRectangle(Continuous)` / `UnevenRoundedRectangle(Continuous)`，曲线采用 G2 连续曲率。正圆按钮、胶囊标签和导航栏保留真圆／真胶囊。
+`ui-shapes` 是应用与 Miuix 0.9.4 共用的圆角层。非胶囊表面委托 Kyant Shapes 1.2.1 的 `RoundedRectangle(Continuous)` / `UnevenRoundedRectangle(Continuous)`，曲线采用 G2 连续曲率。正圆按钮和胶囊标签保留真圆／真胶囊；导航外壳与选中镜片直接使用同一库的连续曲率轮廓。
 
 ## 唯一配置入口
 
@@ -28,7 +28,7 @@
 
 ## 玻璃表面
 
-应用的玻璃顶部、底栏和独立动作均为真圆／真胶囊，由 `NavigationBarShape` 共享裁剪、阴影、折射和高光边界。内容卡片使用连续曲率，但不接入旧三次曲线的玻璃距离场；旧曲线和只服务该曲线的检查已移除。
+顶部标题和独立动作由 `NavigationBarShape` 保留真圆／真胶囊。导航外壳与选中镜片由 `ContinuousNavigationShape` 直接调用 Kyant 连续曲率轮廓；`AppCorners.NavigationCornerFraction` 统一控制半径，默认取短边的0.4，镜片从外壳半径关系扣除6dp内缩。裁剪、阴影、细边共用路径；折射和高光读取该路径右上角的三段三次曲线控制点，避免光学边界仍按旧半圆计算。按压时按实际测量尺寸重新生成轮廓。
 
 ## 版本与维护
 

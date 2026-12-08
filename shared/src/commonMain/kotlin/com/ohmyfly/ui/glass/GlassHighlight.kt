@@ -96,7 +96,7 @@ private data class SmoothBloomStroke(val bloom: BloomStroke) : HighlightStyle {
         val boundary = shape as? GlassShape ?: error("BloomStroke requires the shared GlassShape boundary")
         val shader = runtimeShaderCache.obtainRuntimeShader("DriftSmoothBloomDual", SMOOTH_BLOOM_SHADER)
         shader.setFloatUniform("halfView", size.width * 0.5f, size.height * 0.5f)
-        shader.setFloatUniform("cornerTile", boundary.tile(size, this))
+        boundary.bindBoundary(shader, size, this)
         shader.setFloatUniform("strokeWidth", strokeWidthPx)
         shader.setFloatUniform("innerBlurRadius", bloom.innerBlurRadius.toPx())
         shader.setFloatUniform("highlightAlpha", highlightAlpha)

@@ -17,7 +17,6 @@ class GlassAccessibilityTests(unittest.TestCase):
         topbar = (COMMON / 'AppTopBar.kt').read_text()
         self.assertIn('ChromeSurface(backdrop', topbar)
         chrome = (COMMON / 'ui/ChromeSurface.kt').read_text()
-        self.assertIn('if (!enabled || mode != MaterialMode.LiquidGlass || !settings.convexLensEnabled)', chrome)
         self.assertIn('modifier.chromeMaterial(backdrop, enabled, dark, mode', chrome)
         self.assertNotIn('mirrorOverlay', app)
         self.assertNotIn('.blur(depth)', app)
@@ -47,7 +46,7 @@ class GlassAccessibilityTests(unittest.TestCase):
         self.assertIn('if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier', app)
         self.assertIn('if (enabled) {', surface)
         self.assertLess(surface.index('if (enabled) {'), surface.index('.layerBackdrop(tabsBackdrop)'))
-        self.assertIn('else Modifier.background(surface, NavigationBarShape)', surface)
+        self.assertIn('else Modifier.background(surface, navigationShape)', surface)
         self.assertIn('base.background(surface)', chrome)
         self.assertIn('enabled && motionAllowed && preset.highlightAlpha > 0f && preset.lightAngleDegrees == null', highlight)
 
@@ -67,7 +66,7 @@ class GlassAccessibilityTests(unittest.TestCase):
         focus = surface[marker:]
         self.assertIn('clearAndSetSemantics {}', focus)
         self.assertIn('glassTabOffset(focusedIndex.toFloat(), response.tabWidth, response.ltr)', focus)
-        self.assertIn('.border(2.dp, MiuixTheme.colorScheme.onSurface, focusShape)', focus)
+        self.assertIn('.border(2.dp, MiuixTheme.colorScheme.onSurface, pillShape)', focus)
         self.assertNotIn('onDestination', focus)
 
     def test_settings_errors_are_associated_with_input_and_actions_can_wrap(self):

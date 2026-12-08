@@ -46,11 +46,6 @@ class GlassPipelineTests(unittest.TestCase):
             r'\s*blendMode\s*=\s*BlendMode\.Plus',
         )
 
-    def test_mochi_pyramid_tracks_distinct_background_and_foreground_origins(self):
-        sampling = (GLASS / 'MochiSampling.kt').read_text()
-        self.assertIn('else Size.Zero', sampling)
-        self.assertIn('return content.eval(coord);', sampling)
-
     def test_ios_status_bar_uses_one_scrolls_to_top_candidate(self):
         ios = (ROOT / 'shared/src/iosMain/kotlin/com/ohmyfly/ui/ScrollToTop.ios.kt').read_text()
         self.assertIn('suppressScrollToTopExcept(scrollView, suppressed)', ios)
@@ -66,16 +61,7 @@ class GlassPipelineTests(unittest.TestCase):
         self.assertIn('float2 refractedCoord = coord + d * grad', lens)
         self.assertIn('content.eval(refractedCoord)', lens)
         self.assertIn('chromaticAberration', lens)
-        self.assertIn('float base = max(1.0 - edge * edge * edge * edge, 0.0001)', lens)
-        self.assertIn('float slope = edge * edge * edge / (base * y)', lens)
-        self.assertIn('mochiRegular(preset, pressProgress, touch)',
-                      (GLASS / 'GlassEffects.kt').read_text())
-        self.assertIn('Pill("pill", 10f, 38f, 0.618f)',
-                      (COMMON / 'settings/GlassLensProfile.kt').read_text())
-        self.assertIn('float convexDisplacement(float x)', lens)
-        self.assertIn('float discriminant = 1.0 - eta * eta', lens)
-        self.assertIn('convexLens > 0.5', lens)
-        self.assertEqual(2, lens.count('$CONVEX_LENS_FUNCTIONS'))
+        self.assertIn('inwardRefraction', lens)
         self.assertNotIn('android.graphics', lens)
         self.assertNotIn('CornerBasedShape', lens)
 
@@ -92,12 +78,11 @@ class GlassPipelineTests(unittest.TestCase):
         self.assertIn('70636705c25b170d9424c9ea6669752ab8f6ece1', notice)
         self.assertIn('mochi-compose contributors', notice)
         for file in GLASS.glob('*.kt'):
-            if file.name.startswith(('Mochi', 'GlassContrast')) or file.name in {
-                'ChromeSurface.kt', 'ChromeGroup.kt',
-            }:
-                self.assertIn(file.name, notice)  # 派生光学统一记入NOTICE，代码不重复上游署名。
+            if file.name == 'GlassShape.kt':
+                self.assertIn('GlassShape.kt', (ROOT / 'third-party/Melox-NOTICE.md').read_text())
                 continue
-            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt', 'GlassRim.kt'}:
+            if file.name in {'GlassPresetAnimation.kt', 'GlassPreset.kt', 'GlassRim.kt',
+                             'ContinuousNavigationShape.kt', 'ContinuousGlassBoundary.kt'}:
                 continue  # 应用自有配置、动画策略与轮廓绘制，不承载上游移植代码。
             header = file.read_text()[:800]
             self.assertTrue('SPDX-License-Identifier' in header or 'Derived from' in header, file.name)

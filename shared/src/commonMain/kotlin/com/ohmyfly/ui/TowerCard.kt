@@ -91,10 +91,10 @@ private fun TowerUsage(tower: CatalogTower) {
                 val quota = if (used == null && usage.remaining != null) "剩余 ${formatUsage(usage.remaining)}"
                     else "已用 ${formatUsage(used)} / ${formatUsage(usage.total)}"
                 Text(quota, Modifier.weight(1f),
-                    autoSize = CatalogTextSizing.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    autoSize = CatalogTextSizing.Usage, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 usage.expireEpochSeconds?.let { expires ->
                     Text(subscriptionExpiryLabel(expires),
-                        autoSize = CatalogTextSizing.Caption, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                        autoSize = CatalogTextSizing.Usage, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         color = if (subscriptionExpired(expires)) MiuixTheme.colorScheme.error
                         else MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }

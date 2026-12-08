@@ -14,22 +14,16 @@ import top.yukonga.miuix.kmp.blur.colorControls
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.highlight.Highlight
 
-internal fun BackdropEffectScope.glassEffects(
-    preset: GlassPreset, pressProgress: Float = 0f,
-    touch: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset(0.5f, 0.5f),
-) {
-    if (preset.convexLensEnabled) {
-        mochiRegular(preset, pressProgress, touch)
-        return
-    }
+internal fun BackdropEffectScope.glassEffects(preset: GlassPreset) {
     padding = maxOf(padding, preset.samplingReachDp.dp.toPx())
     colorControls(brightness = preset.brightness, saturation = preset.saturation)
     blur(preset.effectiveBlurDp.dp.toPx())
     if (preset.liquidResponse) {
         // 常态保留背景折射；按压镜片由选中区域单独采样，避免整条导航一起放大。
         lens(
-            refractionHeight = LiquidGlassParameters.restingRefractionDp.dp.toPx(),
-            refractionAmount = LiquidGlassParameters.restingRefractionDp.dp.toPx(),
+            refractionHeight = LiquidGlassParameters.surfaceRefractionHeightDp.dp.toPx(),
+            refractionAmount = LiquidGlassParameters.surfaceRefractionAmountDp.dp.toPx(),
+            depthEffect = true,
         )
     }
 }
@@ -44,21 +38,17 @@ internal fun Modifier.glassSurface(
     surface: Color,
     highlight: State<Highlight>,
     layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
-    pressProgress: () -> Float = { 0f },
-    touch: () -> androidx.compose.ui.geometry.Offset = { androidx.compose.ui.geometry.Offset(0.5f, 0.5f) },
 ): Modifier = drawBackdrop(
     backdrop = backdrop,
     shape = { shape },
-    effects = { glassEffects(preset, pressProgress(), touch()) },
-    highlight = { if (preset.convexLensEnabled) highlight.value.copy(alpha = 0f) else highlight.value },
+    effects = { glassEffects(preset) },
+    highlight = { highlight.value },
     layerBlock = layerBlock,
     onDrawSurface = {
-        if (!preset.convexLensEnabled || preset.surfaceAlphaIsExplicit) {
-            drawRect((preset.effectiveSurfaceColor ?: surface).copy(alpha = preset.effectiveSurfaceAlpha))
-        }
+        drawRect((preset.effectiveSurfaceColor ?: surface).copy(alpha = preset.effectiveSurfaceAlpha))
     },
     onDrawFront = {
-        if (preset.liquidResponse && !preset.convexLensEnabled) {
+        if (preset.liquidResponse) {
             drawMeloxRim(shape, preset.darkStyle)
         }
     },

@@ -15,9 +15,7 @@ internal data class GlassPreset(
     val liquidResponse: Boolean = false,
     val chromaticAberration: Float = LiquidGlassParameters.pressChromaticAberration,
     val samplingReachDp: Float = LiquidGlassParameters.samplingReachDp,
-    val convexLensEnabled: Boolean = false,
     val blurIsExplicit: Boolean = false,
-    val surfaceAlphaIsExplicit: Boolean = false,
     val fillColor: Color? = null,
     val lightAngleDegrees: Float? = null,
     val darkStyle: Boolean = false,
@@ -26,11 +24,11 @@ internal data class GlassPreset(
 ) {
     val effectiveBlurDp: Float
         get() = if (blurIsExplicit) blur else if (liquidResponse) {
-            if (convexLensEnabled) MochiRegularParameters.BlurDp else LiquidGlassParameters.meloxBlurDp
+            LiquidGlassParameters.meloxBlurDp
         } else blur
 
     val effectiveSurfaceAlpha: Float
-        get() = if (surfaceAlphaIsExplicit) surfaceAlpha else if (convexLensEnabled) 0f else surfaceAlpha
+        get() = surfaceAlpha
 
     val effectiveSurfaceColor: Color?
         get() = fillColor
@@ -44,39 +42,36 @@ internal data class GlassPreset(
 internal object LiquidGlassParameters {
     const val blurRadiusDp = 2f
     const val meloxBlurDp = 2f
-    const val recordingBlurDp = 4f
     const val selectionFillAlpha = 0.08f
-    const val selectionDarkFillAlpha = 0.38f
+    val selectionDarkColor = Color(0xFF808080)
+    const val selectionDarkFillAlpha = 0.30f
     const val selectionPressedTintAlpha = 0.015f
-    const val selectionDarkPressedTintAlpha = 0.06f
+    const val selectionDarkPressedTintAlpha = 0.12f
     const val selectionWidthGrowthDp = 24f
-    const val selectionOverflowDp = 4f
-    const val selectionPressedAspectRatio = 1.55f
-    const val rimWidthDp = 0.6f
+    const val selectionOverflowDp = 5f
+    const val selectionPressedAspectRatio = 1.48f
+    const val rimWidthDp = 0.35f
     const val rimLightAlpha = 0.10f
-    const val rimLightEndAlpha = 0.27f
+    const val rimLightEndAlpha = 0.20f
     const val rimDarkAlpha = 0.07f
     const val rimDarkEndAlpha = 0.18f
-    const val rimPressedAlphaGain = 1.2f
-    const val rimInnerInsetDp = 1.2f
-    const val rimInnerLightAlpha = 0.45f
-    const val rimInnerDarkAlpha = 0.16f
+    const val rimPressedAlphaGain = 1f
     const val selectionVelocityStretch = 0.08f
     const val selectionVelocityCompression = 0.04f
     const val selectionHighlightGain = 0.55f
     const val selectionDispersionGain = 0.44f
     const val selectionLightOffsetDegrees = 90f
-    const val restingRefractionDp = 24f
-    const val pressRefractionHeightDp = 7f
-    const val pressRefractionAmountDp = 10f
-    const val pressMagnification = 0.1f
+    const val surfaceRefractionHeightDp = 12f
+    const val surfaceRefractionAmountDp = 18f
+    const val pressRefractionHeightDp = 14f
+    const val pressRefractionAmountDp = 12f
     const val selectionShadowRadiusDp = 4f
-    const val selectionShadowAlpha = 0.10f
+    const val selectionShadowAlpha = 0.06f
     const val topBlurRadiusDp = 6f
     const val saturation = 1.5f
     const val brightness = 0f
-    const val fillAlphaLight = 0.4f
-    const val fillAlphaDark = 0.4f
+    const val fillAlphaLight = 0f
+    const val fillAlphaDark = 0f
     const val highlightAlpha = 0.75f
     const val highlightBlurDp = 2f
     const val pressChromaticAberration = 0.5f

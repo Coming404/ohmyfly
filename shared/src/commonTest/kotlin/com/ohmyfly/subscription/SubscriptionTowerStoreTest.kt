@@ -109,7 +109,7 @@ class SubscriptionTowerStoreTest {
     @Test
     fun addingTheSameNormalizedAddressRefreshesTheExistingTower() = runTest {
         var requests = 0
-        val client = subscriptionClient { respondOk((++requests).toString()) }
+        val client = subscriptionContentClient { respondOk((++requests).toString()) }
         try {
             val store = TestCatalogStore(SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode(it)) }))
             store.add("https://sub.example/p", settings)

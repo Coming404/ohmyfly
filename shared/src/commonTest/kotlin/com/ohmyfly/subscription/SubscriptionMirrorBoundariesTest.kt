@@ -31,7 +31,7 @@ class SubscriptionMirrorBoundariesTest {
             val root = if (rootIsGithub) mirrorSubscriptionUrl else "https://sub.example/root"
             val child = if (rootIsGithub) "https://child.example/nodes" else mirrorSubscriptionUrl
             val hosts = mutableListOf<String>()
-            val client = mirroredSubscriptionClient { request ->
+            val client = mirroredContentClient("Root", "total=10") { request ->
                 hosts += request.url.host
                 val isRoot = hosts.size == 1
                 respond(if (isRoot) "root" else "child", headers = headersOf(
@@ -56,7 +56,7 @@ class SubscriptionMirrorBoundariesTest {
     fun sensitiveProviderHeadersStayAtOriginWhileExplicitUaIsPreserved() = runTest {
         for (secretHeader in listOf("Authorization", "Cookie", "X-Api-Key", "X-Token")) {
             val hosts = mutableListOf<String>()
-            val client = mirroredSubscriptionClient { request ->
+            val client = mirroredContentClient { request ->
                 hosts += request.url.host
                 if (hosts.size == 2) {
                     assertEquals("private", request.headers[secretHeader])
@@ -80,7 +80,7 @@ class SubscriptionMirrorBoundariesTest {
     @Test
     fun mirrorRetriesAndRemainingCandidatesCannotExtendWholeImportBudget() = runTest {
         val hosts = mutableListOf<String>()
-        val client = mirroredSubscriptionClient { request -> hosts += request.url.host; delay(4000); respond("late") }
+        val client = mirroredContentClient { request -> hosts += request.url.host; delay(4000); respond("late") }
         try {
             val importer = SubscriptionImporter(mirrorSubscriptionFetcher(client), { error("must not parse") }, Clock { testScheduler.currentTime })
             val result = importer.importSubscription(mirrorSubscriptionUrl, settings.copy(retries = 1), mirrors = subscriptionMirrors)
@@ -93,7 +93,7 @@ class SubscriptionMirrorBoundariesTest {
     @Test
     fun providerSharesRemainingRootBudgetRatherThanStartingANewBudget() = runTest {
         val hosts = mutableListOf<String>()
-        val client = mirroredSubscriptionClient { request ->
+        val client = mirroredContentClient { request ->
             hosts += request.url.host
             if (request.url.host == "sub.example") { delay(2000); respond("root") }
             else { delay(4000); respond("late") }
@@ -112,7 +112,7 @@ class SubscriptionMirrorBoundariesTest {
     @Test
     fun mirrorRedirectsRejectThirdPartyDestinationsBeforeRequestingThem() = runTest {
         val hosts = mutableListOf<String>()
-        val client = mirroredSubscriptionClient { request ->
+        val client = mirroredContentClient { request ->
             hosts += request.url.host
             if (request.url.host == "b.example") respond("", HttpStatusCode.Found,
                 headersOf(HttpHeaders.Location, "https://attacker.example/steal"))

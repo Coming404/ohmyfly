@@ -19,7 +19,7 @@ class SubscriptionFailuresTest {
     @Test
     fun allHttpFailuresReturnTheFirstFailureAndStillTryEveryProfile() = runTest {
         var requests = 0
-        val client = subscriptionClient {
+        val client = subscriptionContentClient {
             requests++
             respond("", if (requests == 1) HttpStatusCode.NotFound else HttpStatusCode.BadRequest)
         }
@@ -36,7 +36,7 @@ class SubscriptionFailuresTest {
     fun successfulParseWinsOverHttpFailuresBeforeAndAfterIt() = runTest {
         var requests = 0
         var parsed = 0
-        val client = subscriptionClient {
+        val client = subscriptionContentClient {
             requests++
             if (requests == 2) respondOk("good") else respond("", HttpStatusCode.NotFound)
         }
@@ -53,7 +53,7 @@ class SubscriptionFailuresTest {
     @Test
     fun parsingExceptionsDoNotRetryOrExposePrivateDetails() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; respondOk("private profile") }
+        val client = subscriptionContentClient { requests++; respondOk("private profile") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { throw NativeCoreException("password=private") })
             val result = importer.importSubscription("https://sub.example/p", SubscriptionSettings(userAgent = "a|b", retries = 5))
@@ -65,7 +65,7 @@ class SubscriptionFailuresTest {
     @Test
     fun emptyParsedSnapshotTakesPrecedenceOverTransportFailure() = runTest {
         var requests = 0
-        val client = subscriptionClient {
+        val client = subscriptionContentClient {
             requests++
             if (requests == 2) respondOk("empty") else respond("", HttpStatusCode.NotFound)
         }
@@ -79,7 +79,7 @@ class SubscriptionFailuresTest {
     fun declaredOversizeIsRejectedWithoutParsingOrRetrying() = runTest {
         var requests = 0
         var parsed = 0
-        val client = subscriptionClient {
+        val client = subscriptionContentClient {
             requests++
             respond(ByteReadChannel("small"), headers = headersOf(HttpHeaders.ContentLength, "1048577"))
         }
@@ -95,7 +95,7 @@ class SubscriptionFailuresTest {
     @Test
     fun streamedOversizeIsRejectedWithoutContentLength() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; respond(ByteReadChannel(ByteArray(1048577))) }
+        val client = subscriptionContentClient { requests++; respond(ByteReadChannel(ByteArray(1048577))) }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { error("must not parse") })
             val result = importer.importSubscription("https://sub.example/p", SubscriptionSettings(maxMiB = 1, userAgent = "a", retries = 5))
@@ -106,7 +106,7 @@ class SubscriptionFailuresTest {
 
     @Test
     fun bodyExactlyAtSizeLimitIsAccepted() = runTest {
-        val client = subscriptionClient { respond(ByteReadChannel(ByteArray(1048576) { 120 })) }
+        val client = subscriptionContentClient { respond(ByteReadChannel(ByteArray(1048576) { 120 })) }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), {
                 assertEquals(1048576, it.length)
@@ -120,7 +120,7 @@ class SubscriptionFailuresTest {
     fun retryableStatusesRetryTheSameAgentBeforeMovingOn() = runTest {
         for (status in listOf(503, 429, 401, 403)) {
             val agents = mutableListOf<String?>()
-            val client = subscriptionClient { request ->
+            val client = subscriptionContentClient { request ->
                 agents += request.headers[HttpHeaders.UserAgent]
                 if (agents.size == 1) respond("", HttpStatusCode.fromValue(status)) else respondOk("p")
             }
@@ -136,7 +136,7 @@ class SubscriptionFailuresTest {
     @Test
     fun exhaustedRetriesStillAllowLaterAgents() = runTest {
         val agents = mutableListOf<String?>()
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             agents += request.headers[HttpHeaders.UserAgent]
             respond("", HttpStatusCode.ServiceUnavailable)
         }
@@ -153,7 +153,7 @@ class SubscriptionFailuresTest {
         for (host in listOf("raw.githubusercontent.com", "gist.github.com")) {
             for (retries in listOf(0, 2, 5)) {
                 var requests = 0
-                val client = subscriptionClient { request ->
+                val client = subscriptionContentClient { request ->
                     requests++
                     assertEquals(MozillaSubscriptionUserAgent, request.headers[HttpHeaders.UserAgent])
                     respond("", HttpStatusCode.ServiceUnavailable)
@@ -172,7 +172,7 @@ class SubscriptionFailuresTest {
     @Test
     fun networkExceptionsAdvanceWithoutUnapprovedRetries() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; throw IllegalStateException("private address") }
+        val client = subscriptionContentClient { requests++; throw IllegalStateException("private address") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { error("must not parse") })
             val result = importer.importSubscription("https://sub.example/p", SubscriptionSettings(userAgent = "a|b", retries = 5))
@@ -184,7 +184,7 @@ class SubscriptionFailuresTest {
     @Test
     fun transportCancellationIsRethrownWithoutFurtherAttempts() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; throw CancellationException("stop") }
+        val client = subscriptionContentClient { requests++; throw CancellationException("stop") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { error("must not parse") })
             assertFailsWith<CancellationException> { importer.importSubscription("https://sub.example/p", SubscriptionSettings()) }
@@ -195,7 +195,7 @@ class SubscriptionFailuresTest {
     @Test
     fun parserCancellationIsRethrownWithoutFurtherAttempts() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; respondOk("p") }
+        val client = subscriptionContentClient { requests++; respondOk("p") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { throw CancellationException("stop") })
             assertFailsWith<CancellationException> { importer.importSubscription("https://sub.example/p", SubscriptionSettings()) }

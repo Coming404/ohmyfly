@@ -47,7 +47,6 @@ internal fun rememberGlassNavigationGesture(
     effectsEnabled: Boolean,
     liquid: Boolean,
     motionAllowed: Boolean,
-    mochi: Boolean = false,
     onSelect: (Int) -> Unit,
 ): GlassNavigationGesture {
     val density = LocalDensity.current
@@ -55,7 +54,7 @@ internal fun rememberGlassNavigationGesture(
     val inset = with(density) { com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset.toPx() }
     val measuredWidth = remember { mutableFloatStateOf(0f) }
     // Replacing only the gesture owner cancels old springs/spot jobs, not pages or selection.
-    return key(motionAllowed, effectsEnabled, liquid, mochi, count, inset, ltr) {
+    return key(motionAllowed, effectsEnabled, liquid, count, inset, ltr) {
         val scope = rememberCoroutineScope()
         val selected by rememberUpdatedState(selectedIndex)
         val select by rememberUpdatedState(onSelect)
@@ -76,7 +75,7 @@ internal fun rememberGlassNavigationGesture(
                 valueRange = 0f..(count - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                // 两种材质都由按压进度推导镜片几何，避免三条弹簧各自改变轮廓。
+                // 镜片尺寸由统一按压进度推导，不增加独立尺度弹簧。
                 pressedScale = 1f,
                 motionAllowed = { moving },
                 deformationAllowed = { deforming },
@@ -96,8 +95,7 @@ internal fun rememberGlassNavigationGesture(
                 },
                 onDrag = { _, delta ->
                     if (response.tabWidth > 0f && delta.x != 0f) {
-                        updateValue(targetValue + delta.x / response.tabWidth * if (ltr) 1f else -1f,
-                            immediate = mochi)
+                        updateValue(targetValue + delta.x / response.tabWidth * if (ltr) 1f else -1f)
                         if (deforming) scope.launch { offset.snapTo(offset.value + delta.x) }
                     }
                 },

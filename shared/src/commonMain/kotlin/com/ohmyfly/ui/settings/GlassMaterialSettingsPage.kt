@@ -66,8 +66,6 @@ internal fun GlassMaterialSettingsPage(
         secondLayerAlpha = currentSettings.secondLayerAlpha ?: referencePreset.effectiveSurfaceAlpha,
         thirdLayerAlpha = currentSettings.thirdLayerAlpha ?: referencePreset.highlightAlpha,
         blurRadiusDp = currentSettings.blurRadiusDp ?: referencePreset.effectiveBlurDp,
-        convexLensEnabled = currentSettings.convexLensEnabled,
-        convexLensProfile = currentSettings.convexLensProfile,
     )
     var previewSettings by remember(currentSettings, referencePreset) { mutableStateOf(initialValues) }
     val previewAvailable = glassShaderSupported() && !settings.reduceTransparency &&
@@ -93,33 +91,6 @@ internal fun GlassMaterialSettingsPage(
         }
         if (!previewAvailable) item { SettingsHint("当前玻璃渲染已停用，调节值会在恢复后生效。") }
         item { SettingsSectionTitle("调节", SettingsIcons.Tune) }
-        item {
-            SettingsCard {
-                ToggleSetting(
-                    title = "Mochi Regular",
-                    summary = if (previewSettings.convexLensEnabled) "已启用" else "当前使用 Melox",
-                    value = previewSettings.convexLensEnabled,
-                    leadingIcon = SettingsIcons.Material,
-                    onChange = { enabled ->
-                        val recipe = glassPreset(MaterialMode.LiquidGlass, appearance.dark).withSettings(
-                            GlassMaterialSettings(
-                                convexLensEnabled = enabled,
-                                convexLensProfile = previewSettings.convexLensProfile,
-                            ),
-                            appearance.dark,
-                        )
-                        previewSettings = previewSettings.copy(
-                            convexLensEnabled = enabled,
-                            secondLayerAlpha = currentSettings.secondLayerAlpha ?: recipe.effectiveSurfaceAlpha,
-                            blurRadiusDp = currentSettings.blurRadiusDp ?: recipe.effectiveBlurDp,
-                        )
-                        onChange("Mochi Regular") {
-                            it.copy(glassMaterial = it.glassMaterial.copy(convexLensEnabled = enabled))
-                        }
-                    },
-                )
-            }
-        }
         item {
             SettingsCard {
                 Column(

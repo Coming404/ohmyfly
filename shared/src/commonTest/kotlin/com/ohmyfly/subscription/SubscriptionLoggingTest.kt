@@ -22,7 +22,7 @@ class SubscriptionLoggingTest {
     fun requestsExposeBuiltInAgentAndKeepProtocolSpecificSkipReasons() = runTest {
         val logs = mutableListOf<String>()
         val saved = captureLogs(logs)
-        val client = subscriptionClient { respondOk("profile") }
+        val client = subscriptionContentClient { respondOk("profile") }
         try {
             val snapshot = testSnapshot(testNode(), skipped = 3).copy(
                 skippedByReason = mapOf("malformed link" to 1, "invalid vmess link" to 1, "unsupported protocol: ssh" to 1),
@@ -49,7 +49,7 @@ class SubscriptionLoggingTest {
         val logs = mutableListOf<String>()
         val saved = captureLogs(logs)
         val custom = "custom-client/2.0 token=private-agent-secret"
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             assertEquals(listOf(custom), request.headers.getAll(HttpHeaders.UserAgent))
             respondOk("profile")
         }
@@ -76,7 +76,7 @@ class SubscriptionLoggingTest {
         val logs = mutableListOf<String>()
         val saved = captureLogs(logs)
         var requests = 0
-        val client = subscriptionClient { requests++; respond("private-body", HttpStatusCode.ServiceUnavailable) }
+        val client = subscriptionContentClient { requests++; respond("private-body", HttpStatusCode.ServiceUnavailable) }
         try {
             SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot() }).importSubscription(
                 "https://sub.example/p", SubscriptionSettings(userAgent = "custom", retries = 1),

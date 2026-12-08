@@ -12,10 +12,12 @@ import com.ohmyfly.mirror.parseHttpUrl
 import com.ohmyfly.mirror.resolveRedirect
 import com.ohmyfly.mirror.MAX_REDIRECTS
 import com.ohmyfly.settings.SubscriptionSettings
+import com.ohmyfly.settings.SubscriptionMetadataUserAgent
 import io.ktor.client.HttpClient
-import io.ktor.client.request.prepareGet
+import io.ktor.client.request.prepareRequest
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.parseUrl
 import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.withTimeoutOrNull
@@ -44,7 +46,14 @@ internal fun subscriptionUserAgents(url: String, custom: String): List<String?> 
     if (host != null && isGitHubHost(host)) {
         return listOf(MozillaSubscriptionUserAgent)
     }
-    val agents = custom.split('|').map(String::trim).filter(String::isNotEmpty).distinct().take(4)
+    return configuredSubscriptionUserAgents(custom)
+}
+
+/** 元信息备用 UA 与节点 UA 共用设置解析；专用 clash.meta 不进入该候选集。 */
+internal fun configuredSubscriptionUserAgents(custom: String): List<String> {
+    val agents = custom.split('|').map(String::trim)
+        .filter { it.isNotEmpty() && !it.equals(SubscriptionMetadataUserAgent, ignoreCase = true) }
+        .distinct().take(4)
     return agents.ifEmpty { BuiltInSubscriptionUserAgents }
 }
 
@@ -73,8 +82,9 @@ internal class SubscriptionFetcher(
         operation: String = "",
         resolveName: Boolean = true,
         publicMirror: Boolean = false,
+        method: HttpMethod = HttpMethod.Get,
     ): SubscriptionResponse {
-        if (!publicMirror) return request(client, url, settings, userAgent, timeoutMillis, requestHeaders, operation, resolveName)
+        if (!publicMirror) return request(client, url, settings, userAgent, timeoutMillis, requestHeaders, operation, resolveName, method)
         return withTimeoutOrNull(timeoutMillis) {
             var current = url
             repeat(MAX_REDIRECTS + 1) { hop ->
@@ -82,7 +92,7 @@ internal class SubscriptionFetcher(
                 parseHttpUrl(current) ?: throw SubscriptionFetchException("镜像地址无效", false)
                 try {
                     return@withTimeoutOrNull request(mirrorClient(), current, settings, userAgent,
-                        timeoutMillis, requestHeaders, operation, resolveName, redirect = true)
+                        timeoutMillis, requestHeaders, operation, resolveName, method, redirect = true)
                 } catch (next: SubscriptionRedirect) {
                     if (hop == MAX_REDIRECTS) throw SubscriptionFetchException("重定向次数超过上限", false)
                     current = resolveRedirect(current, next.location)
@@ -96,15 +106,16 @@ internal class SubscriptionFetcher(
     private suspend fun request(
         requestClient: HttpClient, url: String, settings: SubscriptionSettings,
         userAgent: String?, timeoutMillis: Long, requestHeaders: Map<String, List<String>>,
-        operation: String, resolveName: Boolean, redirect: Boolean = false,
+        operation: String, resolveName: Boolean, method: HttpMethod, redirect: Boolean = false,
     ): SubscriptionResponse {
         val started = TimeSource.Monotonic.markNow()
         val maxBytes = settings.maxMiB.toLong() * 1024 * 1024
         val actualAgents = requestHeaders.entries.firstOrNull { it.key.equals(HttpHeaders.UserAgent, ignoreCase = true) }
             ?.value ?: listOf(userAgent)
-        logger.debug { "[订阅 $operation] 向 ${logTarget(url)} 发送 GET 请求，最多等待 ${formatElapsed(timeoutMillis)}，最多下载 ${maxBytes} 字节，附加 ${requestHeaders.size} 个请求头；实际使用：${actualAgents.joinToString("、", transform = ::subscriptionUserAgentDescription)}" }
+        logger.debug { "[订阅 $operation] 向 ${logTarget(url)} 发送 ${method.value} 请求，最多等待 ${formatElapsed(timeoutMillis)}，最多下载 ${maxBytes} 字节，附加 ${requestHeaders.size} 个请求头；实际使用：${actualAgents.joinToString("、", transform = ::subscriptionUserAgentDescription)}" }
         return withTimeoutOrNull(timeoutMillis) {
-            requestClient.prepareGet(url) {
+            requestClient.prepareRequest(url) {
+                this.method = method
                 headers.append(HttpHeaders.CacheControl, "no-cache")
                 if (userAgent != null) headers.append(HttpHeaders.UserAgent, userAgent)
                 requestHeaders.forEach { (name, values) ->
@@ -121,6 +132,11 @@ internal class SubscriptionFetcher(
                 }
                 if (status !in 200..299) {
                     throw SubscriptionFetchException("HTTP $status", retryable = isRetryableStatus(status))
+                }
+                if (method == HttpMethod.Head) {
+                    // HEAD 的 Content-Length 描述 GET 正文，不读取正文也不据此拒绝元信息。
+                    return@execute SubscriptionResponse("", parseSubscriptionUserInfo(response.headers[SubscriptionUsageHeader]),
+                        if (resolveName) parseSubscriptionName(response.headers["profile-title"], response.headers[HttpHeaders.ContentDisposition]) else null)
                 }
                 val declared = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
                 if (declared != null && declared > maxBytes) throw SubscriptionFetchException("订阅超过大小上限", false)

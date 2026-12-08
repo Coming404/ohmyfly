@@ -22,7 +22,7 @@ class SubscriptionBudgetTest {
     @Test
     fun timeoutRetriesAndLaterAgentsShareTheSameFourTimeoutBudget() = runTest {
         val agents = mutableListOf<String?>()
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             agents += request.headers[HttpHeaders.UserAgent]
             delay(4000)
             respondOk("late")
@@ -41,7 +41,7 @@ class SubscriptionBudgetTest {
     @Test
     fun manyRetriesCannotExtendTheTotalBudget() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; delay(4000); respondOk("late") }
+        val client = subscriptionContentClient { requests++; delay(4000); respondOk("late") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { error("must not parse") }, Clock { testScheduler.currentTime })
             val result = importer.importSubscription("https://sub.example/p", SubscriptionSettings(timeoutSeconds = 3, retries = 5, userAgent = "a|b"))
@@ -55,7 +55,7 @@ class SubscriptionBudgetTest {
     fun sixtySecondCapShrinksTheNextAttemptAndKeepsEarlierSuccess() = runTest {
         var parsingMillis = 0L
         var requests = 0
-        val client = subscriptionClient {
+        val client = subscriptionContentClient {
             requests++
             if (requests > 1) delay(20000)
             respondOk("p")
@@ -76,7 +76,7 @@ class SubscriptionBudgetTest {
     @Test
     fun timeoutUsesConfiguredValueAndCanRecoverOnSameAgent() = runTest {
         var requests = 0
-        val client = subscriptionClient {
+        val client = subscriptionContentClient {
             requests++
             if (requests == 1) delay(4000)
             respondOk("p")
@@ -94,7 +94,7 @@ class SubscriptionBudgetTest {
     fun parsingTimeAlsoConsumesTheNegotiationBudget() = runTest {
         var elapsed = 0L
         var requests = 0
-        val client = subscriptionClient { requests++; respondOk("p") }
+        val client = subscriptionContentClient { requests++; respondOk("p") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), {
                 elapsed += 12000

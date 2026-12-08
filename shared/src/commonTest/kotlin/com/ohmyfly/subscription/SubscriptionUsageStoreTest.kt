@@ -29,7 +29,6 @@ class SubscriptionUsageStoreTest {
         var requests = 0
         val client = subscriptionClient { request ->
             requests++
-            assertEquals(HttpMethod.Get, request.method)
             respond(content, status, header?.let { headersOf(SubscriptionUsageHeader, it) } ?: Headers.Empty)
         }
         try {
@@ -61,7 +60,7 @@ class SubscriptionUsageStoreTest {
             header = "total=invalid"
             store.refresh(address, settings)
             assertNull(store.towers.value.single().usage)
-            assertEquals(6, requests)
+            assertEquals(30, requests)
         } finally { client.close() }
     }
 

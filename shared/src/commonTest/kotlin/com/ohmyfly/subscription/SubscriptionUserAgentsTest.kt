@@ -13,7 +13,7 @@ class SubscriptionUserAgentsTest {
     fun allBuiltInProfilesAreFetchedAndIdenticalBodiesParsedOnce() = runTest {
         val agents = mutableListOf<String?>()
         var parsed = 0
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             agents += request.headers[HttpHeaders.UserAgent]
             assertEquals("no-cache", request.headers[HttpHeaders.CacheControl])
             respondOk("profile")
@@ -33,7 +33,7 @@ class SubscriptionUserAgentsTest {
     fun oneCustomAgentKeepsCommasAndSemicolonsAndMakesOneRequest() = runTest {
         val agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
         val agents = mutableListOf<String?>()
-        val client = subscriptionClient { request -> agents += request.headers[HttpHeaders.UserAgent]; respondOk("p") }
+        val client = subscriptionContentClient { request -> agents += request.headers[HttpHeaders.UserAgent]; respondOk("p") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) })
             importer.importSubscription("https://sub.example/p", SubscriptionSettings(userAgent = " $agent "))
@@ -44,10 +44,10 @@ class SubscriptionUserAgentsTest {
     @Test
     fun customListIsTrimmedDeduplicatedAndLimitedToFourProfiles() = runTest {
         val agents = mutableListOf<String?>()
-        val client = subscriptionClient { request -> agents += request.headers[HttpHeaders.UserAgent]; respondOk("p") }
+        val client = subscriptionContentClient { request -> agents += request.headers[HttpHeaders.UserAgent]; respondOk("p") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) })
-            importer.importSubscription("https://sub.example/p", SubscriptionSettings(userAgent = " | a | b || a | c | d | e |"))
+            importer.importSubscription("https://sub.example/p", SubscriptionSettings(userAgent = " | clash.meta | a | b || a | c | d | e |"))
             assertEquals(listOf<String?>("a", "b", "c", "d"), agents)
         } finally { client.close() }
     }
@@ -57,7 +57,7 @@ class SubscriptionUserAgentsTest {
         for (host in listOf("RAW.GITHUBUSERCONTENT.COM.", "gist.githubusercontent.com", "GIST.GITHUB.COM.",
             "github.com", "githubusercontent.com", "api.github.com", "nested.api.githubusercontent.com")) {
             var requests = 0
-            val client = subscriptionClient { request ->
+            val client = subscriptionContentClient { request ->
                 requests++
                 assertEquals(MozillaSubscriptionUserAgent, request.headers[HttpHeaders.UserAgent])
                 respondOk("p")
@@ -75,7 +75,7 @@ class SubscriptionUserAgentsTest {
     @Test
     fun githubUsesFixedBrowserInsteadOfCustomList() = runTest {
         val agents = mutableListOf<String?>()
-        val client = subscriptionClient { request -> agents += request.headers[HttpHeaders.UserAgent]; respondOk("p") }
+        val client = subscriptionContentClient { request -> agents += request.headers[HttpHeaders.UserAgent]; respondOk("p") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) })
             importer.importSubscription("https://raw.githubusercontent.com/p", SubscriptionSettings(userAgent = " a | b "))
@@ -86,7 +86,7 @@ class SubscriptionUserAgentsTest {
     @Test
     fun githubLookalikeHostStillNegotiatesAllProfiles() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; respondOk("p") }
+        val client = subscriptionContentClient { requests++; respondOk("p") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) })
             importer.importSubscription("https://raw.githubusercontent.com.evil.example/p", SubscriptionSettings())
@@ -97,7 +97,7 @@ class SubscriptionUserAgentsTest {
     @Test
     fun listWithoutAnyAgentFallsBackToBuiltIns() = runTest {
         var requests = 0
-        val client = subscriptionClient { requests++; respondOk("p") }
+        val client = subscriptionContentClient { requests++; respondOk("p") }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) })
             importer.importSubscription("https://sub.example/p", SubscriptionSettings(userAgent = " ||  | "))

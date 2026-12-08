@@ -53,12 +53,9 @@ class CatalogFeedbackTests(unittest.TestCase):
         self.assertIn('if (preserveResults) current.copy(filterToken = 0, flightLoading = false', store)
 
     def test_glass_profiles_match_upstream_and_navigation_text_stays_flat(self):
-        profiles = (ROOT / 'shared/src/commonMain/kotlin/com/ohmyfly/settings/GlassLensProfile.kt').read_text()
         nav = (UI / 'glass/GlassNavigationSurface.kt').read_text()
-        self.assertIn('Pill("pill", 10f, 38f, 0.618f)', profiles)
-        self.assertNotIn('copy(convexLensEnabled = false)', nav)
-        self.assertEqual(1, nav.count('backdrop, NavigationBarShape, preset, tint, highlight'))
-        self.assertIn('effects = { glassEffects(recordingPreset) }', nav)
+        self.assertEqual(1, nav.count('backdrop, navigationShape, preset, tint, highlight'))
+        self.assertIn('.glassSurface(backdrop, navigationShape, recordingPreset, tint, highlight)', nav)
         self.assertNotIn('glassNavigationCapsule', nav)
 
     def test_large_subscription_body_is_decoded_once(self):

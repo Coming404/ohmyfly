@@ -29,6 +29,13 @@ internal fun TestScope.mirroredSubscriptionClient(handler: MockRequestHandler): 
     followRedirects = false
     engine { dispatcher = StandardTestDispatcher(testScheduler); addHandler(handler) }
 }
+internal fun TestScope.mirroredContentClient(
+    name: String = "Fixture", usage: String = "total=0", handler: MockRequestHandler,
+): HttpClient = mirroredSubscriptionClient { request ->
+    if (request.method == HttpMethod.Head) respond("", headers = headersOf(
+        "profile-title" to listOf(name), SubscriptionUsageHeader to listOf(usage),
+    )) else handler(request)
+}
 internal fun mirrorSubscriptionFetcher(client: HttpClient) = SubscriptionFetcher(client, { client })
 
 class SubscriptionMirrorTest {
@@ -37,7 +44,7 @@ class SubscriptionMirrorTest {
     @Test
     fun disabledOrEmptyMirrorsGoDirectAndConfigurationChangesApplyOnRefresh() = runTest {
         val hosts = mutableListOf<String>()
-        val client = mirroredSubscriptionClient { request -> hosts += request.url.host; respond("nodes") }
+        val client = mirroredContentClient { request -> hosts += request.url.host; respond("nodes") }
         try {
             val store = TestCatalogStore(SubscriptionImporter(mirrorSubscriptionFetcher(client), { testSnapshot(testNode()) }))
             store.add(mirrorSubscriptionUrl, settings, mirrors = subscriptionMirrors.copy(enabled = false))
@@ -50,7 +57,7 @@ class SubscriptionMirrorTest {
     @Test
     fun selectedMirrorSuccessStopsAndPreservesSameResponseMetadataAndOriginalMozilla() = runTest {
         val hosts = mutableListOf<String>()
-        val client = mirroredSubscriptionClient { request ->
+        val client = mirroredContentClient("Mirror title", "total=8") { request ->
             hosts += request.url.host
             assertEquals(HttpMethod.Get, request.method)
             assertEquals(MozillaSubscriptionUserAgent, request.headers[HttpHeaders.UserAgent])
@@ -74,7 +81,7 @@ class SubscriptionMirrorTest {
     fun retryableFailureRetriesSameRouteThenOtherMirrorsThenDirect() = runTest {
         val hosts = mutableListOf<String>()
         var emptyResponse = false
-        val client = mirroredSubscriptionClient { request ->
+        val client = mirroredContentClient { request ->
             hosts += request.url.host
             when (request.url.host) {
                 "b.example" -> respond("", HttpStatusCode.ServiceUnavailable)
@@ -100,7 +107,7 @@ class SubscriptionMirrorTest {
     @Test
     fun cancellationStopsBeforeAnyFallback() = runTest {
         val hosts = mutableListOf<String>()
-        val client = mirroredSubscriptionClient { request -> hosts += request.url.host; throw CancellationException("stop") }
+        val client = mirroredContentClient { request -> hosts += request.url.host; throw CancellationException("stop") }
         try {
             val importer = SubscriptionImporter(mirrorSubscriptionFetcher(client), { error("must not parse") })
             assertFailsWith<CancellationException> {
@@ -116,7 +123,7 @@ class SubscriptionMirrorTest {
             "https://user:pass@raw.githubusercontent.com/o/r/main/nodes", "https://gist.github.com/u/id",
             "https://github.com.evil/o/r/raw/main/nodes", "https://example.com/github.com/o/r/raw/nodes")) {
             val hosts = mutableListOf<String>()
-            val client = mirroredSubscriptionClient { request -> hosts += request.url.host; respond("nodes") }
+            val client = mirroredContentClient { request -> hosts += request.url.host; respond("nodes") }
             try {
                 val importer = SubscriptionImporter(mirrorSubscriptionFetcher(client), { testSnapshot(testNode()) })
                 assertNull(importer.importSubscription(url, settings.copy(userAgent = "one"), mirrors = subscriptionMirrors).failure)

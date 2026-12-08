@@ -1,4 +1,4 @@
-// 验证名称复用既有 GET，并且只属于选中的根订阅响应。
+// 验证主订阅元信息优先 HEAD、必要时 GET，并保持 provider 名称隔离。
 package com.ohmyfly.subscription
 
 import com.ohmyfly.settings.SubscriptionSettings
@@ -14,12 +14,12 @@ import kotlin.test.assertNull
 
 class SubscriptionNameImportTest {
     @Test
-    fun sameGetSuppliesNameUsageAndBodyWithoutExtraRequests() = runTest {
+    fun headSuppliesNameAndUsageBeforeTheNodeGet() = runTest {
         var requests = 0
         val client = subscriptionClient { request ->
             requests++
-            assertEquals(HttpMethod.Get, request.method)
-            assertEquals("one", request.headers[HttpHeaders.UserAgent])
+            assertEquals(if (requests % 2 == 1) HttpMethod.Head else HttpMethod.Get, request.method)
+            assertEquals(if (requests % 2 == 1) "clash.meta" else "one", request.headers[HttpHeaders.UserAgent])
             respond("nodes-body", headers = headersOf(
                 "Profile-Title" to listOf("  Remote.yaml  "),
                 SubscriptionUsageHeader to listOf("total=42"),
@@ -35,7 +35,7 @@ class SubscriptionNameImportTest {
             assertEquals("Remote.yaml", result.name)
             assertEquals(SubscriptionUsage(total = 42), result.usage)
             assertEquals(1, result.nodes.size)
-            assertEquals(1, requests)
+            assertEquals(2, requests)
             val named = importer.importSubscription(
                 "https://sub.example/profile", SubscriptionSettings(userAgent = "one"), resolveName = false,
             )
@@ -43,37 +43,42 @@ class SubscriptionNameImportTest {
             assertNull(named.name)
             assertEquals(result.nodes, named.nodes)
             assertEquals(result.usage, named.usage)
-            assertEquals(2, requests)
+            assertEquals(4, requests)
         } finally { client.close() }
     }
 
     @Test
-    fun base64BodyRemarksSuppliesNameFromTheSameGet() = runTest {
+    fun base64MetadataGetDoesNotEnterNodeParsing() = runTest {
         var requests = 0
-        val client = subscriptionClient {
+        val client = subscriptionClient { request ->
             requests++
-            respond("UkVNQVJLUz1HbGFET1MKc3M6Ly9leGFtcGxl", headers = headersOf(
-                SubscriptionUsageHeader to listOf("total=42"),
-            ))
+            if (request.headers[HttpHeaders.UserAgent] == "clash.meta") {
+                respond("UkVNQVJLUz1HbGFET1MKc3M6Ly9leGFtcGxl", headers = headersOf(
+                    SubscriptionUsageHeader to listOf("total=42"),
+                ))
+            } else respond("nodes-body")
         }
         try {
-            val importer = SubscriptionImporter(SubscriptionFetcher(client), { testSnapshot(testNode()) })
+            val importer = SubscriptionImporter(SubscriptionFetcher(client), {
+                assertEquals("nodes-body", it)
+                testSnapshot(testNode())
+            })
             val result = importer.importSubscription("https://sub.example/profile", SubscriptionSettings(userAgent = "one"))
             assertNull(result.failure)
             assertEquals("GlaDOS", result.name)
             assertEquals(SubscriptionUsage(total = 42), result.usage)
-            assertEquals(1, requests)
+            assertEquals(3, requests)
         } finally { client.close() }
     }
 
     @Test
-    fun selectedSnapshotKeepsItsOwnNameIncludingMissingMetadata() = runTest {
+    fun metadataNameIsIndependentOfTheWinningNodeSnapshot() = runTest {
         for (selectedName in listOf(null, "Winner")) {
             var requests = 0
             val client = subscriptionClient { request ->
                 requests++
                 val agent = request.headers[HttpHeaders.UserAgent].orEmpty()
-                val name = if (agent == "two") selectedName else "Losing candidate"
+                val name = if (agent == "two") selectedName else "Metadata title"
                 respond(agent, headers = name?.let { headersOf("profile-title", it) } ?: Headers.Empty)
             }
             try {
@@ -84,8 +89,8 @@ class SubscriptionNameImportTest {
                 val result = importer.importSubscription("https://sub.example/profile", SubscriptionSettings(userAgent = "one|two"))
                 assertNull(result.failure)
                 assertEquals(2, result.nodes.size)
-                assertEquals(selectedName, result.name)
-                assertEquals(2, requests)
+                assertEquals("Metadata title", result.name)
+                assertEquals(8, requests)
             } finally { client.close() }
         }
     }
@@ -108,7 +113,7 @@ class SubscriptionNameImportTest {
                 assertNull(result.failure)
                 assertEquals(rootName, result.name)
                 assertEquals(1, result.nodes.size)
-                assertEquals(listOf("/root", "/child"), paths)
+                assertEquals(listOf("/root", "/root", "/root", "/root", "/root", "/child"), paths)
             } finally { client.close() }
         }
     }

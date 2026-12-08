@@ -42,34 +42,27 @@ internal fun Modifier.chromeMaterial(
     val preset = rememberAnimatedGlassPreset(materialMode, dark, enabled, motion)
         .withSettings(settings, dark)
     val outline = shape
-    val highlight = rememberGlassHighlight(enabled && !preset.convexLensEnabled, motion, preset)
+    val highlight = rememberGlassHighlight(enabled, motion, preset)
     val spot = if (enabled && preset.liquidResponse && motion) {
         val scope = rememberCoroutineScope()
         remember(scope) { InteractiveHighlight(scope) }
     } else null
     val base = this.then(if (spot == null) Modifier else Modifier.graphicsLayer {
         val press = spot.pressProgress
-        if (preset.convexLensEnabled) {
-            val scale = 1f + (com.ohmyfly.ui.glass.MochiRegularParameters.PressedScale - 1f) * press
-            scaleX = scale; scaleY = scale
-        } else {
-            scaleX = 1f + 0.025f * press
-            scaleY = 1f - 0.025f * press
-        }
+        scaleX = 1f + 0.025f * press
+        scaleY = 1f - 0.025f * press
     })
         .dropShadow(shape = outline, shadow = Shadow(radius = 8.dp, color = Color.Black, alpha = 0.12f))
         .clip(outline)
     val material = if (enabled) {
         base.glassSurface(
             backdrop, shape, preset, glassTint(surface, dark), highlight,
-            pressProgress = { spot?.pressProgress ?: 0f },
-            touch = { spot?.normalizedPosition ?: androidx.compose.ui.geometry.Offset(0.5f, 0.5f) },
-        ).then(if (preset.convexLensEnabled) Modifier else spot?.modifier ?: Modifier)
+        ).then(spot?.modifier ?: Modifier)
             .then(spot?.trackingGestureModifier ?: Modifier)
     } else {
         base.background(surface)
     }
-    // Regular 自带完整几何边光，不再叠加固定描边形成双重轮廓。
-    return if (enabled && preset.convexLensEnabled) material else material.border(ChromeMetrics.OutlineWidth,
+    // 玻璃已绘制共用细边，实体降级表面才增加固定轮廓。
+    return if (enabled) material else material.border(ChromeMetrics.OutlineWidth,
         MiuixTheme.colorScheme.onSurface.copy(alpha = ChromeMetrics.OutlineAlpha), outline)
 }

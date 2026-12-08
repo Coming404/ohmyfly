@@ -334,21 +334,18 @@ private fun AppFrame(
                     ) else Modifier,
                 ),
             ) {
-                ChromeGroup(backdrop) {
                 AppTopBar(destination, settingsChild, settingsBack, mirrorPage, mirrorAdd, logsPage, logClear,
                     selectedIds, selectedTowerIds, selectionMode,
                     selectionAllLabel, selectingAll, onCancelSelection, onSelectAll,
                     backdrop, glassEnabled, dark, settings, settingsSession,
                     onCatalogSearch = onCatalogSearch, onTowerAdd = onTowerAdd,
                     onFlightFilter = { filterOpen = true }, towerCount = towerCount)
-                }
             }
         },
         bottomBar = {
-            AppBottomBar(destination, onDestination, selectionMode, selectionTowerId, selectedIds, selectedTowerIds,
+            AppBottomBar(destination, onDestination, selectionMode,
                 settingsSession.state.confirmedSettings ?: settings, backdrop, glassEnabled, dark,
-                settingsChild, imeVisible,
-                onDone = { onSelectionMode(null); onSelection(emptySet()); onTowerSelection(emptySet()) })
+                settingsChild, imeVisible)
         },
     ) { padding ->
         Box(

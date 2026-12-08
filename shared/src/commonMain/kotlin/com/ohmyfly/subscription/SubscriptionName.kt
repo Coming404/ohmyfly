@@ -4,7 +4,7 @@ package com.ohmyfly.subscription
 import io.ktor.http.ContentDisposition
 import kotlin.io.encoding.Base64
 
-/** 名称只取最终选中的根响应；头部优先，正文 REMARKS 作为无名称头时的补充。 */
+/** 头部优先，正文 REMARKS 作为无名称头时的补充；元信息查询只针对主订阅。 */
 internal fun parseSubscriptionName(profileTitle: String?, contentDisposition: String?, body: String = ""): String? =
     parseSubscriptionHeaderName(profileTitle, contentDisposition) ?: parseSubscriptionBodyName(body)
 

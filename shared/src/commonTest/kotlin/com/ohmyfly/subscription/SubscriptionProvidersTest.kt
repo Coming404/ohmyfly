@@ -44,7 +44,7 @@ class SubscriptionProvidersTest {
             "/a" to testSnapshot(testNode()),
         )
         val calls = mutableListOf<String>()
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             calls += request.url.encodedPath
             if (request.url.encodedPath == "/a") {
                 assertEquals("provider-agent", request.headers[HttpHeaders.UserAgent])
@@ -115,7 +115,7 @@ class SubscriptionProvidersTest {
     @Test
     fun keepsSuccessfulNodesOnProviderFailure() = runTest {
         val root = testSnapshot(testNode()).copy(proxyProviders = listOf(testProvider("bad")))
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             if (request.url.encodedPath == "/bad") respond("missing", HttpStatusCode.NotFound) else respondOk("root")
         }
         try {
@@ -134,7 +134,7 @@ class SubscriptionProvidersTest {
             .copy(proxyProviders = listOf(testProvider("a")))
         val child = testSnapshot(testNode("HK", extra = extra), testNode("HK copy", extra = extra),
             testNode("HK other password", extra = buildJsonObject { put("password", "two") }))
-        val client = subscriptionClient { request -> respondOk(request.url.encodedPath) }
+        val client = subscriptionContentClient { request -> respondOk(request.url.encodedPath) }
         try {
             val importer = SubscriptionImporter(SubscriptionFetcher(client), { if (it == "/root") root else child })
             val result = importer.importSubscription("https://sub.example/root", SubscriptionSettings(userAgent = "one"))
@@ -148,7 +148,7 @@ class SubscriptionProvidersTest {
     @Test
     fun reportsFailureWhenEveryProviderFails() = runTest {
         val root = providerSnapshot(testProvider("bad"))
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             if (request.url.encodedPath == "/bad") respond("missing", HttpStatusCode.NotFound) else respondOk("root")
         }
         try {

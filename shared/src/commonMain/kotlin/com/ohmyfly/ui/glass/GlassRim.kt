@@ -28,11 +28,4 @@ internal fun DrawScope.drawMeloxRim(shape: GlassShape, dark: Boolean, press: Flo
         )
         drawOutline(shape.createOutline(size, layoutDirection, this), brush = brush, style = Stroke(width))
     }
-    if (progress > 0f) {
-        val innerAlpha = if (dark) parameters.rimInnerDarkAlpha else parameters.rimInnerLightAlpha
-        inset(parameters.rimInnerInsetDp.dp.toPx()) {
-            drawOutline(shape.createOutline(size, layoutDirection, this),
-                color = Color.White.copy(alpha = innerAlpha * progress * alpha), style = Stroke(width))
-        }
-    }
 }

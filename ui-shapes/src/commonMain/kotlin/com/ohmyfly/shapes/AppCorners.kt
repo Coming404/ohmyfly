@@ -23,6 +23,7 @@ object AppCorners {
     val Input = 16.dp
     val Notification = 16.dp
     val Toolbar = 50.dp
+    const val NavigationCornerFraction = 0.4f
     val Selection = 18.dp
     val Content = 12.dp
     val Compact = 8.dp

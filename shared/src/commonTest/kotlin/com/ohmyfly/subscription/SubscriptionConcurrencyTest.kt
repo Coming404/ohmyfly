@@ -22,7 +22,7 @@ class SubscriptionConcurrencyTest {
         var active = 0
         var peak = 0
         var parsed = 0
-        val client = subscriptionClient {
+        val client = subscriptionContentClient {
             active++
             peak = maxOf(peak, active)
             try { delay(1000); respondOk("same") } finally { active-- }
@@ -44,7 +44,7 @@ class SubscriptionConcurrencyTest {
     fun fastAgentIsParsedBeforeSlowAgentRetryCompletes() = runTest {
         val attempts = mutableMapOf<String, Int>()
         val parsedAt = mutableMapOf<String, Long>()
-        val client = subscriptionClient { request ->
+        val client = subscriptionContentClient { request ->
             val agent = requireNotNull(request.headers[HttpHeaders.UserAgent])
             val attempt = attempts.getOrElse(agent) { 0 } + 1
             attempts[agent] = attempt

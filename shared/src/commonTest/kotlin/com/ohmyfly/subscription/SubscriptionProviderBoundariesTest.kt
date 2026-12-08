@@ -86,7 +86,7 @@ class SubscriptionProviderBoundariesTest {
     @Test
     fun towerPublishesPartialFailureWithoutThrowingAwaySuccessfulNodes() = runTest {
         val root = testSnapshot(testNode()).copy(proxyProviders = listOf(testProvider("file", "", "file")))
-        val client = subscriptionClient { respondOk("root") }
+        val client = subscriptionContentClient { respondOk("root") }
         try {
             val store = TestCatalogStore(SubscriptionImporter(SubscriptionFetcher(client), { root }))
             store.add("https://sub.example/root", SubscriptionSettings(userAgent = "one"))

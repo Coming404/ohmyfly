@@ -7,6 +7,7 @@ import com.ohmyfly.nativecore.NativeCoreException
 internal fun subscriptionUserAgentDescription(value: String?): String = when (value) {
     null -> "不设置 User-Agent 请求头"
     MozillaSubscriptionUserAgent -> "浏览器 UA「$value」"
+    com.ohmyfly.settings.SubscriptionMetadataUserAgent -> "元信息 UA「$value」"
     in BuiltInSubscriptionUserAgents -> "内置 UA「$value」"
     else -> "自定义 UA「${catalogDiagnostic(value)}」"
 }

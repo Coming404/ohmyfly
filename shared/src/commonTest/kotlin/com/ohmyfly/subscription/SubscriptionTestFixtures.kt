@@ -38,11 +38,18 @@ internal fun TestScope.subscriptionClient(handler: MockRequestHandler): HttpClie
     }
 }
 
+/** 声明元信息已完整提供的场景，让节点解析、重试和 provider 用例只统计正文请求。 */
+internal fun TestScope.subscriptionContentClient(handler: MockRequestHandler): HttpClient = subscriptionClient { request ->
+    if (request.method == io.ktor.http.HttpMethod.Head) respondOk("", io.ktor.http.headersOf(
+        "profile-title" to listOf("Fixture"), SubscriptionUsageHeader to listOf("total=0"),
+    )) else handler(request)
+}
+
 internal suspend fun TestScope.importSnapshots(
     vararg snapshots: NativeSubscription, settings: SubscriptionSettings = SubscriptionSettings(),
 ): SubscriptionImportResult {
     var requests = 0
-    val client = subscriptionClient { respondOk((requests++ % snapshots.size).toString()) }
+    val client = subscriptionContentClient { respondOk((requests++ % snapshots.size).toString()) }
     val importer = SubscriptionImporter(SubscriptionFetcher(client), { snapshots[it.toInt()] })
     return try {
         importer.importSubscription("https://sub.example/profile", settings)

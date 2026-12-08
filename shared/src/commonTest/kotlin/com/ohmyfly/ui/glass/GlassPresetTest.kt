@@ -1,6 +1,5 @@
 package com.ohmyfly.ui.glass
 
-import com.ohmyfly.settings.GlassLensProfile
 import com.ohmyfly.settings.MaterialMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,25 +8,14 @@ import kotlin.test.assertTrue
 
 class GlassPresetTest {
     @Test
-    fun upstreamProfilesMatchTheSharedLiquidGlassPresets() {
-        assertEquals(0.618f, GlassLensProfile.Pill.refractionScale)
-        for (profile in GlassLensProfile.entries) {
-            assertEquals(6f, profile.recipeBlurDp)
-            assertEquals(0.70f, profile.refractionStrength)
-            assertEquals(0.50f, profile.depthFraction)
-            assertEquals(0.22f, profile.dispersion)
-        }
-    }
-
-    @Test
     fun liquidUsesCentralizedUpstreamParameters() {
         val light = glassPreset(MaterialMode.LiquidGlass, dark = false)
         val dark = glassPreset(MaterialMode.LiquidGlass, dark = true)
         assertEquals(2f, light.blur)
         assertEquals(1.5f, light.saturation)
         assertEquals(0f, light.brightness)
-        assertEquals(0.4f, light.surfaceAlpha)
-        assertEquals(0.4f, dark.surfaceAlpha)
+        assertEquals(0f, light.surfaceAlpha)
+        assertEquals(0f, dark.surfaceAlpha)
         assertEquals(LiquidGlassParameters.highlightAlpha, light.highlightAlpha)
         assertEquals(LiquidGlassParameters.highlightBlurDp, light.highlightBlur)
         assertTrue(light.liquidResponse)

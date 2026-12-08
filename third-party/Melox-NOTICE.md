@@ -16,7 +16,7 @@ and `SPDX-License-Identifier: Apache-2.0`:
 | --- | --- |
 | `liquid/LiquidGlassNavigationBar.kt` | `ui/glass/GlassNavigationSurface.kt`, `GlassNavigationGesture.kt`, `GlassNavigationTabs.kt`; gravity/light preset in `GlassHighlight.kt` |
 | `liquid/CombinedBackdrop.kt` | `ui/glass/CombinedBackdrop.kt` |
-| `liquid/Lens.kt` | `ui/glass/Lens.kt` |
+| `liquid/Lens.kt` | `ui/glass/Lens.kt`; shared boundary adapter in `GlassShape.kt` |
 | `liquid/InnerShadow.kt` | `ui/glass/InnerShadow.kt` |
 | `animation/InteractiveHighlight.kt` | `ui/glass/InteractiveHighlight.kt` |
 | `animation/DampedDragAnimation.kt` | `ui/glass/DampedDragAnimation.kt` |
