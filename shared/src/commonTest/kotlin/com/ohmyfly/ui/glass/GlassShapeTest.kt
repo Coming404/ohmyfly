@@ -44,7 +44,7 @@ class GlassShapeTest {
     }
 
     @Test
-    fun navigationUsesContinuousCornersWhileActionCapsulesKeepCircularGeometry() {
+    fun navigationRadiusMatchesContinuousTokenWithoutCreatingPlatformPathInHostTest() {
         val shape = assertIs<GlassShape>(NavigationBarShape)
         val navigation = ContinuousNavigationShape()
         val sizes = listOf(Size(272f, 64f), Size(52.8f, 56f), Size(52.8f, 120f), Size(128f, 640f))
@@ -54,10 +54,14 @@ class GlassShapeTest {
                 val actual = assertIs<Outline.Rounded>(shape.createOutline(size, direction, density))
                 assertEquals(expected.roundRect, actual.roundRect)
                 assertEquals(-size.minDimension * 0.5f, shape.tile(size, density), 0.0001f)
-                assertIs<Outline.Generic>(navigation.createOutline(size, direction, density))
                 assertEquals(size.minDimension * com.ohmyfly.shapes.AppCorners.NavigationCornerFraction,
                     navigation.tile(size, density), 0.0001f)
             }
         }
+        assertEquals(0f, ContinuousNavigationShape(6.dp).tile(Size.Zero, Density(1f)))
+        assertIs<Outline.Rectangle>(ContinuousNavigationShape(6.dp)
+            .createOutline(Size.Zero, LayoutDirection.Ltr, Density(1f)))
+        assertIs<Outline.Rectangle>(ContinuousNavigationShape(6.dp)
+            .createOutline(Size.Zero, LayoutDirection.Ltr, Density(1f)))
     }
 }

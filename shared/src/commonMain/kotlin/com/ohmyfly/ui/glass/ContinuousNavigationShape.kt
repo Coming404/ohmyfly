@@ -33,35 +33,44 @@ internal class ContinuousNavigationShape(private val inset: Dp = 0.dp) : GlassSh
     /** 内层半径由外层比例减去实际边距，保持静态嵌套的圆角层级。 */
     private fun radius(size: Size, density: Density): Float {
         val spacing = with(density) { inset.toPx() }
-        return (size.minDimension + spacing * 2f) * AppCorners.NavigationCornerFraction - spacing
+        return ((size.minDimension + spacing * 2f) * AppCorners.NavigationCornerFraction - spacing)
+            .coerceAtLeast(0f)
     }
 
     /** 按效果实际采样尺寸绑定控制点，缩采样时不混用屏幕坐标。 */
     override fun bindBoundary(shader: RuntimeShader, size: Size, density: Density, scale: Float) {
+        if (size.minDimension <= 0f || radius(size, density) == 0f) {
+            super.bindBoundary(shader, size, density, scale)
+            return
+        }
         val sampledSize = Size(size.width / scale, size.height / scale)
         val sampledDensity = Density(density.density / scale)
-        if (opticalSize != sampledSize || opticalDensity != sampledDensity.density) {
-            updateCorner(sampledSize, sampledDensity)
-            opticalSize = sampledSize
-            opticalDensity = sampledDensity.density
+        val outline = surface.createOutline(sampledSize, LayoutDirection.Ltr, sampledDensity)
+        if (outline !is Outline.Generic || !updateCorner(outline, sampledSize)) {
+            shader.setFloatUniform("cornerTile", -sampledSize.minDimension * 0.5f)
+            shader.setFloatUniform("glassCorner", EmptyGlassCorner)
+            return
         }
+        opticalSize = sampledSize
+        opticalDensity = sampledDensity.density
         shader.setFloatUniform("cornerTile", tile(size, density) / scale)
         shader.setFloatUniform("glassCorner", cornerPoints)
     }
 
     /** 对称轮廓只需右上角三段曲线；控制点来自实际库路径，不维护另一套圆角公式。 */
-    private fun updateCorner(size: Size, density: Density) {
-        val outline = surface.createOutline(size, LayoutDirection.Ltr, density) as Outline.Generic
+    private fun updateCorner(outline: Outline.Generic, size: Size): Boolean {
+        cornerPoints.fill(0f)
         val iterator = PathIterator(outline.path)
         val points = FloatArray(8)
-        iterator.next(points) // 固定版本路径以右上角的 Move 开始。
+        if (iterator.next(points) != PathSegment.Type.Move) return false
         repeat(3) { segment ->
-            check(iterator.next(points) == PathSegment.Type.Cubic) { "连续导航圆角需要三段三次曲线" }
+            if (iterator.next(points) != PathSegment.Type.Cubic) return false
             for (point in 0..3) {
                 val index = (segment * 3 + point) * 2
                 cornerPoints[index] = points[point * 2] - size.width * 0.5f
                 cornerPoints[index + 1] = size.height * 0.5f - points[point * 2 + 1]
             }
         }
+        return true
     }
 }

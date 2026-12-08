@@ -122,7 +122,7 @@ SQLite 另保存任务配置快照、节点 run、指标和平台完整历史；
 - 不要求本地下载 Gradle distribution、Android SDK/NDK、Kotlin/Native 全量缓存。
 - 仓库保留 Wrapper 和校验配置，Actions 使用 Wrapper，禁止依赖 runner 全局 Gradle版本。
 - 快速 CI：格式/静态检查、共享业务与 Go 单测、依赖解析；按修改路径组织任务。
-- Android CI：Ubuntu + 固定 JDK + SDK，构建 Go 原生 AAR 并接入共享目录服务，运行共享测试、生成签名 Release APK。
+- Android Release：启用 R8 代码压缩与资源收缩；gomobile Android AAR 使用 Go linker `-s -w` 去除 native 调试符号。保留三 ABI 独立 APK 和完整 Mihomo 协议能力，CI 汇报每 ABI APK 与 `libgojni.so` 字节数。此前 ARM64 APK 98,099,182 字节；本轮优化结果等待新构建测量。
 - iOS CI：macOS + 固定 Xcode/JDK → iphoneos/arm64/Release 归档并仅上传待用户重签的 IPA 原文件，归档/符号只保留为 CI 中间结果；不分发旧 Debug 模拟器产物。具体边界见 [真机 Release 构建](release-builds.md)。
 - 工作流的 JDK、Go、Xcode、SDK、Gradle等必须固定或受控，不能因“本地忽略版本”而在云端任意使用 latest。
 - 缓存按平台/工具链/依赖锁区分；产物设置短保留期。macOS完整打包可手动触发，避免每个文档改动都启动。

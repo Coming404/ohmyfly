@@ -1,14 +1,18 @@
 # NOW
 
-当前状态唯一来源。更新：2026-12-09；当前基线 `a075fe6`，分支 `feat/native-core`。
+当前状态唯一来源。更新：2026-12-09；当前基线 `e7d2af9`，分支 `feat/native-core`。当前修改保留本地，未提交或推送。
 
-## 当前：构建失败定位与本地修复
+## 当前：Android host-test 修正、Release 体积收缩与 iOS 闪退分析
 
-- Release `48105481715` 已结束。Android 在 `:shared:compileAndroidHostTest` 失败：`SubscriptionTestFixtures.kt` 为 `respondOk` 传入响应头，但固定 Ktor API 仅接受正文参数。已改用 `respond("", headers = ...)` 并导入对应扩展，与既有镜像夹具写法一致，保留 HEAD 元信息及正文处理行为。
-- iOS job `147615951344` 因 macOS ARM64 执行器容量不足、重试后仍未取得执行器而取消，没有进入编译。本轮无 APK/IPA；Project checks `48105466598` 已通过。
-- 修复文件 Kotlin 语法检查、项目结构/本地链接与差异检查通过。本次用户已授权提交、推送该修复并启动 Android/iOS 双端 Release；移动端验证以新提交对应的 Actions 为准。保留旧构建记录与既有历史文件，不将 `.audit` 和历史交接文件纳入提交。
+- Release `48110943738`：Android 在 442 项 host test 中 441 项通过，唯一失败为 `GlassShapeTest` 在 Android host JVM 创建平台 `Outline.Generic` Path。该 host test 现只核对无平台依赖的圆角半径和零尺寸矩形 fallback；产品连续曲率实现保留。
+- iOS `.ips` 对应 iPhone13,2 / iOS 16.6.1。启动约0.09秒后首帧 `CALayer.drawLayer` 期间主线程 `EXC_CRASH/SIGABRT`，经 `objc_exception_rethrow` 退出；报告没有异常名/原因。IPA executable UUID 与崩溃报告匹配，但旧构建没有 dSYM，无法将地址符号化到源码行。
+- 连续导航光学绑定曾存在明确的退化尺寸崩溃路径：空尺寸或零半径会得到 `Outline.Rectangle`，旧代码强转 `Outline.Generic`。已给空尺寸、零半径及意外轮廓加入 fallback，并增加纯几何回归断言。该路径符合首帧图层时点，真实设备触发情况仍需新包验证。
+- APK 不包含测试源码：85 个 Kotlin 测试文件处于 `commonTest` / `androidHostTest` source set，由独立 host 测试任务执行；Release APK 只依赖 `androidApp` 的 production source。iOS scheme 只有应用 target，没有 XCTest target。
+- Android Release 启用 R8/资源收缩，Go 原生 AAR 使用 `-s -w` 去除符号与 DWARF；保留 ABI split 与 Mihomo 协议。历史 ARM64 APK 为98,099,182字节。当前 CI 汇报每个 ABI 的 APK 和 `libgojni.so` 实际字节数，缩减值等待下一构建测量。
+- 上一版 IPA 压缩包35,458,738字节；其中 executable 79,119,096字节，Assets.car 7,248,152字节。对 executable 实测 zlib 6→9 仅少136,551字节，因此保留 `ditto` 默认压缩以避免增加打包耗时。iOS 已使用 Release `-O`、arm64 设备归档和 device-only Kotlin target；额外启用 Xcode DerivedData 编译中间文件/模块缓存。dSYM 单独打包、校验 UUID，并保留七天用于崩溃符号化。
+- 验证：111项既有 Python 回归、项目结构、工作流 YAML、本地链接与差异检查通过；新改 Kotlin 测试源码语法通过。未运行 Kotlin host test、Android/iOS 构建或真机复验。修改仅保留本地，未提交或推送。
 
-## 上轮提交与双端构建
+## 上轮提交：Mochi 移除、元信息分工与 UI 修正
 
 - 用户已授权提交、推送当前累计修复并启动 Android/iOS 双端 Release：包含 Mochi Regular 移除、默认玻璃与导航连续圆角修正、名称/流量专用 UA 查询，以及塔台字号和时间显示调整。
 - 首轮累计修复已提交推送 `cd7f1fb`（80个文件）。Project checks `48103773223` 发现页头检查仍引用移除 Mochi 前的底栏分支，已同步为设置子页、键盘显示或选择模式时隐藏导航的当前条件；功能代码保持不变，补充提交后重建双端。
