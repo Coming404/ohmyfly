@@ -6,6 +6,7 @@ import com.ohmyfly.settings.SubscriptionSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondOk
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -40,7 +41,7 @@ internal fun TestScope.subscriptionClient(handler: MockRequestHandler): HttpClie
 
 /** 声明元信息已完整提供的场景，让节点解析、重试和 provider 用例只统计正文请求。 */
 internal fun TestScope.subscriptionContentClient(handler: MockRequestHandler): HttpClient = subscriptionClient { request ->
-    if (request.method == io.ktor.http.HttpMethod.Head) respondOk("", io.ktor.http.headersOf(
+    if (request.method == io.ktor.http.HttpMethod.Head) respond("", headers = io.ktor.http.headersOf(
         "profile-title" to listOf("Fixture"), SubscriptionUsageHeader to listOf("total=0"),
     )) else handler(request)
 }

@@ -1,8 +1,14 @@
 # NOW
 
-当前状态唯一来源。更新：2026-12-09；本次提交前基线 `e28baa6`，分支 `feat/native-core`。
+当前状态唯一来源。更新：2026-12-09；当前基线 `a075fe6`，分支 `feat/native-core`。
 
-## 本次提交与双端构建
+## 当前：构建失败定位与本地修复
+
+- Release `48105481715` 已结束。Android 在 `:shared:compileAndroidHostTest` 失败：`SubscriptionTestFixtures.kt` 为 `respondOk` 传入响应头，但固定 Ktor API 仅接受正文参数。已改用 `respond("", headers = ...)` 并导入对应扩展，与既有镜像夹具写法一致，保留 HEAD 元信息及正文处理行为。
+- iOS job `147615951344` 因 macOS ARM64 执行器容量不足、重试后仍未取得执行器而取消，没有进入编译。本轮无 APK/IPA；Project checks `48105466598` 已通过。
+- 修复文件 Kotlin 语法检查、项目结构/本地链接与差异检查通过。本次用户已授权提交、推送该修复并启动 Android/iOS 双端 Release；移动端验证以新提交对应的 Actions 为准。保留旧构建记录与既有历史文件，不将 `.audit` 和历史交接文件纳入提交。
+
+## 上轮提交与双端构建
 
 - 用户已授权提交、推送当前累计修复并启动 Android/iOS 双端 Release：包含 Mochi Regular 移除、默认玻璃与导航连续圆角修正、名称/流量专用 UA 查询，以及塔台字号和时间显示调整。
 - 首轮累计修复已提交推送 `cd7f1fb`（80个文件）。Project checks `48103773223` 发现页头检查仍引用移除 Mochi 前的底栏分支，已同步为设置子页、键盘显示或选择模式时隐藏导航的当前条件；功能代码保持不变，补充提交后重建双端。
