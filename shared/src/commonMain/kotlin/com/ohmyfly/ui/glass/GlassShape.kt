@@ -25,7 +25,7 @@ internal abstract class GlassShape : Shape {
         surface.createOutline(size, layoutDirection, density)
 }
 
-private val EmptyGlassCorner = FloatArray(20)
+internal val EmptyGlassCorner = FloatArray(20)
 
 /** 高光和折射按形状选择同源连续轮廓或原有胶囊距离场。 */
 internal const val GLASS_BOUNDARY_SDF = """
