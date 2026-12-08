@@ -1,6 +1,7 @@
 // 覆盖真机失败的桥接票据及用户输入分流，防止集合空值再次阻断所有导入。
 package com.ohmyfly.catalog
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.ohmyfly.settings.SubscriptionSettings
 import com.ohmyfly.ui.TowerImportDraft
 import kotlinx.coroutines.test.runTest
@@ -25,7 +26,7 @@ class CatalogImportContractTest {
     fun linksInputRoutesSubscriptionsAndNodeProtocolsToTheirActualImportPaths() = runTest {
         val draft = TowerImportDraft(null)
         val node = "trojan://test@node.example:443#HK"
-        draft.urls = "https://sub.example/profile\n$node\n$node"
+        draft.urlEditor.setTextAndPlaceCursorAtEnd("https://sub.example/profile\n$node\n$node")
         val inputs = draft.inputs(SubscriptionSettings(), null)
         assertEquals(2, inputs.size)
         assertEquals("https://sub.example/profile", inputs[0].address)

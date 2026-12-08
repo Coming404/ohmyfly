@@ -3,6 +3,7 @@ package com.ohmyfly.ui.glass
 
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.drawscope.draw
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaImageFilter
@@ -51,7 +52,7 @@ private class MochiPictureRenderer(
                 // PictureShader 先生成完整图集；最终 shader 的可见边界不再裁掉低通层和统计像素。
                 picture.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR,
                     tileRect = bounds).use { atlas ->
-                    material.setInputShader("content", atlas)
+                    material.setInputShader("content", atlas.asComposeShader())
                     drawRect(material.asBrush())
                 }
             }

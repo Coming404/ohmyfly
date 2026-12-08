@@ -1,8 +1,16 @@
 # NOW
 
-当前状态唯一来源。更新：2026-12-08；本次提交前基线 `31dd126`，分支 `feat/native-core`。
+当前状态唯一来源。更新：2026-12-08；本次提交前基线 `00f4742`，分支 `feat/native-core`。
 
-## 本次提交与双端构建
+## 双端编译阻塞修复
+
+- `00f4742` 的 Release `47911283292` 双端失败：Android host test 仍向只读 `draft.urls` 赋值；iOS 材质输入需要 Compose Shader，却传入了 Skia Shader。Project checks `47911276835` 成功，未生成 APK/IPA。
+- 导入契约测试改为调用 `urlEditor.setTextAndPlaceCursorAtEnd`，与当前草稿的 `TextFieldState` 数据源一致，原有断言保持不变。
+- iOS 完整图集经 `androidx.compose.ui.graphics.asComposeShader` 交给材质输入；已核对固定 Compose 1.12.0 的公开转换 API，不改变图集采样与资源释放范围。
+- 两个 Kotlin 文件语法解析、项目结构与本地链接、差异检查通过。移动端类型编译由本次双端 Release 验证。
+- 用户已授权修复、提交推送并启动 Android/iOS 双端构建。保留旧构建记录及既有 `.audit`、历史交接文件。
+
+## 上一轮累计修复与双端构建
 
 - 用户已授权提交并推送当前累计修复，启动 Android/iOS 双端 Release。保留现有构建记录，不执行清理。
 - 提交包含 Android 旧名称断言修正、塔台导入草稿与滚动/动画、按钮反馈、用量公告提取与日志、Mochi iOS 图集采样、导航同心及 Melox 细边/按压、Mihomo 状态图文对齐。
