@@ -1,6 +1,6 @@
 # NOW
 
-当前状态唯一来源。更新于 2026-12-13，基线提交 `456404b`，分支 `feat/native-core`。用户已授权将本轮累计改动提交并推送，启动 Android 和 iOS 真机 Release 构建。构建结果以对应提交的 GitHub Actions 记录为准。
+当前状态唯一来源。更新于 2026-12-13，分支 `feat/native-core`。提交 `6e66088` 的[双端构建](https://github.com/Coming404/ohmyfly/actions/runs/49053290319)已生成未签名 iOS IPA 和 dSYM。Android 在 `packageReleaseResources` 阶段因资源文件名含点失败。修复将文件名中的点改为下划线，保持两张图标的保留规则不变。按用户要求，Android 和 iOS 从同一修复提交重新构建。
 
 ## 塔台导入抽屉试点
 
@@ -18,7 +18,7 @@
 ## 当前：Android 底栏闪退与 iOS 风格对齐
 
 - 用户已提供浅色、深色及按压导航截图，明确要求 Android 与 iOS 保持相同按压效果，不做平台降级。
-- 精确检查 Release `48147024012` 的 arm64 APK 资源表，发现 R8 resource shrinker 移除了 `brand_app_icon_dark` / `brand_app_icon_light`，而 APK 的 dex 仍保留 `getIdentifier` 和找不到资源即 `check` 抛错的代码。点击“设置”会组合 `SettingsBoardingPass` 并加载该资源，故这是与设置页高概率闪退直接吻合的发布包缺陷。修复是在 app 的 `res/raw/com.ohmyfly.app_resource_keep.xml` 显式保留两图。该资源收缩来自 `d8aca5c`；`a075fe6` 本身只改 `NOW.md` 与底栏显示测试断言，没有生产玻璃代码改动。
+- 精确检查 Release `48147024012` 的 arm64 APK 资源表，发现 R8 resource shrinker 移除了 `brand_app_icon_dark` / `brand_app_icon_light`，而 APK 的 dex 仍保留 `getIdentifier` 和找不到资源即 `check` 抛错的代码。点击“设置”会组合 `SettingsBoardingPass` 并加载该资源，故这是与设置页高概率闪退直接吻合的发布包缺陷。修复是在 app 的 `res/raw/com_ohmyfly_app_resource_keep.xml` 显式保留两图。该资源收缩来自 `d8aca5c`；`a075fe6` 本身只改 `NOW.md` 与底栏显示测试断言，没有生产玻璃代码改动。
 - 导航手势保持 Android/iOS 共用 press、drag、panel、聚光与 shader 路径；不关闭 Android 液态玻璃。底栏布局高度保持62dp、选中背景静态高50dp，内缩6dp；导航连续角比例设为0.5，对应外/内静态半径31/25dp。按压外溢从5dp改4dp，目标高约70dp，连续角半径约35dp，宽度仍按1.48比例与至少增加24dp计算。全部仍走 Kyant G2 连续曲线。
 - Apple HIG 没有规定固定 Tab Bar 半径/高度/内距；上述取值按用户上传的@3x截图估算，非 Apple 官方规格。
 - 按压截图里较粗的软黑边对应内阴影参数：半径由4dp减到1dp，透明度由0.06降至0.03；细轮廓保持0.35dp，不移除 Liquid Glass 按压折射。
