@@ -24,8 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.basic.Close
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+// 正文内距与操作热区独立，避免按钮高度再叠加两层内距。
+private object MessageMetrics {
+    val Edge = 10.dp
+    val Gap = 8.dp
+}
 
 internal enum class AppMessageKind { Default, Success, Failure, Error, Uncertain }
 
@@ -128,10 +133,9 @@ private fun StaticAppSnackbar(message: AppMessage, messages: AppMessageState) {
 /** 每种通知用语义图标辅助识别，成功正文按调用方提供的文本原样呈现。 */
 @Composable
 private fun AppSnackbar(data: SnackbarData, kind: AppMessageKind) {
-    val defaults = SnackbarDefaults.snackbarColors()
     val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val (background, foreground) = when (kind) {
-        AppMessageKind.Default -> Color(0xFF303030) to Color.White
+        AppMessageKind.Default -> TipColors.background(dark) to TipColors.foreground(dark)
         AppMessageKind.Success -> if (dark) Color(0xFF183E28) to Color(0xFFB6ECC7)
             else Color(0xFFE4F2E7) to Color(0xFF165B2F)
         AppMessageKind.Failure -> if (dark) Color(0xFF512B2A) to Color(0xFFFFDAD6)
@@ -142,7 +146,7 @@ private fun AppSnackbar(data: SnackbarData, kind: AppMessageKind) {
             else Color(0xFFFFF0D5) to Color(0xFF754D00)
     }
     val icon = when (kind) {
-        AppMessageKind.Default -> SettingsIcons.Hint
+        AppMessageKind.Default -> DriftIcons.Lightbulb
         AppMessageKind.Success -> DriftIcons.Check
         AppMessageKind.Failure, AppMessageKind.Error -> MirrorIcons.Alert
         AppMessageKind.Uncertain -> SettingsIcons.Timer
@@ -161,51 +165,49 @@ private fun AppSnackbar(data: SnackbarData, kind: AppMessageKind) {
             },
     ) {
         Row(
-            Modifier.defaultMinSize(minHeight = 48.dp).padding(SnackbarDefaults.InsideMargin),
+            Modifier.defaultMinSize(minHeight = ChromeMetrics.ControlSize).padding(
+                start = MessageMetrics.Edge,
+                end = if (data.visuals.withDismissAction) 0.dp else MessageMetrics.Edge,
+            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StatusIcon(icon, when (kind) {
-                AppMessageKind.Default -> StatusSemantic.Info
+                AppMessageKind.Default -> StatusSemantic.Tip
                 AppMessageKind.Success -> StatusSemantic.Success
                 AppMessageKind.Failure, AppMessageKind.Error -> StatusSemantic.Error
                 AppMessageKind.Uncertain -> StatusSemantic.Warning
             }, size = StatusIconMetrics.Notification)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(MessageMetrics.Gap))
             Text(
                 text = data.visuals.message,
                 color = foreground,
                 style = MiuixTheme.textStyles.body2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(vertical = MessageMetrics.Gap),
             )
             data.visuals.actionLabel?.takeIf(String::isNotEmpty)?.let { actionLabel ->
                 TextButton(
                     text = actionLabel,
                     onClick = { scope.launch { data.performAction() } },
-                    modifier = Modifier.padding(start = 12.dp),
+                    modifier = Modifier.padding(start = MessageMetrics.Gap),
                     cornerRadius = SnackbarDefaults.ActionCornerRadius,
                     minWidth = 26.dp,
                     minHeight = 26.dp,
                     colors = ButtonDefaults.textButtonColorsPrimary(
-                        color = if (kind == AppMessageKind.Default) defaults.actionContainerColor
-                        else foreground.copy(alpha = 0.12f),
-                        textColor = if (kind == AppMessageKind.Default) defaults.actionContentColor else foreground,
+                        color = foreground.copy(alpha = 0.12f),
+                        textColor = foreground,
                     ),
                     insideMargin = SnackbarDefaults.ActionInsideMargin,
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp),
                 )
             }
             if (data.visuals.withDismissAction) {
-                Icon(
-                    imageVector = DriftIcons.Clear,
-                    contentDescription = "关闭通知",
-                    tint = appIconTint(),
-                    modifier = Modifier.padding(start = 8.dp).size(20.dp)
-                        .clickable(indication = null, interactionSource = null) {
-                            scope.launch { data.dismiss() }
-                        },
-                )
+                Box(Modifier.size(ChromeMetrics.ControlSize).clickable(
+                    indication = null, interactionSource = null, role = androidx.compose.ui.semantics.Role.Button,
+                ) { scope.launch { data.dismiss() } }, contentAlignment = Alignment.Center) {
+                    Icon(DriftIcons.Clear, "关闭通知", Modifier.size(ChromeMetrics.ToolbarIconSize), tint = foreground)
+                }
             }
         }
     }

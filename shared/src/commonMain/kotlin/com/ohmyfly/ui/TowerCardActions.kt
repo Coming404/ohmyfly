@@ -22,7 +22,6 @@ import com.ohmyfly.catalog.*
 import com.ohmyfly.ui.settings.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 头部来源和时间放在同一胶囊内，选择框按整个头部居中。 */
@@ -218,18 +217,18 @@ internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long
             renderInRootScaffold = true, collapseOnSelection = true)
     }
     if (panel == "result") TowerImportResultSheet(tower) { panel = "" }
-    if (panel == "sources") OverlayBottomSheet(show = true, title = "管理来源", insideMargin = catalogSheetMargin(),
-        onDismissRequest = { panel = "" }, cornerRadius = AppCorners.Sheet) {
-        TowerSources(tower.id, revision) { source -> panel = ""; onSourceImport(source) }
+    if (panel == "sources") CatalogSheet("管理来源", onClose = { panel = "" }) {
+        TowerSources(tower.id, revision) { source ->
+            close(onDismiss = { panel = ""; onSourceImport(source) })
+        }
     }
-    if (panel == "delete") OverlayBottomSheet(show = true, title = "删除塔台", insideMargin = catalogSheetMargin(),
-        onDismissRequest = { panel = "" }, cornerRadius = AppCorners.Sheet) {
+    if (panel == "delete") CatalogSheet("删除塔台", onClose = { panel = "" }) { dismiss ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tower.name, style = catalogInputStyle())
+            Text(tower.displayName, style = catalogInputStyle())
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CatalogTextButton("取消", onClick = { panel = "" }, modifier = Modifier.weight(1f))
+                CatalogTextButton("取消", onClick = dismiss, modifier = Modifier.weight(1f))
                 CatalogAction("确认删除", MirrorIcons.Trash, Modifier.weight(1f), destructive = true) {
-                    panel = ""; onRemove()
+                    close(onDismiss = { panel = ""; onRemove() })
                 }
             }
         }

@@ -121,6 +121,7 @@ internal fun SettingsButton(
         color = MiuixTheme.colorScheme.error, contentColor = MiuixTheme.colorScheme.onError,
     ) else ButtonDefaults.buttonColorsPrimary()
     Button(onClick = com.ohmyfly.ui.hapticClick(onClick), modifier = modifier,
+        indication = com.ohmyfly.ui.appPressIndication(),
         enabled = enabled, colors = colors, minHeight = 48.dp, cornerRadius = AppCorners.Control) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))

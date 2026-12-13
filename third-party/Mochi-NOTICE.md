@@ -7,4 +7,4 @@
 
 ## 塔台导入抽屉
 
-`TowerImportSheet.kt` 与 `TowerImportSheetMotion.kt` 参考上述固定提交的 `MochiSheet.kt`、`MochiSheetState.kt`：悬浮轮廓、按释放速度预测停靠点以及保留速度的弹簧收束。针对当前界面改为内容高度和顶部工具栏下方两档；复用 Miuix `DialogLayout`，使用 Compose 共用的安全区、IME 与嵌套滚动。导入按钮为主题强调色实体胶囊，只有布局采用悬浮方式，不复用导航玻璃材质。
+`TowerImportSheet.kt`、`AppSheetHost.kt` 与 `AppSheetMotion.kt` 参考上述固定提交的 `MochiSheet.kt`、`MochiSheetState.kt`：悬浮轮廓、按释放速度预测停靠点以及保留速度的弹簧收束。针对当前界面改为内容高度和顶部工具栏下方两档；复用 Miuix `DialogLayout`，使用 Compose 共用的安全区、IME 与嵌套滚动。导入按钮为主题强调色实体胶囊，只有布局采用悬浮方式，不复用导航玻璃材质。

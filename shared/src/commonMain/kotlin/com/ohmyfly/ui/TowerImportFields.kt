@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
@@ -53,26 +54,46 @@ internal fun TowerImportTabs(draft: TowerImportDraft) {
     }
 }
 
-// 名称沿用当前业务的 256 字符边界，不引入原型中用于演示的截断规则。
+// 按分类重建输入法编辑会话，避免上一栏的组合文字写入切换后的名称。
 @Composable
-internal fun TowerImportName(draft: TowerImportDraft) {
+internal fun TowerImportName(draft: TowerImportDraft, canMerge: Boolean, enabled: Boolean) {
     val colors = MiuixTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = TowerImportMetrics.TouchSize)
-        .clip(AppCorners.shape(AppCorners.Input)).background(LocalAppSurfaceColors.current.page)
-        .padding(TowerImportMetrics.ContentInset), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
-        Text("塔台名称", fontSize = TowerImportMetrics.LabelSize, fontWeight = FontWeight.SemiBold)
-        BasicTextField(value = draft.name, onValueChange = { draft.name = it; draft.failure = null },
-            modifier = Modifier.weight(1f).semantics { contentDescription = "塔台名称，选填" },
-            enabled = !draft.reading, singleLine = true, cursorBrush = SolidColor(colors.primary),
-            textStyle = catalogInputStyle().copy(color = colors.onSurface),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), decorationBox = { field ->
-                Box {
-                    if (draft.name.isEmpty()) Text("选填，留空自动命名", fontSize = TowerImportMetrics.LabelSize,
-                        color = colors.onSurfaceVariantSummary)
-                    field()
-                }
-            })
+    val nameKey = draft.nameKey
+    val label = if (draft.merge) "合并后名称" else "塔台名称"
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap),
+        verticalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
+        key(nameKey) {
+            BasicTextField(
+                value = draft.name,
+                onValueChange = { draft.updateName(nameKey, it) },
+                modifier = Modifier.weight(1f).widthIn(min = TowerImportMetrics.NameFieldMinWidth)
+                    .clip(AppCorners.shape(AppCorners.Input)).background(LocalAppSurfaceColors.current.page)
+                    .semantics { contentDescription = "$label，选填" },
+                enabled = enabled, singleLine = true, cursorBrush = SolidColor(colors.primary),
+                textStyle = catalogInputStyle().copy(color = colors.onSurface),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                decorationBox = { field ->
+                    Box(Modifier.fillMaxWidth().heightIn(min = TowerImportMetrics.TouchSize)
+                        .padding(horizontal = TowerImportMetrics.ContentInset, vertical = TowerImportMetrics.CompactGap),
+                        contentAlignment = Alignment.CenterStart) {
+                        if (draft.name.isEmpty()) Text("$label（选填）", fontSize = TowerImportMetrics.LabelSize,
+                            color = colors.onSurfaceVariantSummary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        field()
+                    }
+                },
+            )
+        }
+        if (canMerge) {
+            Row(Modifier.heightIn(min = TowerImportMetrics.TouchSize)
+                .toggleable(draft.merge, enabled = enabled, role = Role.Switch,
+                    onValueChange = hapticChange { draft.merge = it; draft.failure = null }),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
+                Text("合并塔台", fontSize = TowerImportMetrics.LabelSize, fontWeight = FontWeight.Medium)
+                Switch(checked = draft.merge, onCheckedChange = null, enabled = enabled,
+                    modifier = Modifier.clearAndSetSemantics {})
+            }
+        }
     }
 }
 

@@ -1,8 +1,6 @@
 // 底部工具栏只持有批量操作；顶部取消与全选由页面顶栏持有。
 package com.ohmyfly.ui
 
-import com.ohmyfly.shapes.AppCorners
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,7 +11,6 @@ import com.ohmyfly.settings.AppSettings
 import com.ohmyfly.subscription.SubscriptionMirrorSettings
 import com.ohmyfly.ui.settings.MirrorIcons
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 
 @Composable
 internal fun CatalogSelectionHost(
@@ -30,11 +27,6 @@ internal fun CatalogSelectionHost(
     var failure by remember { mutableStateOf<String?>(null) }
     val messages = LocalAppMessages.current
     val count = if (mode == CatalogSelectionMode.Nodes) nodeIds.size else towerIds.size
-    val finish: (Boolean, String) -> Unit = { ok, text ->
-        busy = false
-        if (ok) { messages.show(AppMessageKind.Success, text); sheet = ""; onDone() }
-        else failure = text
-    }
     CatalogSelectionToolbar(mode, modifier = toolbarModifier, embedded = embedded, enabled = count > 0 && !busy,
         onSpeed = { messages.show(AppMessageKind.Default, "测速功能尚未开放") },
         onToggle = { sheet = "toggle"; failure = null }, onMove = { sheet = "move" },
@@ -43,14 +35,21 @@ internal fun CatalogSelectionHost(
             try {
                 val mirrors = SubscriptionMirrorSettings(settings.mirrorEnabled, settings.mirrors, settings.selectedMirrorId)
                 appCatalog.refreshTowers(towerIds, settings.subscription, mirrors)
-                finish(true, "所选塔台已加入同步队列")
+                messages.show(AppMessageKind.Success, "所选塔台已加入同步队列")
+                onDone()
             } catch (_: Exception) { messages.show(AppMessageKind.Failure, "同步未加入队列，请稍后重试") }
         })
     if (sheet == "share") CatalogShareSheet(nodeIds, onClose = { sheet = "" })
     if (sheet == "move") FlightGroupMove(nodeIds, onMoved = { sheet = ""; onDone() }, onClose = { sheet = "" })
-    if (sheet == "toggle" || sheet == "delete") OverlayBottomSheet(show = true, insideMargin = catalogSheetMargin(),
+    if (sheet == "toggle" || sheet == "delete") CatalogSheet(
         title = if (sheet == "toggle") "启停 $count 个航班" else "删除 $count 个${if (mode == CatalogSelectionMode.Nodes) "航班" else "塔台"}",
-        onDismissRequest = { if (!busy) sheet = "" }, cornerRadius = AppCorners.Sheet) {
+        onClose = { sheet = "" }, busy = busy,
+    ) { dismiss ->
+        val finish: (Boolean, String) -> Unit = { ok, text ->
+            busy = false
+            if (ok) { messages.show(AppMessageKind.Success, text); close(onDismiss = { sheet = ""; onDone() }) }
+            else failure = text
+        }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             failure?.let { CatalogNotice(it) }
             if (sheet == "toggle") {
@@ -68,7 +67,7 @@ internal fun CatalogSelectionHost(
                     else appCatalog.removeTowers(towerIds, finish)
                 }
             }
-            CatalogTextButton("取消", enabled = !busy, onClick = hapticClick { sheet = "" })
+            CatalogTextButton("取消", enabled = !busy, onClick = hapticClick(dismiss))
         }
     }
 }

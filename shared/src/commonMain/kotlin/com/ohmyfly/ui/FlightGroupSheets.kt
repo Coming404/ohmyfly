@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.ohmyfly.catalog.*
 import com.ohmyfly.ui.settings.MirrorIcons
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 
 @Composable
 internal fun FlightGroupEditor(group: CatalogGroup?, groups: List<CatalogGroup>, onClose: () -> Unit) {
@@ -22,16 +21,15 @@ internal fun FlightGroupEditor(group: CatalogGroup?, groups: List<CatalogGroup>,
     var busy by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val messages = LocalAppMessages.current
-    val submit: (String) -> Unit = { action ->
-        busy = true; failure = null
-        appCatalog.changeGroup(action, group?.id ?: 0, name.trim()) { success, text ->
-            busy = false
-            if (success) { messages.show(AppMessageKind.Success, text); onClose() }
-            else failure = text
+    CatalogSheet(if (group == null) "新建分组" else "管理分组", onClose, busy = busy) { dismiss ->
+        val submit: (String) -> Unit = { action ->
+            busy = true; failure = null
+            appCatalog.changeGroup(action, group?.id ?: 0, name.trim()) { success, text ->
+                busy = false
+                if (success) { messages.show(AppMessageKind.Success, text); dismiss() }
+                else failure = text
+            }
         }
-    }
-    OverlayBottomSheet(show = true, insideMargin = catalogSheetMargin(), title = if (group == null) "新建分组" else "管理分组",
-        onDismissRequest = { if (!busy) onClose() }, cornerRadius = AppCorners.Sheet) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextField(value = name, textStyle = catalogInputStyle(), onValueChange = { name = it; failure = null }, label = "分组名称",
                 singleLine = true, enabled = !busy, cornerRadius = AppCorners.Input)
@@ -53,7 +51,7 @@ internal fun FlightGroupEditor(group: CatalogGroup?, groups: List<CatalogGroup>,
                     if (deleting) submit("groupDelete") else deleting = true
                 }
             }
-            CatalogTextButton("取消", enabled = !busy, onClick = hapticClick(onClose))
+            CatalogTextButton("取消", enabled = !busy, onClick = hapticClick(dismiss))
         }
     }
 }
@@ -64,16 +62,15 @@ internal fun FlightGroupMove(nodeIds: Set<Long>, onMoved: () -> Unit, onClose: (
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     val messages = LocalAppMessages.current
-    val move: (Long) -> Unit = { id ->
-        busy = true; failure = null
-        appCatalog.changeGroup("groupMove", id, nodeIds = nodeIds) { success, text ->
-            busy = false
-            if (success) { messages.show(AppMessageKind.Success, text); onMoved() }
-            else failure = text
+    CatalogSheet("移动 ${nodeIds.size} 个航班", onClose, busy = busy) { dismiss ->
+        val move: (Long) -> Unit = { id ->
+            busy = true; failure = null
+            appCatalog.changeGroup("groupMove", id, nodeIds = nodeIds) { success, text ->
+                busy = false
+                if (success) { messages.show(AppMessageKind.Success, text); close(onDismiss = onMoved) }
+                else failure = text
+            }
         }
-    }
-    OverlayBottomSheet(show = true, insideMargin = catalogSheetMargin(), title = "移动 ${nodeIds.size} 个航班",
-        onDismissRequest = { if (!busy) onClose() }, cornerRadius = AppCorners.Sheet) {
         Column(Modifier.fillMaxWidth().heightIn(max = LocalWindowInfo.current.containerDpSize.height * 0.65f)
             .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             failure?.let { CatalogNotice(it) }
@@ -82,7 +79,7 @@ internal fun FlightGroupMove(nodeIds: Set<Long>, onMoved: () -> Unit, onClose: (
             state.groups.groups.forEach { group ->
                 CatalogAction(group.name, DriftIcons.Nodes, Modifier.fillMaxWidth(), enabled = !busy) { move(group.id) }
             }
-            CatalogTextButton("取消", enabled = !busy, onClick = hapticClick(onClose))
+            CatalogTextButton("取消", enabled = !busy, onClick = hapticClick(dismiss))
         }
     }
 }

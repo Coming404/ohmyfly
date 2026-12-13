@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.ohmyfly.ui.settings.SettingsIcons
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -27,16 +26,12 @@ proxies:
     port: 1080
 """.trimIndent()
 
-/** 提示与成功状态只用图标文字，错误和警告由既有 CatalogNotice 呈现。 */
+/** 示例和文件行保持轻量，输入结果由带背景的提示卡承载。 */
 @Composable
-internal fun TowerImportMessage(text: String, semantic: StatusSemantic = StatusSemantic.Info) {
+internal fun TowerImportMessage(text: String, semantic: StatusSemantic = StatusSemantic.Tip) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
-        StatusIcon(when (semantic) {
-            StatusSemantic.Success -> DriftIcons.Check
-            StatusSemantic.Pending -> SettingsIcons.Timer
-            else -> SettingsIcons.Hint
-        }, semantic, description = null)
+        StatusIcon(semantic)
         Text(text, fontSize = TowerImportMetrics.HintSize, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
     }
 }

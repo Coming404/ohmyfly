@@ -1,7 +1,7 @@
 // 航班筛选由目录会话持有，抽屉关闭不改变条件，设置页导入规则保持独立。
 package com.ohmyfly.ui
 
-import com.ohmyfly.shapes.AppCorners
+import androidx.compose.animation.core.animateFloatAsState
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,7 +21,6 @@ import com.ohmyfly.ui.settings.SettingsIcons
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 
 @Composable
 internal fun FlightFilterAction(onClick: () -> Unit) {
@@ -33,19 +32,27 @@ internal fun FlightFilterAction(onClick: () -> Unit) {
     )
 }
 
+private const val CompactHeight = 0.42f
+private const val ExpandedHeight = 0.72f
+
+/** 收起后重新打开回到紧凑档，输入框聚焦和手动展开共用高度动画。 */
 @Composable
 internal fun FlightFilterSheet(show: Boolean, onClose: () -> Unit) {
+    if (!show) return
     val state by appCatalog.state.collectAsState()
     var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(show) { if (show) expanded = false }
+    val target = if (expanded) ExpandedHeight else CompactHeight
+    val fraction = if (LocalAppMotionAllowed.current) {
+        animateFloatAsState(target, AppPageSpring, label = "航班筛选高度").value
+    } else target
     val height = LocalWindowInfo.current.containerDpSize.height
     val filter = state.flightFilter
-    OverlayBottomSheet(
-        show = show, title = "航班筛选", onDismissRequest = onClose, insideMargin = catalogSheetMargin(),
+    CatalogSheet(
+        title = "航班筛选", onClose = onClose,
         startAction = { CatalogTextButton(text = "重置", onClick = hapticClick { appCatalog.updateFlightFilter(FlightFilter()) }) },
-        endAction = { CatalogTextButton(text = "关闭", onClick = hapticClick(onClose)) }, cornerRadius = AppCorners.Sheet,
+        endAction = { dismiss -> CatalogTextButton(text = "关闭", onClick = hapticClick(dismiss)) },
     ) {
-        Column(Modifier.fillMaxWidth().height(height * if (expanded) 0.72f else 0.42f)) {
+        Column(Modifier.fillMaxWidth().height(height * fraction)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(when {
                     !state.ready -> "正在读取航班…"

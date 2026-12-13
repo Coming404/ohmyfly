@@ -29,7 +29,8 @@ class AppNavTransitionTest {
         assertSame(motion.commit, motion.cancel)
         val spec = motion.programmatic as NavSettleSpec.Spring
         assertTrue(spec.dampingRatio in 0f..0.99f)
-        assertEquals(400f / (AppNavigationDurationMultiplier * AppNavigationDurationMultiplier), spec.stiffness, 0.001f)
+        assertEquals(AppPageSpring.dampingRatio, spec.dampingRatio)
+        assertEquals(AppPageSpring.stiffness, spec.stiffness)
         assertTrue(!spec.clampOvershoot)
     }
 
@@ -91,8 +92,9 @@ class AppNavTransitionTest {
         val pushSamples = (0..1000).map { push.getValueFromNanos(it * 1_000_000L) }
         val popSamples = (0..1000).map { pop.getValueFromNanos(it * 1_000_000L) }
         val overshoot = pushSamples.max() - 1f
-        assertTrue(overshoot in 0.025f..0.05f)
-        assertTrue(pushSamples.indexOf(pushSamples.max()) in 270..340)
+        assertTrue(overshoot in 0.05f..0.06f)
+        assertTrue(pushSamples.indexOf(pushSamples.max()) in 200..230)
+        assertTrue(pageStretch(overshoot) in 0.025f..0.03f)
         assertEquals(overshoot, -popSamples.min(), 0.0001f)
         assertTrue(appNavTranslationX(overshoot, 360, false) < -9f)
         assertEquals(1f, pushSamples.last())

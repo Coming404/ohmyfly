@@ -1,5 +1,7 @@
 ## 鸣谢
 
+- [Google Material Icons](https://github.com/google/material-design-icons/blob/master/src/action/lightbulb/materialiconsoutlined/24px.svg)：提示灯泡采用 24px 线框图标，转换为 Compose 矢量路径。遵循 [Apache-2.0](third-party/licenses/glass-Apache-2.0.txt)。
+
 - [Kyant Shapes 1.2.1](https://github.com/Kyant0/Shapes/tree/1.2.1)：导航外壳与选中镜片复用其连续曲率路径，折射和高光直接读取该路径控制点；Apache-2.0，形状接入说明见 [ui-shapes](ui-shapes/README.md)。
 
 - [Tower](https://github.com/pengchujin/tower/tree/78abbbc9f171bb3b265e012ce619e10c8cd5d800)：订阅状态行、节点公告中的流量与到期信息提取参考其元信息优先级，适配为 Kotlin 共享逻辑和双端本地日期解析；MIT 许可证见 [Tower-MIT.txt](third-party/licenses/Tower-MIT.txt)。

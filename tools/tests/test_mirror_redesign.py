@@ -77,8 +77,10 @@ class MirrorRedesignTests(unittest.TestCase):
         self.assertIn('MirrorLatencyBand.Fast', runner)
         self.assertIn('MirrorLatencyBand.Moderate', runner)
         self.assertIn('MirrorLatencyBand.Slow', runner)
-        self.assertIn('springAnimateToPage(targetPage)', app)
-        self.assertIn('else pagerState.scrollToPage(targetPage)', app)
+        pager = (SOURCE / 'commonMain/kotlin/com/ohmyfly/ui/CatalogPager.kt').read_text()
+        self.assertIn('targetPage = destination.ordinal', app)
+        self.assertIn('if (motionAllowed) state.animatePage(targetPage)', pager)
+        self.assertIn('else state.scrollToPage(targetPage)', pager)
 
     def test_disabled_controls_and_empty_list_enable(self):
         page = (UI / 'MirrorSettingsPage.kt').read_text()

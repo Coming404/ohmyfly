@@ -2,7 +2,6 @@
 package com.ohmyfly.ui
 
 import com.ohmyfly.catalog.CatalogExportResult
-import com.ohmyfly.shapes.AppCorners
 import com.ohmyfly.ui.settings.MirrorDialog
 import com.ohmyfly.ui.settings.MirrorIcons
 
@@ -17,7 +16,6 @@ import com.ohmyfly.ui.settings.SettingsIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 
 @Composable
 internal fun CatalogShareSheet(ids: Set<Long>, onClose: () -> Unit, onChecksUpdated: () -> Unit = {}) {
@@ -54,13 +52,13 @@ internal fun CatalogShareSheet(ids: Set<Long>, onClose: () -> Unit, onChecksUpda
             }
         }
     }
-    OverlayBottomSheet(show = true, insideMargin = catalogSheetMargin(), title = "分享 ${ids.size} 个航班", onDismissRequest = { if (!busy) onClose() }, cornerRadius = AppCorners.Sheet) {
+    CatalogSheet("分享 ${ids.size} 个航班", onClose, busy = busy) { dismiss ->
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             notice?.let { CatalogNotice(it, if (failed) CatalogNoticeKind.Error else CatalogNoticeKind.Success) }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             CatalogAction("导出 YAML 文件", SettingsIcons.Backup, Modifier.fillMaxWidth(), enabled = !busy && ids.isNotEmpty()) { export(true, null) }
             CatalogAction("复制 YAML", SettingsIcons.Backup, Modifier.fillMaxWidth(), enabled = !busy && ids.isNotEmpty()) { export(false, null) }
-            CatalogTextButton("完成", enabled = !busy, onClick = hapticClick(onClose))
+            CatalogTextButton("完成", enabled = !busy, onClick = hapticClick(dismiss))
         }
     }
     MirrorDialog(

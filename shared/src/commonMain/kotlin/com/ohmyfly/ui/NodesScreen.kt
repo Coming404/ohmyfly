@@ -53,7 +53,7 @@ private fun FlightLibraryList(listState: LazyListState, catalog: CatalogState, s
     val count = catalog.matchCount ?: 0
     val hasStatus = catalog.failure != null || !catalog.ready || catalog.matchCount == null || catalog.measurementsFailure != null
     val searchVisibility = rememberSearchVisibility(searchState.expanded)
-    val searchOpen = searchVisibility.currentState || searchVisibility.targetState
+    val searchOpen = searchVisibility.targetState || !searchVisibility.isIdle
     val headerCount = 1 + (if (searchOpen) 1 else 0) + (if (hasStatus) 1 else 0)
     LaunchedEffect(searchState.focusRequested, searchActive) {
         if (searchState.focusRequested && searchActive) listState.scrollToItem(0)

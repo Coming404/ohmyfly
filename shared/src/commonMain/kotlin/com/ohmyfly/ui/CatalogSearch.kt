@@ -9,8 +9,11 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
 import top.yukonga.miuix.kmp.basic.SearchBar
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -33,9 +36,20 @@ internal fun CatalogSearchVisibility(
     visibility: androidx.compose.animation.core.MutableTransitionState<Boolean>,
     content: @Composable (Boolean) -> Unit,
 ) {
-    AnimatedVisibility(visibleState = visibility,
-        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()) {
+    val motion = LocalAppMotionAllowed.current
+    val anchor = TransformOrigin(0.5f, 0f)
+    val compactScale = 0.94f
+    AnimatedVisibility(
+        visibleState = visibility,
+        enter = if (motion) {
+            expandVertically(AppControlSizeSpring, expandFrom = Alignment.Top) +
+                scaleIn(AppControlSpring, initialScale = compactScale, transformOrigin = anchor)
+        } else EnterTransition.None,
+        exit = if (motion) {
+            shrinkVertically(AppControlSizeSpring, shrinkTowards = Alignment.Top) +
+                scaleOut(AppControlSpring, targetScale = compactScale, transformOrigin = anchor)
+        } else ExitTransition.None,
+    ) {
         // 等输入框尺寸稳定后再聚焦，避免键盘与展开动画争抢布局。
         content(visibility.isIdle && visibility.currentState)
     }

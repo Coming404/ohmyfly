@@ -16,17 +16,16 @@ import com.ohmyfly.subscription.validateSubscriptionUrl
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 
 
 @Composable
 internal fun TowerEditSheet(tower: CatalogTower, store: CatalogStore, onClose: () -> Unit) {
-    var name by remember(tower.id) { mutableStateOf(tower.displayName) }
+    // 卡片上的历史编号仅用于区分同名塔台，编辑时使用原始名称。
+    var name by remember(tower.id) { mutableStateOf(tower.name.ifBlank { tower.displayName }) }
     var address by remember(tower.id) { mutableStateOf(tower.address) }
     var failure by remember(tower.id) { mutableStateOf<String?>(null) }
     var saving by remember(tower.id) { mutableStateOf(false) }
-    OverlayBottomSheet(show = true, title = "编辑塔台", insideMargin = catalogSheetMargin(),
-        onDismissRequest = { if (!saving) onClose() }, cornerRadius = AppCorners.Sheet) {
+    CatalogSheet("编辑塔台", onClose, busy = saving) { dismiss ->
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("塔台名称", style = catalogInputStyle())
             TextField(value = name, onValueChange = { name = it; failure = null },
@@ -53,13 +52,13 @@ internal fun TowerEditSheet(tower: CatalogTower, store: CatalogStore, onClose: (
                             saving = true
                             store.updateTower(tower.id, if (tower.sourceKind == "http") address.trim() else tower.address, title) { ok, message ->
                                 saving = false
-                                if (ok) onClose() else failure = message
+                                if (ok) dismiss() else failure = message
                             }
                         }
                     }
                 },
             )
-            CatalogTextButton("取消", enabled = !saving, onClick = hapticClick(onClose), modifier = Modifier.fillMaxWidth())
+            CatalogTextButton("取消", enabled = !saving, onClick = hapticClick(dismiss), modifier = Modifier.fillMaxWidth())
         }
     }
 }

@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -26,7 +25,6 @@ import com.ohmyfly.catalog.selectionIds
 import com.ohmyfly.mirror.MirrorProbe
 import com.ohmyfly.mirror.createMirrorTransport
 import kotlinx.coroutines.*
-import kotlin.coroutines.coroutineContext
 import com.ohmyfly.settings.AppSettings
 import com.ohmyfly.settings.MaterialMode
 import com.ohmyfly.settings.SettingsSession
@@ -44,7 +42,6 @@ import top.yukonga.miuix.kmp.blur.progressiveBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
-import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 private val subscriptionTowerStore get() = com.ohmyfly.catalog.appCatalog
 
@@ -92,7 +89,6 @@ private fun AppContent(
         ),
     ) { mutableStateOf(AppDestination.Overview) }
     val navScope = rememberCoroutineScope()
-    val motionAllowed = LocalAppMotionAllowed.current
     val mirrorRunner = remember(settingsSession, navScope) {
         MirrorProbeRunner(MirrorProbe(createMirrorTransport()), navScope)
     }
@@ -104,17 +100,6 @@ private fun AppContent(
         initialPage = destinations.indexOf(destination).coerceAtLeast(0),
         pageCount = { destinations.size },
     )
-    LaunchedEffect(destination, motionAllowed) {
-        val targetPage = destinations.indexOf(destination)
-        if (pagerState.settledPage != targetPage) {
-            if (motionAllowed) {
-                val systemMotionScale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-                withContext(object : MotionDurationScale {
-                    override val scaleFactor = systemMotionScale * AppNavigationDurationMultiplier
-                }) { pagerState.springAnimateToPage(targetPage) }
-            } else pagerState.scrollToPage(targetPage)
-        }
-    }
     val settingsStack = rememberNavBackStack<SettingsPage>(SettingsPage.Home)
     val settingsPage = settingsStack.last() as SettingsPage
     var mirrorEditorBack by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -419,6 +404,7 @@ private fun AppPager(
     val pageStateHolder = rememberSaveableStateHolder()
     CatalogPager(
         state = pagerState,
+        targetPage = destination.ordinal,
         modifier = Modifier.fillMaxSize(),
     ) { page ->
         val searchActive = AppDestination.entries[page] == destination &&

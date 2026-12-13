@@ -48,7 +48,7 @@ internal fun CatalogSelectionToolbar(
     if (embedded) {
         Row(modifier.fillMaxWidth().heightIn(min = ChromeMetrics.NavigationHeight)
             .padding(ChromeMetrics.NavigationIndicatorInset), verticalAlignment = Alignment.CenterVertically,
-            content = actions)
+            content = { ToolbarPressFeedback { actions() } })
         return
     }
     Box(Modifier.fillMaxWidth().padding(horizontal = ChromeMetrics.NavigationOuterInset),
@@ -59,7 +59,7 @@ internal fun CatalogSelectionToolbar(
                 .then(modifier).heightIn(min = ChromeMetrics.NavigationHeight)
                 .padding(ChromeMetrics.NavigationIndicatorInset),
             verticalAlignment = Alignment.CenterVertically,
-        ) { actions() }
+        ) { ToolbarPressFeedback { actions() } }
     }
 }
 

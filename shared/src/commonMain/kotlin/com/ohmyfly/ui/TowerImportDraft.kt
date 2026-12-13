@@ -15,8 +15,18 @@ internal class TowerImportDraft(target: CatalogTower?) {
     val textEditor = TextFieldState()
     val urls: String get() = urlEditor.text.toString()
     val text: String get() = textEditor.text.toString()
-    var name by mutableStateOf(target?.name.orEmpty())
+    // 分类名用于各自的来源，合并名只属于本次导入的父塔台。
+    private val names = mutableStateMapOf(mode to target?.name.orEmpty())
     var merge by mutableStateOf(false)
+    val nameKey: String get() = if (merge) "merged" else mode
+    val name: String get() = names[nameKey].orEmpty()
+    val mergedName: String get() = if (merge) name.trim() else ""
+
+    // 输入法可能在切换分类之后才提交上一栏的组合文字。
+    fun updateName(key: String, value: String) {
+        names[key] = value
+        if (nameKey == key) failure = null
+    }
     var files by mutableStateOf<List<SubscriptionFileSelection>>(emptyList())
     var reading by mutableStateOf(false)
     var failure by mutableStateOf<String?>(null)
@@ -27,8 +37,7 @@ internal class TowerImportDraft(target: CatalogTower?) {
 
     fun inputs(settings: SubscriptionSettings, target: CatalogTower?): List<CatalogImportSource> {
         val result = mutableListOf<CatalogImportSource>()
-        val title = name.trim()
-        require(title.length <= 256) { "名称最多 256 字符" }
+        require(mergedName.length <= 256) { "名称最多 256 字符" }
         val urls = cleanTowerInput(this.urls)
         val text = cleanTowerInput(this.text)
         if (urls.isNotBlank()) {
@@ -56,6 +65,7 @@ internal class TowerImportDraft(target: CatalogTower?) {
                 result += CatalogImportSource(newBodyAddress("text"), "节点链接") { SubscriptionBody("节点链接", content, "text") }
             }
         }
+        val linkCount = result.size
         require(files.size <= if (target == null) settings.fileLimit else 1) { "所选文件超过数量上限" }
         files.forEach { file ->
             result += CatalogImportSource(newBodyAddress("file"), file.name) {
@@ -70,12 +80,24 @@ internal class TowerImportDraft(target: CatalogTower?) {
         }
         require(result.isNotEmpty()) { "请添加来源" }
         require(target == null || result.size == 1) { "重新导入需选择一个对应来源" }
-        if (title.isEmpty() || merge && target == null) return result
-        return result.mapIndexed { index, source ->
-            val sourceName = if (result.size == 1) title else "$title ${index + 1}"
+        // 同一批次可混合三类来源，名称与序号只在各自的分类内生效。
+        result.applyNames("url", 0, linkCount)
+        result.applyNames("file", linkCount, files.size)
+        result.applyNames("text", linkCount + files.size, result.size - linkCount - files.size)
+        return result
+    }
+
+    // 同时更新目录记录和延迟读取的正文名，避免文件解析后写回旧名。
+    private fun MutableList<CatalogImportSource>.applyNames(category: String, start: Int, count: Int) {
+        val title = names[category].orEmpty().trim()
+        if (title.isEmpty() || count == 0) return
+        for (index in 0 until count) {
+            val sourceName = if (count == 1) title else "$title ${index + 1}"
+            require(sourceName.length <= 256) { "名称含序号最多 256 字符" }
+            val source = this[start + index]
             val read = source.read
-            if (read == null) source.copy(name = sourceName)
-            else source.copy(name = sourceName, read = { read().copy(name = sourceName) })
+            this[start + index] = if (read == null) source.copy(name = sourceName)
+                else source.copy(name = sourceName, read = { read().copy(name = sourceName) })
         }
     }
 }

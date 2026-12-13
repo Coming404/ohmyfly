@@ -1,7 +1,6 @@
 // 顶栏控件沿用系统安全区，滚动内容不再被整条状态栏遮罩覆盖。
 package com.ohmyfly.ui
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -143,7 +142,7 @@ internal fun HeaderAction(
             contentAlignment = Alignment.Center,
         ) {
             ChromeSurface(backdrop, Modifier.size(ChromeMetrics.ToolbarButtonSize)) {
-                Box(Modifier.size(ChromeMetrics.ToolbarButtonSize).indication(interaction, LocalIndication.current),
+                Box(Modifier.size(ChromeMetrics.ToolbarButtonSize).indication(interaction, appPressIndication(compact = true)),
                     contentAlignment = Alignment.Center) {
                     Icon(
                         icon,
@@ -174,7 +173,7 @@ internal fun HeaderTextAction(
         contentAlignment = Alignment.Center,
     ) {
         ChromeSurface(backdrop) {
-        Row(Modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize).indication(interaction, LocalIndication.current)
+        Row(Modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize).indication(interaction, appPressIndication(compact = true))
             .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap)) {
             Icon(icon, label, Modifier.size(ChromeMetrics.ToolbarIconSize), tint = if (enabled) tint else tint.copy(alpha = 0.38f))

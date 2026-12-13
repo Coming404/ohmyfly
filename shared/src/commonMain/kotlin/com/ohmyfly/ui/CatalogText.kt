@@ -7,10 +7,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Button
@@ -29,12 +25,6 @@ internal object CatalogTextSizing {
     val Body = TextAutoSize.StepBased(13.sp, 15.sp, 0.5.sp)
 }
 
-// 仅保留 Home 指示条等系统栏安全区；键盘高度由 OverlayBottomSheet 默认 imePadding 消费一次。
-@Composable
-internal fun catalogSheetMargin(): DpSize = DpSize(
-    16.dp, WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 12.dp,
-)
-
 @Composable
 internal fun catalogInputStyle() = MiuixTheme.textStyles.main.copy(fontSize = 15.sp)
 
@@ -48,6 +38,7 @@ internal fun CatalogTextButton(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
 ) {
     Button(onClick = onClick, modifier = modifier, enabled = enabled, colors = colors,
+        indication = appPressIndication(),
         minWidth = 0.dp, minHeight = 44.dp,
         insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp), cornerRadius = AppCorners.Control) {
         Text(text, style = MiuixTheme.textStyles.button, autoSize = CatalogTextSizing.Button,

@@ -1,16 +1,38 @@
-// 抽屉使用一个连续位移控制高度；开合采用定时曲线，手势释放保留速度。
+// 共用抽屉位移和释放速度，导入页额外支持内容高度与最大高度两个停靠点。
 package com.ohmyfly.ui
 
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
+private const val ProjectionSeconds = 0.18f
+
+/** 尺寸过冲只拉伸可见层，底边固定。表单的实际高度和编辑区仍由同一偏移决定。 */
+internal fun Modifier.sheetPosition(motion: AppSheetMotion, bottomPx: Float): Modifier = graphicsLayer {
+    val shift = motion.offset
+    // 退场途中筛选高度和键盘仍可能变化，按当前布局将已走完的比例换回像素。
+    translationY = if (motion.closing) (size.height + bottomPx) * (1f - motion.presence)
+        else shift.coerceAtLeast(0f)
+    alpha = if (motion.initialized) 1f else 0f
+    transformOrigin = TransformOrigin(0.5f, 1f)
+    scaleY = 1f + pageStretch((-shift - motion.span) / size.height.coerceAtLeast(1f))
+}
+
+/** 动画随抽屉退出组合而取消。 */
+@Composable
+internal fun rememberSheetMotion(): AppSheetMotion {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { AppSheetMotion(scope) }
+}
+
 @Stable
-internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
+internal class AppSheetMotion(private val scope: CoroutineScope) {
     var offset by mutableFloatStateOf(0f)
         private set
     var expanded by mutableStateOf(false)
@@ -36,16 +58,15 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
 
     // 高度由实际内容和可见视口决定；键盘改变视口时保留当前停靠档。
     fun updateBounds(fit: Float, maximum: Float, hiddenOffset: Float, motion: Boolean) {
+        if (closing) return
         span = (maximum - fit).coerceAtLeast(0f)
         hidden = hiddenOffset
         motionAllowed = motion
         if (!initialized) {
             offset = hidden
             initialized = true
-            animate(0f, specification = TowerImportMetrics.opening())
-        } else if (!dragging && !closing && backStart == null) {
-            animate(if (expanded) -span else 0f, specification = TowerImportMetrics.resizing())
         }
+        if (!dragging && backStart == null) animate(if (expanded) -span else 0f)
     }
 
     // 位移同步写入，手指移动不排队启动协程。
@@ -63,7 +84,7 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
     fun settle(velocity: Float, onDismiss: () -> Unit) {
         if (closing || !dragging) return
         dragging = false
-        val projected = offset + velocity * TowerImportMetrics.ProjectionSeconds
+        val projected = offset + velocity * ProjectionSeconds
         val target = listOf(-span, 0f, hidden).minBy { abs(it - projected) }
         if (target == hidden) close(onDismiss, velocity)
         else {
@@ -76,7 +97,7 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
         if (closing) return
         dragging = false
         expanded = !expanded
-        animate(if (expanded) -span else 0f, specification = TowerImportMetrics.resizing())
+        animate(if (expanded) -span else 0f)
     }
 
     // 预测返回与抽屉拖拽共享位移，取消时回到原停靠档。
@@ -100,27 +121,29 @@ internal class TowerImportSheetMotion(private val scope: CoroutineScope) {
         offset = offset.coerceAtLeast(0f)
         closing = true
         dragging = false
-        animate(hidden + closingExpansion, velocity, TowerImportMetrics.closing(), onDismiss)
+        animate(hidden + closingExpansion, velocity.coerceAtLeast(0f), onDismiss)
     }
 
-    private fun animate(
-        target: Float, velocity: Float = 0f,
-        specification: AnimationSpec<Float> = TowerImportMetrics.spring(), finished: () -> Unit = {},
-    ) {
-        // 内容测量与键盘布局可能重复报告同一停靠点，继续现有动画而不重置速度。
-        if (animation?.isActive == true && animationTarget == target) return
+    // 以当前行程归一化位移和速度，使不同屏幕密度、键盘高度下的收稳时间一致。
+    private fun animate(target: Float, velocity: Float = 0f, finished: () -> Unit = {}) {
+        if (motionAllowed && animation?.isActive == true && animationTarget == target && !closing) return
         animation?.cancel()
         animationTarget = target
-        if (offset == target) {
+        val start = offset
+        val distance = target - start
+        if (!motionAllowed || distance == 0f) {
+            offset = target
             finished()
             return
         }
         animation = scope.launch {
-            if (motionAllowed) {
-                Animatable(offset).animateTo(target, specification, initialVelocity = velocity) {
-                    offset = value
-                }
-            } else offset = target
+            val progress = Animatable(0f)
+            // 退场第一次触及屏外就结束，避免遮罩和底边再次闪回。
+            if (closing) progress.updateBounds(upperBound = 1f)
+            progress.animateTo(1f, AppPageSpring, initialVelocity = velocity / distance) {
+                offset = start + distance * value
+            }
+            offset = target
             finished()
         }
     }

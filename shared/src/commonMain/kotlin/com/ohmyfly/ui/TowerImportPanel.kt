@@ -3,7 +3,6 @@ package com.ohmyfly.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalFocusManager
@@ -31,7 +30,7 @@ internal fun TowerImportPanel(
         action = { close ->
             Button(onClick = hapticClick {
                 try {
-                    onSubmit(draft.inputs(settings, target), draft.name.trim(), draft.merge && target == null, target?.id)
+                    onSubmit(draft.inputs(settings, target), draft.mergedName, draft.merge && target == null, target?.id)
                     submitted = true
                     focus.clearFocus()
                     messages.show(AppMessageKind.Success,
@@ -50,19 +49,14 @@ internal fun TowerImportPanel(
         },
     ) { motion, toggleExpanded ->
         if (target == null) TowerImportTabs(draft)
-        TowerImportName(draft)
+        if (draft.mode != "crawl") TowerImportName(draft, canMerge = target == null, enabled = !draft.reading && !submitted)
         when (draft.mode) {
             "file" -> TowerImportFiles(draft, settings, replacing = target != null)
             "crawl" -> TowerImportUnavailable()
             else -> TowerImportEditor(draft, motion, settings.maxMiB, toggleExpanded)
         }
-        if (target == null && draft.hasInput) Row(Modifier.fillMaxWidth().heightIn(min = TowerImportMetrics.TouchSize),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("合并为一个塔台", Modifier.weight(1f), style = catalogInputStyle())
-            Switch(checked = draft.merge, onCheckedChange = { draft.merge = it }, enabled = !draft.reading && !submitted)
-        }
         val sourceKinds = draft.sourceKinds
-        if (sourceKinds > 1) TowerImportMessage("已填写 $sourceKinds 种来源，将一起导入")
+        if (sourceKinds > 1) CatalogNotice("已填写 $sourceKinds 种来源，将一起导入", CatalogNoticeKind.Info)
         if (draft.reading) TowerImportMessage("正在选择文件…", StatusSemantic.Pending)
         if (!ready) TowerImportMessage("目录正在准备，完成后可导入", StatusSemantic.Pending)
         draft.failure?.let { CatalogNotice(it) }

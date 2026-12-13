@@ -53,13 +53,13 @@ internal data class CatalogTower(
     val address: String = "", val availableNodeCount: Long = 0,
     val importResult: CatalogImportResult = CatalogImportResult(),
 ) {
-    val displayName: String get() = name.ifBlank {
-        io.ktor.http.parseUrl(address)?.takeIf { sourceKind == "http" }?.host
-            ?: when (sourceKind) {
-                "merged" -> "合并塔台"
-                "file" -> "配置文件"
-                else -> "粘贴内容"
-            }
+    // 旧版本没有记录名称是否自动生成，只给旧默认值增加显示标识，保留原始名称。
+    val displayName: String get() {
+        if (sourceKind == "merged" && (name.isBlank() || name == "合并塔台")) return "合并塔台 #$id"
+        return name.ifBlank {
+            io.ktor.http.parseUrl(address)?.takeIf { sourceKind == "http" }?.host
+                ?: if (sourceKind == "file") "配置文件" else "粘贴内容"
+        }
     }
 }
 

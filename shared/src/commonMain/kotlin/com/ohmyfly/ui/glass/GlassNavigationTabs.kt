@@ -47,14 +47,16 @@ internal fun RowScope.GlassNavigationTabs(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     recording: Boolean = false,
+    visualSelectedIndex: Int = selectedIndex,
     onFocusChange: (Int, Boolean) -> Unit = { _, _ -> },
     sourceScale: () -> Float = { 1f },
 ) {
     val select = if (recording) onSelect else hapticChange(onSelect)
     val minimumHeight = ChromeMetrics.NavigationHeight
+    val contentHeight = minimumHeight - ChromeMetrics.NavigationVerticalInset - ChromeMetrics.NavigationVerticalInset
     AppDestination.entries.forEachIndexed { index, item ->
-        val isSelected = index == selectedIndex
-        val color = if (recording || isSelected) MiuixTheme.colorScheme.primary else appIconTint()
+        val isSelected = index == visualSelectedIndex
+        val color = if (isSelected) MiuixTheme.colorScheme.primary else appIconTint()
         val input = if (recording) Modifier else Modifier
             .onFocusChanged { onFocusChange(index, it.isFocused) }
             .onPreviewKeyEvent { event ->
@@ -63,14 +65,15 @@ internal fun RowScope.GlassNavigationTabs(
                 activation
             }
             .semantics(mergeDescendants = true) {
-                selected = isSelected
+                // 读屏只报告已打开的页面，拖动过程不广播临时高亮。
+                selected = index == selectedIndex
                 role = Role.Tab
                 onClick { select(index); true }
             }
             .focusable()
 
         Column(
-            modifier = Modifier.weight(1f).heightIn(min = minimumHeight)
+            modifier = Modifier.weight(1f).heightIn(min = contentHeight)
                 .then(input)
                 .padding(horizontal = ChromeMetrics.NavigationInnerInset, vertical = ChromeMetrics.NavigationVerticalInset)
                 .graphicsLayer { scaleX = sourceScale(); scaleY = scaleX },

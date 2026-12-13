@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -28,13 +29,15 @@ import kotlinx.coroutines.launch
 /** Only a visual/gesture preview. The App's destination is the sole committed selection. */
 internal class GlassNavigationGesture(
     val drag: DampedDragAnimation,
-    val spot: InteractiveHighlight,
+    val spot: InteractiveHighlight?,
     val ltr: Boolean,
     private val inset: Float,
     private val count: Int,
     measuredWidth: MutableFloatState,
     private val panelTranslation: () -> Float,
 ) {
+    // 镜片越过两个标签的中线才切换预览，不把动画目标提前显示为选中。
+    val previewIndex by derivedStateOf { drag.value.roundToInt().coerceIn(0, count - 1) }
     var width by measuredWidth
     val tabWidth: Float get() = glassTabWidth(width, inset, count)
     val panelOffset: Float get() = panelTranslation()
@@ -59,6 +62,7 @@ internal fun rememberGlassNavigationGesture(
         val selected by rememberUpdatedState(selectedIndex)
         val select by rememberUpdatedState(onSelect)
         val moving = motionAllowed
+        // 双端共用按压形变与连续轮廓反馈。
         val deforming = effectsEnabled && liquid && motionAllowed
         val response = remember(scope, count, inset, ltr) {
             val offset = Animatable(0f)
@@ -86,7 +90,7 @@ internal fun rememberGlassNavigationGesture(
                 onDragStopped = {
                     val index = targetValue.roundToInt().coerceIn(0, count - 1)
                     if (selected != index) select(index)
-                    updateValue(index.toFloat())
+                    updateValue(index.toFloat(), settle = true)
                     returnPanel()
                 },
                 onDragCancelled = {
@@ -100,13 +104,13 @@ internal fun rememberGlassNavigationGesture(
                     }
                 },
             )
-            val spot = InteractiveHighlight(
+            val spot = if (deforming) InteractiveHighlight(
                 animationScope = scope,
                 position = { size, _ ->
                     val center = inset + (drag.value + 0.5f) * response.tabWidth
                     Offset(if (ltr) center else size.width - center, size.height / 2f)
                 },
-            )
+            ) else null
             response = GlassNavigationGesture(drag, spot, ltr, inset, count, measuredWidth) {
                 if (!deforming || response.width <= 0f) 0f else {
                     val fraction = (offset.value / response.width).coerceIn(-1f, 1f)

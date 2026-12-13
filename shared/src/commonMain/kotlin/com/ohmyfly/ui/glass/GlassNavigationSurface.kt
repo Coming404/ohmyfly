@@ -66,6 +66,7 @@ internal fun GlassNavigationSurface(
         motionAllowed = motion,
         onSelect = com.ohmyfly.ui.hapticChange { index: Int -> onDestination(AppDestination.entries[index]) },
     )
+    val preview = AppDestination.entries[response.previewIndex]
     val navigationShape = remember { ContinuousNavigationShape() }
     val highlight = rememberGlassHighlight(enabled, motion, preset)
     val surface = MiuixTheme.colorScheme.surface
@@ -95,13 +96,14 @@ internal fun GlassNavigationSurface(
         ) {
             GlassNavigationTabs(
                 destination.ordinal, { onDestination(AppDestination.entries[it]) },
+                visualSelectedIndex = preview.ordinal,
                 onFocusChange = { index, focused ->
                     if (focused) focusedIndex = index else if (focusedIndex == index) focusedIndex = -1
                 },
             )
         }
         if (enabled) {
-            GlassNavigationRecording(destination, backdrop, tabsBackdrop, navigationShape, preset, tint, highlight)
+            GlassNavigationRecording(preview, backdrop, tabsBackdrop, navigationShape, preset, tint, highlight)
         }
         GlassNavigationSelection(response, focusedIndex, dark, selectionBackdrop, preset, enabled)
     }
@@ -127,7 +129,7 @@ private fun BoxScope.GlassNavigationRecording(
 
 /** 实际测量镜片轮廓，采样、边缘和高光共享尺寸，按压不会拉粗描边。 */
 private fun Modifier.glassSelectionSize(response: GlassNavigationGesture): Modifier = layout { measurable, constraints ->
-    val progress = response.drag.pressProgress.coerceIn(0f, 1f)
+    val progress = response.drag.sizeProgress
     val inset = com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset.toPx()
     val height = constraints.maxHeight.toFloat()
     val width = constraints.maxWidth.toFloat()

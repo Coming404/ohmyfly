@@ -21,6 +21,8 @@ class SettingsHomeTests(unittest.TestCase):
         self.assertTrue((ROOT / 'shared/src/iosMain/kotlin/com/ohmyfly/ui/settings/BrandAppIcon.ios.kt').is_file())
         self.assertTrue((ROOT / 'androidApp/src/main/res/drawable-nodpi/brand_app_icon_light.png').is_file())
         self.assertTrue((ROOT / 'androidApp/src/main/res/drawable-nodpi/brand_app_icon_dark.png').is_file())
+        keep = (ROOT / 'androidApp/src/main/res/raw/com.ohmyfly.app_resource_keep.xml').read_text()
+        self.assertIn('tools:keep="@drawable/brand_app_icon_dark,@drawable/brand_app_icon_light"', keep)
         self.assertIn('Text(version, fontSize = 12.sp', card)
         self.assertIn('onClick = hapticClick(onSponsor)', card)
         self.assertNotIn('Perforation', card)

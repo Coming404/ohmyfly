@@ -1,10 +1,6 @@
 // 塔台导入表单与悬浮抽屉共用的布局、触控及运动参数。
 package com.ohmyfly.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring as springAnimation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ohmyfly.shapes.AppCorners
@@ -29,6 +25,8 @@ internal object TowerImportMetrics {
     val LabelSize = 14.sp
     val HintSize = 12.sp
     val LineHeight = 24.sp
+    // 名称和合并选项在可用宽度不足时分两行排列。
+    val NameFieldMinWidth = 180.dp
     val EditorHeight = 176.dp
     val ScrollbarWidth = 3.dp
     val ScrollbarInset = 4.dp
@@ -44,17 +42,7 @@ internal object TowerImportMetrics {
     val ButtonShadow = 8.dp
     val Outline = 1.dp
     val Indicator = 2.dp
-    const val OpenDurationMillis = 360
-    const val CloseDurationMillis = 300
-    const val ResizeDurationMillis = 300
-    const val ProjectionSeconds = 0.18f
     const val ShadowAlpha = 0.12f
     const val PressedContentAlpha = 0.55f
     const val HandleAlpha = 0.25f
-    const val Damping = 1f
-    const val Stiffness = 260f
-    fun spring() = springAnimation<Float>(dampingRatio = Damping, stiffness = Stiffness)
-    fun opening() = tween<Float>(OpenDurationMillis, easing = LinearOutSlowInEasing)
-    fun closing() = tween<Float>(CloseDurationMillis, easing = FastOutSlowInEasing)
-    fun resizing() = tween<Float>(ResizeDurationMillis, easing = FastOutSlowInEasing)
 }

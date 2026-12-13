@@ -31,6 +31,40 @@ internal object DriftIcons {
     val Clear = MiuixIcons.Basic.Close
     val Check = MiuixIcons.Basic.Check
 
+    // 内外轮廓反向绕行，灯泡中心透出圆底颜色。
+    val Lightbulb = ImageVector.Builder("Lightbulb", 24.dp, 24.dp, 24f, 24f)
+        .path(fill = SolidColor(Color.White)) {
+            moveTo(9f, 21f)
+            curveTo(9f, 21.55f, 9.45f, 22f, 10f, 22f)
+            lineTo(14f, 22f)
+            curveTo(14.55f, 22f, 15f, 21.55f, 15f, 21f)
+            lineTo(15f, 20f)
+            lineTo(9f, 20f)
+            close()
+            moveTo(12f, 2f)
+            curveTo(8.14f, 2f, 5f, 5.14f, 5f, 9f)
+            curveTo(5f, 11.38f, 6.19f, 13.47f, 8f, 14.74f)
+            lineTo(8f, 17f)
+            curveTo(8f, 17.55f, 8.45f, 18f, 9f, 18f)
+            lineTo(15f, 18f)
+            curveTo(15.55f, 18f, 16f, 17.55f, 16f, 17f)
+            lineTo(16f, 14.74f)
+            curveTo(17.81f, 13.47f, 19f, 11.38f, 19f, 9f)
+            curveTo(19f, 5.14f, 15.86f, 2f, 12f, 2f)
+            close()
+            moveTo(14.85f, 13.1f)
+            lineTo(14f, 13.7f)
+            lineTo(14f, 16f)
+            lineTo(10f, 16f)
+            lineTo(10f, 13.7f)
+            lineTo(9.15f, 13.1f)
+            curveTo(7.8f, 12.16f, 7f, 10.63f, 7f, 9f)
+            curveTo(7f, 6.24f, 9.24f, 4f, 12f, 4f)
+            curveTo(14.76f, 4f, 17f, 6.24f, 17f, 9f)
+            curveTo(17f, 10.63f, 16.2f, 12.16f, 14.85f, 13.1f)
+            close()
+        }.build()
+
     // Mihomo 官方形象的猫形剪影，用独立图标区分核心加载状态。
     val Mihomo: ImageVector = ImageVector.Builder("Mihomo", 24.dp, 24.dp, 24f, 24f)
         .path(fill = SolidColor(Color(0xFF204778))) {

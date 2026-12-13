@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
+import com.ohmyfly.ui.AppControlSpring
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -46,7 +47,7 @@ internal class DampedDragAnimation(
 
     private val valueAnimationSpec = spring(1f, 1000f, visibilityThreshold)
     private val velocityAnimationSpec = spring(0.5f, 300f, visibilityThreshold * 10f)
-    private val pressProgressAnimationSpec = spring(1f, 1000f, 0.001f)
+    private val pressProgressAnimationSpec = AppControlSpring
     private val scaleXAnimationSpec = spring(0.6f, 250f, 0.001f)
     private val scaleYAnimationSpec = spring(0.7f, 250f, 0.001f)
 
@@ -71,7 +72,9 @@ internal class DampedDragAnimation(
 
     val value: Float get() = valueAnimation.value
     val targetValue: Float get() = requestedValue
-    val pressProgress: Float get() = if (deformationAllowed() && motionAllowed()) pressProgressAnimation.value else 0f
+    // 形状允许越过落点，光学参数始终使用合法的透明度与折射强度。
+    val sizeProgress: Float get() = if (deformationAllowed() && motionAllowed()) pressProgressAnimation.value else 0f
+    val pressProgress: Float get() = sizeProgress.coerceIn(0f, 1f)
     val scaleX: Float get() = if (deformationAllowed() && motionAllowed()) scaleXAnimation.value else initialScale
     val scaleY: Float get() = if (deformationAllowed() && motionAllowed()) scaleYAnimation.value else initialScale
     val velocity: Float get() = if (deformationAllowed() && motionAllowed()) velocityAnimation.value else 0f
@@ -140,15 +143,16 @@ internal class DampedDragAnimation(
         }
     }
 
-    fun updateValue(value: Float, immediate: Boolean = false) {
+    // 拖动直接追随目标，松手继承当前速度并用同一控件弹簧归位。
+    fun updateValue(value: Float, settle: Boolean = false) {
         val targetValue = value.coerceIn(valueRange)
         requestedValue = targetValue
         animationScope.launch {
-            if (motionAllowed() && !immediate) {
-                valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
+            if (motionAllowed()) {
+                val spec = if (settle) AppControlSpring else valueAnimationSpec
+                valueAnimation.animateTo(targetValue, spec) { updateVelocity() }
             } else {
                 valueAnimation.snapTo(targetValue)
-                if (motionAllowed()) updateVelocity()
             }
         }
     }

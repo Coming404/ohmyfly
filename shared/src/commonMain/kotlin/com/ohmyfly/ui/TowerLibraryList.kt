@@ -30,7 +30,7 @@ internal fun TowerLibraryList(listState: LazyListState, catalog: CatalogState, s
     val count = catalog.towerMatchCount ?: 0
     val hasStatus = catalog.failure != null || catalog.towerMatchCount == null
     val searchVisibility = rememberSearchVisibility(searchState.expanded)
-    val searchOpen = searchVisibility.currentState || searchVisibility.targetState
+    val searchOpen = searchVisibility.targetState || !searchVisibility.isIdle
     val showControl = catalog.summary.towers > 0
     val headerCount = (if (showControl) 1 else 0) + (if (searchOpen) 1 else 0) + (if (hasStatus) 1 else 0)
     // 用户打开搜索时滚回输入框；恢复页面或滚动重建搜索项不再请求焦点。
@@ -109,7 +109,7 @@ internal fun TowerLibraryList(listState: LazyListState, catalog: CatalogState, s
 /** 撤销窗口结束后才执行真实删除；点击撤销只恢复卡片。 */
 private fun postponeTowerRemoval(tower: CatalogTower, store: CatalogStore, messages: AppMessageState) {
     store.postponeRemoval(tower.id)
-    messages.show(AppMessage(AppMessageKind.Uncertain, "待删除 ${tower.name}", "撤销",
+    messages.show(AppMessage(AppMessageKind.Uncertain, "待删除 ${tower.displayName}", "撤销",
         onAction = {
             store.cancelRemoval(tower.id)
             messages.show(AppMessageKind.Success, "已撤销删除")

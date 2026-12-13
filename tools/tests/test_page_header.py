@@ -66,7 +66,7 @@ class PageHeaderTests(unittest.TestCase):
         self.assertIn('indication = null', source)
         self.assertIn('role = Role.Button', source)
         self.assertIn('Modifier.size(ChromeMetrics.ToolbarIconSize).then(iconModifier)', source)
-        self.assertIn('Modifier.size(ChromeMetrics.ToolbarButtonSize).indication(interaction, LocalIndication.current)', source)
+        self.assertIn('Modifier.size(ChromeMetrics.ToolbarButtonSize).indication(interaction, appPressIndication(compact = true))', source)
         self.assertIn('val backdrop = LocalHeaderBackdrop.current', source)
         self.assertIn('ChromeSurface(backdrop, Modifier.size(ChromeMetrics.ToolbarButtonSize))', source)
         self.assertNotIn('IconButton(', source)

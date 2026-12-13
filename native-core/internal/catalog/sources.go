@@ -63,7 +63,10 @@ func (s *Store) AddSources(ctx context.Context, inputs []SourceInput, merge bool
 	}
 	if merge && parent == 0 {
 		if name == "" {
-			name = "合并塔台"
+			name, err = nextMergedName(ctx, tx)
+			if err != nil {
+				return nil, err
+			}
 		}
 		// 父身份不携带任何来源凭据，也不参与网络请求。
 		err = tx.QueryRowContext(ctx, `INSERT INTO towers(address,name) VALUES('local:merged:'||lower(hex(randomblob(16))),?) RETURNING id`, name).Scan(&parent)
@@ -96,6 +99,23 @@ func (s *Store) AddSources(ctx context.Context, inputs []SourceInput, merge bool
 		return nil, err
 	}
 	return result, tx.Commit()
+}
+
+// 在创建父塔台的写事务中选取首个空号，手动命名的同名卡片也要避开。
+func nextMergedName(ctx context.Context, tx *sql.Tx) (string, error) {
+	// 仅可见卡片占号。可用的最小正整数只可能是 1，或某个已用编号的后继。
+	const query = `WITH occupied(name) AS (
+ SELECT name FROM towers WHERE name GLOB ?1 || '[1-9]*'
+ AND id NOT IN (SELECT source_id FROM tower_sources)
+), candidates(n) AS (
+ SELECT 1 UNION ALL SELECT CAST(substr(name, length(?1) + 1) AS INTEGER) + 1 FROM occupied
+)
+SELECT ?1 || min(n) FROM candidates WHERE (?1 || n) NOT IN (SELECT name FROM occupied)`
+	var name string
+	if err := tx.QueryRowContext(ctx, query, "合并塔台 ").Scan(&name); err != nil {
+		return "", fmt.Errorf("allocate merged tower name: %w", err)
+	}
+	return name, nil
 }
 
 // Sources 有界读取真实来源；普通塔台同样返回一个来源，避免两套刷新入口。

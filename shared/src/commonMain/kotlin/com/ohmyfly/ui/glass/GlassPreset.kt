@@ -48,7 +48,7 @@ internal object LiquidGlassParameters {
     const val selectionPressedTintAlpha = 0.015f
     const val selectionDarkPressedTintAlpha = 0.12f
     const val selectionWidthGrowthDp = 24f
-    const val selectionOverflowDp = 5f
+    const val selectionOverflowDp = 4f
     const val selectionPressedAspectRatio = 1.48f
     const val rimWidthDp = 0.35f
     const val rimLightAlpha = 0.10f
@@ -65,8 +65,8 @@ internal object LiquidGlassParameters {
     const val surfaceRefractionAmountDp = 18f
     const val pressRefractionHeightDp = 14f
     const val pressRefractionAmountDp = 12f
-    const val selectionShadowRadiusDp = 4f
-    const val selectionShadowAlpha = 0.06f
+    const val selectionShadowRadiusDp = 1f
+    const val selectionShadowAlpha = 0.03f
     const val topBlurRadiusDp = 6f
     const val saturation = 1.5f
     const val brightness = 0f

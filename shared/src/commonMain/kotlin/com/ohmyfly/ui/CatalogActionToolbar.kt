@@ -37,7 +37,7 @@ internal fun CatalogActionToolbar(
             modifier = modifier.heightIn(min = ChromeMetrics.ToolbarButtonSize),
             horizontalArrangement = Arrangement.spacedBy(ChromeMetrics.ActionGap),
             verticalAlignment = Alignment.CenterVertically,
-            content = content,
+            content = { ToolbarPressFeedback { content() } },
         )
     }
 }

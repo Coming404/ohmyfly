@@ -2,6 +2,7 @@
 package com.ohmyfly.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.ohmyfly.settings.AppSettings
 import com.ohmyfly.settings.SettingsSession
 import com.ohmyfly.ui.settings.*
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -84,12 +86,17 @@ internal fun SettingsScreen(
                     }
                     val messages = LocalAppMessages.current
                     val refreshSettings = LocalSettingsRefresh.current
-                    if (page == SettingsPage.Logs) pageContent()
-                    else PageRefresh(contentPadding, {
-                        if (page in listOf(SettingsPage.Privacy, SettingsPage.About, SettingsPage.Sponsor)) {
-                            messages.show(AppMessageKind.Default, "此页为静态说明，无需刷新")
-                        } else refreshSettings()
-                    }, refreshingText = "正在刷新${page.title}", content = pageContent)
+                    val pageModifier = if (motionAllowed) {
+                        Modifier.settingsRebound(LocalNavTransitionScope.current, home = page == SettingsPage.Home)
+                    } else Modifier
+                    Box(pageModifier.fillMaxSize()) {
+                        if (page == SettingsPage.Logs) pageContent()
+                        else PageRefresh(contentPadding, {
+                            if (page in listOf(SettingsPage.Privacy, SettingsPage.About, SettingsPage.Sponsor)) {
+                                messages.show(AppMessageKind.Default, "此页为静态说明，无需刷新")
+                            } else refreshSettings()
+                        }, refreshingText = "正在刷新${page.title}", content = pageContent)
+                    }
                 }
                 }
             }

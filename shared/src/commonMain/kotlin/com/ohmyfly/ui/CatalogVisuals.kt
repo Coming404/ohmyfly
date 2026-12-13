@@ -27,6 +27,7 @@ internal fun CatalogAction(text: String, icon: ImageVector, modifier: Modifier =
     expanded: Boolean? = null,
     onClick: () -> Unit) {
     Button(onClick = hapticClick(onClick), modifier = modifier, enabled = enabled,
+        indication = appPressIndication(),
         minWidth = 0.dp, minHeight = 44.dp, insideMargin = PaddingValues(horizontal = 4.dp),
         colors = ButtonDefaults.buttonColors(color = Color.Transparent, disabledColor = Color.Transparent,
             contentColor = contentColor, disabledContentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary), cornerRadius = AppCorners.Control) {

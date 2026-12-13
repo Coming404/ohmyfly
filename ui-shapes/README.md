@@ -28,7 +28,7 @@
 
 ## 玻璃表面
 
-顶部标题和独立动作由 `NavigationBarShape` 保留真圆／真胶囊。导航外壳与选中镜片由 `ContinuousNavigationShape` 直接调用 Kyant 连续曲率轮廓；`AppCorners.NavigationCornerFraction` 统一控制半径，默认取短边的0.4，镜片从外壳半径关系扣除6dp内缩。裁剪、阴影、细边共用路径；折射和高光读取该路径右上角的三段三次曲线控制点，避免光学边界仍按旧半圆计算。按压时按实际测量尺寸重新生成轮廓。
+顶部标题和独立动作由 `NavigationBarShape` 保留真圆／真胶囊。导航外壳与选中镜片由 `ContinuousNavigationShape` 直接调用 Kyant 连续曲率轮廓；`AppCorners.NavigationCornerFraction` 统一控制半径，导航外框高62dp、比例0.5，外半径31dp；选中镜片静态内缩6dp，高约50dp、半径25dp。按压态外溢4dp，镜片高约70dp、半径35dp。裁剪、阴影、细边共用路径；折射和高光读取该路径右上角的三段三次曲线控制点，避免光学边界仍按旧半圆计算。Android 与 iOS 使用同一按压交互，轮廓按实际尺寸重新生成。
 
 ## 版本与维护
 

@@ -58,7 +58,11 @@ class GlassShapeTest {
                     navigation.tile(size, density), 0.0001f)
             }
         }
-        assertEquals(0f, ContinuousNavigationShape(6.dp).tile(Size.Zero, Density(1f)))
+        val insetShape = ContinuousNavigationShape(6.dp)
+        assertEquals(31f, navigation.tile(Size(272f, 62f), Density(1f)), 0.0001f)
+        assertEquals(25f, insetShape.tile(Size(260f, 50f), Density(1f)), 0.0001f)
+        assertEquals(35f, insetShape.tile(Size(104f, 70f), Density(1f)), 0.0001f)
+        assertEquals(0f, insetShape.tile(Size.Zero, Density(1f)))
         assertIs<Outline.Rectangle>(ContinuousNavigationShape(6.dp)
             .createOutline(Size.Zero, LayoutDirection.Ltr, Density(1f)))
         assertIs<Outline.Rectangle>(ContinuousNavigationShape(6.dp)

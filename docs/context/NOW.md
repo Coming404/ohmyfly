@@ -1,17 +1,29 @@
 # NOW
 
-当前状态唯一来源。更新：2026-12-09；当前提交 `d8aca5c`，分支 `feat/native-core`。双端编译修正与本记录均为本地未提交改动。
+当前状态唯一来源。更新于 2026-12-13，基线提交 `456404b`，分支 `feat/native-core`。用户已授权将本轮累计改动提交并推送，启动 Android 和 iOS 真机 Release 构建。构建结果以对应提交的 GitHub Actions 记录为准。
 
-## 当前：双端 Release 编译失败修复
+## 塔台导入抽屉试点
 
-- Release `48145182730` 的 Android `:shared:compileAndroidMain` 与 iOS `:shared:compileKotlinIosArm64` 均因 `ContinuousNavigationShape.kt` 跨文件引用 `GlassShape.kt` 私有属性 `EmptyGlassCorner` 失败。已将该共享常量可见性改为 `internal`；尚未重建确认。
-- 前一轮 Android host test 的唯一失败为 host JVM 创建平台 `Outline.Generic` Path。测试现只核对无平台依赖的圆角半径与零尺寸矩形 fallback；产品连续曲率实现保留。
-- iOS `.ips` 对应 iPhone13,2 / iOS 16.6.1。启动约0.09秒后首帧 `CALayer.drawLayer` 期间主线程 `EXC_CRASH/SIGABRT`，经 `objc_exception_rethrow` 退出；报告没有异常名/原因。旧构建没有 dSYM，无法将地址符号化到源码行。
-- 连续导航光学绑定曾有退化尺寸崩溃路径：空尺寸或零半径会得到 `Outline.Rectangle`，旧代码强转 `Outline.Generic`。已为退化尺寸及意外轮廓加入 fallback，并增加纯几何回归断言；与首帧图层时点吻合，但旧报告无法确认根因。
-- APK 不包含测试源码：85 个 Kotlin 测试文件处于 `commonTest` / `androidHostTest`，由独立 host 测试任务执行；iOS scheme 只有应用 target，没有 XCTest target。
-- Android Release 启用 R8/资源收缩，Go 原生 AAR 使用 `-s -w` 去除符号与 DWARF；保留 ABI split 与 Mihomo 协议。历史 ARM64 APK 为98,099,182字节；新构建将报告各 ABI APK 和 `libgojni.so` 大小。
-- 上一版 IPA 压缩包35,458,738字节；executable 79,119,096字节，Assets.car 7,248,152字节。zlib 6→9仅省136,551字节，因此保留默认压缩。iOS 使用 Release `-O`、arm64 设备归档和 device-only Kotlin target；CI 缓存 Xcode DerivedData 中间文件/模块缓存。dSYM 单独打包、校验 UUID 并保留七天。
-- 前序 111 项 Python 回归、项目结构、工作流 YAML、Kotlin 语法与 dSYM 脚本语法检查通过。本次 CI 暴露 Kotlin 源码可见性错误；修正尚未提交、推送或重建。
+- 名称与合并开关同排，空间不足时换行。链接和文件分类分别记忆名称，合并名称单独保存。留空时由目录写事务分配首个可用编号。原名恰为“合并塔台”或为空的合并卡片显示原有 ID，不批量改名。
+- 导入抽屉的空白点按收起键盘，手柄支持点按切换高度。编辑器展开按钮叠放在右下角，文字在右侧避让。提示卡和普通通知共用暖色背景、琥珀色圆底及白色线框灯泡。其他抽屉继续保留贴底外观。
+- 已在独立网页样稿检查浅深色、窄屏大字和分类切换。编号函数独立编译通过，内存 SQLite 核对了空号、重名和隐藏来源。完整 Go 目录包在依赖编译时超时，未做双端构建或真机验收。
+
+## 当前动效与交互
+
+- 一级切页从分页器当前偏移开始。设置进出和滑退沿用 Miuix NavDisplay 的速度与取消处理。共用页面弹簧的阻尼比为 0.68，刚度为 400，取消原 1.35 倍慢放。过冲转成最多 3% 的横向拉伸。静止起步的理论首次峰值约为 214 毫秒。
+- 底栏按镜片中心同步显示层和折射层的图标与文字，松手提交，取消回到原页面。读屏选中语义跟随实际目的地。镜片尺寸与光学强度分开处理。共用按钮和工具栏沿用点击事件，使用 Miuix SinkFeedback。小控件刚度为 760，阻尼比与页面相同。减少动态时跳过新增形变。
+- 悬浮导入抽屉和 9 处贴底抽屉调用共用开合、拖拽和返回逻辑。航班筛选的展开与收起沿用页面弹簧，搜索框使用控件弹簧，等待展开稳定后处理一次性聚焦请求。两类抽屉保留各自外观及遮罩关闭规则。
+- 本地已用独立网页样稿核对底栏拖动、反向切页、子页返回、搜索中途收起、筛选高度切换、下拉回弹和关闭。尚未在 Android 或 iOS 编译和真机验证，键盘避让、列表滚动交接和系统返回仍待实测。上轮的 111 项检查结果只覆盖当时的改动。
+
+## 当前：Android 底栏闪退与 iOS 风格对齐
+
+- 用户已提供浅色、深色及按压导航截图，明确要求 Android 与 iOS 保持相同按压效果，不做平台降级。
+- 精确检查 Release `48147024012` 的 arm64 APK 资源表，发现 R8 resource shrinker 移除了 `brand_app_icon_dark` / `brand_app_icon_light`，而 APK 的 dex 仍保留 `getIdentifier` 和找不到资源即 `check` 抛错的代码。点击“设置”会组合 `SettingsBoardingPass` 并加载该资源，故这是与设置页高概率闪退直接吻合的发布包缺陷。修复是在 app 的 `res/raw/com.ohmyfly.app_resource_keep.xml` 显式保留两图。该资源收缩来自 `d8aca5c`；`a075fe6` 本身只改 `NOW.md` 与底栏显示测试断言，没有生产玻璃代码改动。
+- 导航手势保持 Android/iOS 共用 press、drag、panel、聚光与 shader 路径；不关闭 Android 液态玻璃。底栏布局高度保持62dp、选中背景静态高50dp，内缩6dp；导航连续角比例设为0.5，对应外/内静态半径31/25dp。按压外溢从5dp改4dp，目标高约70dp，连续角半径约35dp，宽度仍按1.48比例与至少增加24dp计算。全部仍走 Kyant G2 连续曲线。
+- Apple HIG 没有规定固定 Tab Bar 半径/高度/内距；上述取值按用户上传的@3x截图估算，非 Apple 官方规格。
+- 按压截图里较粗的软黑边对应内阴影参数：半径由4dp减到1dp，透明度由0.06降至0.03；细轮廓保持0.35dp，不移除 Liquid Glass 按压折射。
+- 新增几何半径回归断言、Android 动态资源 keep 规则测试及双端共用按压行为断言。111项 Python 回归、Kotlin 语法、项目结构、XML keep 规则解析及 `git diff --check` 通过。当前环境没有 Android SDK、Gradle 缓存或 NativeCore Android AAR，未运行 Gradle/Xcode 完整编译或设备性能/闪退复测。未提交、推送或重建 APK。
+
 
 ## 上轮提交：Mochi 移除、元信息分工与 UI 修正
 
