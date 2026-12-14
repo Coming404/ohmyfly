@@ -32,14 +32,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.ohmyfly.ui.ChromeMetrics
 import com.ohmyfly.ui.AppDestination
 import com.ohmyfly.ui.appIconTint
 import com.ohmyfly.ui.hapticChange
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** The recording copy is drawing only: no selectable, pointer input or focus targets. */
 @Composable
@@ -49,14 +47,12 @@ internal fun RowScope.GlassNavigationTabs(
     recording: Boolean = false,
     visualSelectedIndex: Int = selectedIndex,
     onFocusChange: (Int, Boolean) -> Unit = { _, _ -> },
-    sourceScale: () -> Float = { 1f },
 ) {
     val select = if (recording) onSelect else hapticChange(onSelect)
     val minimumHeight = ChromeMetrics.NavigationHeight
-    val contentHeight = minimumHeight - ChromeMetrics.NavigationVerticalInset - ChromeMetrics.NavigationVerticalInset
     AppDestination.entries.forEachIndexed { index, item ->
         val isSelected = index == visualSelectedIndex
-        val color = if (isSelected) MiuixTheme.colorScheme.primary else appIconTint()
+        val color = appIconTint()
         val input = if (recording) Modifier else Modifier
             .onFocusChanged { onFocusChange(index, it.isFocused) }
             .onPreviewKeyEvent { event ->
@@ -73,14 +69,18 @@ internal fun RowScope.GlassNavigationTabs(
             .focusable()
 
         Column(
-            modifier = Modifier.weight(1f).heightIn(min = contentHeight)
+            modifier = Modifier.weight(1f).heightIn(min = minimumHeight)
                 .then(input)
                 .padding(horizontal = ChromeMetrics.NavigationInnerInset, vertical = ChromeMetrics.NavigationVerticalInset)
-                .graphicsLayer { scaleX = sourceScale(); scaleY = scaleX },
+                .graphicsLayer {
+                    // 两个录制层用同一倍率，镜片边缘经过文字时不出现第二份轮廓。
+                    scaleX = if (isSelected) LiquidGlassParameters.selectedContentScale else 1f
+                    scaleY = scaleX
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(ChromeMetrics.NavigationLabelGap, Alignment.CenterVertically),
         ) {
-            Icon(item.icon, contentDescription = null, modifier = Modifier.size(ChromeMetrics.NavigationIconSize), tint = color)
+            Icon(item.icon(isSelected), contentDescription = null, modifier = Modifier.size(ChromeMetrics.NavigationIconSize), tint = color)
             NavigationLabel(item.label, isSelected, color)
         }
     }

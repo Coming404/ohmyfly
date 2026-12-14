@@ -31,10 +31,16 @@ float3 glassCurveDistance(float2 p, float2 a, float2 b, float2 c, float2 d) {
 float3 continuousGlassBoundary(float2 p, float2 halfSize) {
     float2 q = abs(p);
     float2 axis = float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
-    float topDistance = q.y-halfSize.y;
-    float rightDistance = q.x-halfSize.x;
-    if (q.x <= glassCorner[0].x && topDistance >= rightDistance)
-        return float3(0.0, axis.y, topDistance);
+    // 中心到肩部为抛物线，法线和用于裁剪的三次曲线在接点处相切。
+    float joinX = glassCorner[0].x;
+    float bow = (halfSize.y - glassCorner[0].y) / max(joinX * joinX, 0.0001);
+    float topDistance = q.y - halfSize.y;
+    float rightDistance = q.x - halfSize.x;
+    if (q.x <= joinX && topDistance >= rightDistance) {
+        float slope = 2.0 * bow * q.x;
+        float inv = inversesqrt(1.0 + slope * slope);
+        return float3(float2(slope, 1.0) * axis * inv, (topDistance + bow * q.x * q.x) * inv);
+    }
     if (q.y <= glassCorner[9].y && rightDistance >= topDistance)
         return float3(axis.x, 0.0, rightDistance);
     float3 nearest = glassCurveDistance(q, glassCorner[0], glassCorner[1], glassCorner[2], glassCorner[3]);

@@ -14,6 +14,21 @@ import top.yukonga.miuix.kmp.blur.colorControls
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.highlight.Highlight
 
+/** 静止镜片仅折射周缘，按压后逐步增加中心曲面、边缘厚度和色散。 */
+internal fun BackdropEffectScope.selectionLens(press: Float, stretch: Float, dispersion: Float) {
+    val p = LiquidGlassParameters
+    fun blend(rest: Float, lifted: Float) = (rest + (lifted - rest) * press).dp.toPx()
+    // 与镜片纵向压缩使用同一个速度比例，停住时同步恢复折射宽度。
+    val band = p.pressRefractionHeightDp + (p.dragRefractionHeightDp - p.pressRefractionHeightDp) * stretch
+    lens(
+        refractionHeight = blend(p.restRefractionHeightDp, band),
+        refractionAmount = blend(p.restRefractionAmountDp, p.pressRefractionAmountDp),
+        depthEffect = press,
+        inwardRefraction = true,
+        chromaticAberration = dispersion * p.selectionDispersionGain * press,
+    )
+}
+
 internal fun BackdropEffectScope.glassEffects(preset: GlassPreset) {
     padding = maxOf(padding, preset.samplingReachDp.dp.toPx())
     colorControls(brightness = preset.brightness, saturation = preset.saturation)
@@ -23,7 +38,7 @@ internal fun BackdropEffectScope.glassEffects(preset: GlassPreset) {
         lens(
             refractionHeight = LiquidGlassParameters.surfaceRefractionHeightDp.dp.toPx(),
             refractionAmount = LiquidGlassParameters.surfaceRefractionAmountDp.dp.toPx(),
-            depthEffect = true,
+            depthEffect = 1f,
         )
     }
 }
@@ -49,7 +64,7 @@ internal fun Modifier.glassSurface(
     },
     onDrawFront = {
         if (preset.liquidResponse) {
-            drawMeloxRim(shape, preset.darkStyle)
+            drawGlassRim(shape, preset.darkStyle)
         }
     },
 )

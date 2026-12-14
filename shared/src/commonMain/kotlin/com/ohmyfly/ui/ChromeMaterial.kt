@@ -15,6 +15,7 @@ import com.ohmyfly.settings.GlassMaterialSettings
 import com.ohmyfly.settings.MaterialMode
 import com.ohmyfly.ui.glass.rememberGlassHighlight
 import com.ohmyfly.ui.glass.GlassShape
+import com.ohmyfly.ui.glass.ContinuousNavigationShape
 import com.ohmyfly.ui.glass.InteractiveHighlight
 import com.ohmyfly.ui.glass.rememberAnimatedGlassPreset
 import com.ohmyfly.ui.glass.glassSurface
@@ -41,7 +42,8 @@ internal fun Modifier.chromeMaterial(
     val motion = LocalAppMotionAllowed.current
     val preset = rememberAnimatedGlassPreset(materialMode, dark, enabled, motion)
         .withSettings(settings, dark)
-    val outline = shape
+    val outline = shape.takeUnless { enabled && preset.liquidResponse && it === ChromeShape }
+        ?: remember { ContinuousNavigationShape() }
     val highlight = rememberGlassHighlight(enabled, motion, preset)
     val spot = if (enabled && preset.liquidResponse && motion) {
         val scope = rememberCoroutineScope()
@@ -56,7 +58,7 @@ internal fun Modifier.chromeMaterial(
         .clip(outline)
     val material = if (enabled) {
         base.glassSurface(
-            backdrop, shape, preset, glassTint(surface, dark), highlight,
+            backdrop, outline, preset, glassTint(surface, dark), highlight,
         ).then(spot?.modifier ?: Modifier)
             .then(spot?.trackingGestureModifier ?: Modifier)
     } else {

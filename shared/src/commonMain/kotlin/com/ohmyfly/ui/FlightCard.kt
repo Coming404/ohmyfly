@@ -5,7 +5,6 @@ import com.ohmyfly.shapes.AppCorners
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -29,11 +28,14 @@ import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToLong
 
+private val FlightVerticalInset = 10.dp
+internal val FlightRowMinHeight = ChromeMetrics.ControlSize + FlightVerticalInset * 2
+
 @Composable
 internal fun FlightCard(flight: CatalogFlight, selected: Boolean, selectionMode: Boolean,
     onSelect: () -> Unit, onDetails: () -> Unit, expanded: Boolean) {
-    // 卡片外轮廓再次裁剪内部行的按压指示，长按覆盖层与连续圆角保持一致。
-    Card(Modifier.fillMaxWidth().clip(AppCorners.shape(AppCorners.Card)),
+    // 卡片和行各自已有轮廓，滚动时避免再创建一层相同的裁剪。
+    Card(Modifier.fillMaxWidth(),
         cornerRadius = AppCorners.Card,
         colors = CardDefaults.defaultColors(
             color = LocalAppSurfaceColors.current.card,
@@ -60,7 +62,7 @@ internal fun FlightRow(flight: CatalogFlight, selected: Boolean = false, selecti
         role = Role.Button, onLongClickLabel = if (selected) "取消选择" else "选择航班")
         .semantics { if (onSelect != null) customActions = listOf(CustomAccessibilityAction(
             if (selected) "取消选择" else "选择航班") { select?.invoke(); true }) }
-        .padding(horizontal = 12.dp, vertical = 10.dp).heightIn(min = 44.dp),
+        .padding(horizontal = 12.dp, vertical = FlightVerticalInset).heightIn(min = ChromeMetrics.ControlSize),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (selectionMode) CatalogSelectionCheck(selected, Modifier.align(Alignment.CenterVertically))
         if (flight.regionCode.isNotBlank()) {

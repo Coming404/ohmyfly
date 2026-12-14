@@ -1,27 +1,25 @@
-// 共用抽屉位移和释放速度，导入页额外支持内容高度与最大高度两个停靠点。
+// 共用抽屉位移和释放速度，导入和筛选支持两个停靠点。
 package com.ohmyfly.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
-private const val ProjectionSeconds = 0.18f
+private const val ProjectionSeconds = 0.16f
+// 把释放速度换算成每秒可跨越的剩余行程，限制短距离下的异常过冲。
+private const val MaxReleaseRate = 12f
 
-/** 尺寸过冲只拉伸可见层，底边固定。表单的实际高度和编辑区仍由同一偏移决定。 */
-internal fun Modifier.sheetPosition(motion: AppSheetMotion, bottomPx: Float): Modifier = graphicsLayer {
+/** 开合只移动合成层，拖动切档才改变实际内容高度。 */
+internal fun Modifier.sheetPosition(motion: AppSheetMotion): Modifier = graphicsLayer {
     val shift = motion.offset
     // 退场途中筛选高度和键盘仍可能变化，按当前布局将已走完的比例换回像素。
-    translationY = if (motion.closing) (size.height + bottomPx) * (1f - motion.presence)
+    translationY = if (motion.closing) size.height * (1f - motion.presence)
         else shift.coerceAtLeast(0f)
     alpha = if (motion.initialized) 1f else 0f
-    transformOrigin = TransformOrigin(0.5f, 1f)
-    scaleY = 1f + pageStretch((-shift - motion.span) / size.height.coerceAtLeast(1f))
 }
 
 /** 动画随抽屉退出组合而取消。 */
@@ -47,26 +45,40 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         private set
     // 布局阶段直接读取同一展开量，输入框和外壳逐帧同步，不另起高度动画。
     private var closingExpansion by mutableFloatStateOf(0f)
-    val expansionPx: Float get() = if (closing) closingExpansion else -offset.coerceIn(-span, 0f)
+    // 进出场只改位移，避免每帧把相同的零展开量通知给表单测量器。
+    val expansionPx by derivedStateOf {
+        if (closing) closingExpansion else -offset.coerceIn(-span, 0f)
+    }
+    private var fitHeight by mutableFloatStateOf(0f)
+    val visibleHeight: Float get() = fitHeight + expansionPx
     private var hidden by mutableFloatStateOf(0f)
     val presence: Float get() = if (initialized && hidden > 0f)
         (1f - offset.coerceAtLeast(0f) / (hidden + closingExpansion)).coerceIn(0f, 1f) else 0f
     private var animation: Job? = null
     private var animationTarget = 0f
+    private var currentVelocity = 0f
     private var motionAllowed = true
     private var backStart: Float? = null
 
     // 高度由实际内容和可见视口决定；键盘改变视口时保留当前停靠档。
     fun updateBounds(fit: Float, maximum: Float, hiddenOffset: Float, motion: Boolean) {
         if (closing) return
-        span = (maximum - fit).coerceAtLeast(0f)
+        fitHeight = fit
+        val nextSpan = (maximum - fit).coerceAtLeast(0f)
+        // 键盘和旋转会连续更新上界，已经贴顶时跟随新上界，避免反复重启弹簧。
+        val followTop = initialized && expanded && offset == -span && !dragging && backStart == null
+        val previousSpan = span
+        span = nextSpan
+        if (followTop) offset = -span
+        // 输入法收放时不能把上一帧的高度差误当成越界拉伸。
+        if (dragging || nextSpan != previousSpan) offset = offset.coerceIn(-span, hiddenOffset)
         hidden = hiddenOffset
         motionAllowed = motion
         if (!initialized) {
             offset = hidden
             initialized = true
         }
-        if (!dragging && backStart == null) animate(if (expanded) -span else 0f)
+        if (!dragging && backStart == null) animate(if (expanded) -span else 0f, currentVelocity)
     }
 
     // 位移同步写入，手指移动不排队启动协程。
@@ -74,6 +86,7 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         if (!initialized || closing) return 0f
         animation?.cancel()
         animation = null
+        currentVelocity = 0f
         dragging = true
         val before = offset
         offset = (offset + delta).coerceIn(-span, hidden)
@@ -85,7 +98,12 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         if (closing || !dragging) return
         dragging = false
         val projected = offset + velocity * ProjectionSeconds
-        val target = listOf(-span, 0f, hidden).minBy { abs(it - projected) }
+        // 从展开档向下快扫，必须实际越过紧凑档才允许直接关闭。
+        val target = when {
+            offset >= 0f && projected > hidden / 2f -> hidden
+            projected < -span / 2f -> -span
+            else -> 0f
+        }
         if (target == hidden) close(onDismiss, velocity)
         else {
             expanded = target < 0f
@@ -93,11 +111,16 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         }
     }
 
-    fun toggleExpanded() {
-        if (closing) return
+    fun toggleExpanded() = requestExpansion(!expanded)
+
+    fun expand() = requestExpansion(true)
+
+    // 输入聚焦、标题手柄和高度按钮共用同一目标。
+    private fun requestExpansion(value: Boolean) {
+        if (closing || value == expanded) return
         dragging = false
-        expanded = !expanded
-        animate(if (expanded) -span else 0f)
+        expanded = value
+        animate(if (expanded) -span else 0f, currentVelocity)
     }
 
     // 预测返回与抽屉拖拽共享位移，取消时回到原停靠档。
@@ -131,6 +154,7 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         animationTarget = target
         val start = offset
         val distance = target - start
+        currentVelocity = 0f
         if (!motionAllowed || distance == 0f) {
             offset = target
             finished()
@@ -138,11 +162,14 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         }
         animation = scope.launch {
             val progress = Animatable(0f)
-            // 退场第一次触及屏外就结束，避免遮罩和底边再次闪回。
-            if (closing) progress.updateBounds(upperBound = 1f)
-            progress.animateTo(1f, AppPageSpring, initialVelocity = velocity / distance) {
+            // 达到目标位置即收稳，无法因高速松手越过边界。
+            progress.updateBounds(upperBound = 1f)
+            val rate = (velocity / distance).coerceIn(-MaxReleaseRate, MaxReleaseRate)
+            progress.animateTo(1f, AppPageSpring, initialVelocity = rate) {
                 offset = start + distance * value
+                currentVelocity = this.velocity * distance
             }
+            currentVelocity = 0f
             offset = target
             finished()
         }

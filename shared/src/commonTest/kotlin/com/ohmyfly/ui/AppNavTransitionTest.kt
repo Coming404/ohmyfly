@@ -28,14 +28,14 @@ class AppNavTransitionTest {
         assertSame(motion.programmatic, motion.commit)
         assertSame(motion.commit, motion.cancel)
         val spec = motion.programmatic as NavSettleSpec.Spring
-        assertTrue(spec.dampingRatio in 0f..0.99f)
+        assertEquals(1f, spec.dampingRatio)
         assertEquals(AppPageSpring.dampingRatio, spec.dampingRatio)
         assertEquals(AppPageSpring.stiffness, spec.stiffness)
-        assertTrue(!spec.clampOvershoot)
+        assertTrue(spec.clampOvershoot)
     }
 
     @Test
-    fun translationIsContinuousAndDoesNotClampOrQuarterTheRebound() {
+    fun translationIsContinuousAcrossTheRestPosition() {
         for (depth in listOf(-1.04f, -1f, -0.02f, 0f, 0.02f, 1f, 1.04f)) {
             assertEquals(-depth * 360f, appNavTranslationX(depth, 360, false), 0.0001f)
         }
@@ -86,17 +86,14 @@ class AppNavTransitionTest {
     }
 
     @Test
-    fun programmaticPushAndBackHaveVisibleButModestReboundAndSettle() {
+    fun programmaticPushAndBackSettleWithoutReversing() {
         val push = trajectory(0f, 1f)
         val pop = trajectory(1f, 0f)
         val pushSamples = (0..1000).map { push.getValueFromNanos(it * 1_000_000L) }
         val popSamples = (0..1000).map { pop.getValueFromNanos(it * 1_000_000L) }
-        val overshoot = pushSamples.max() - 1f
-        assertTrue(overshoot in 0.05f..0.06f)
-        assertTrue(pushSamples.indexOf(pushSamples.max()) in 200..230)
-        assertTrue(pageStretch(overshoot) in 0.025f..0.03f)
-        assertEquals(overshoot, -popSamples.min(), 0.0001f)
-        assertTrue(appNavTranslationX(overshoot, 360, false) < -9f)
+        // 两个方向均应单调接近目标，不再跨过落点再折返。
+        assertTrue(pushSamples.zipWithNext().all { (a, b) -> b >= a })
+        assertTrue(popSamples.zipWithNext().all { (a, b) -> b <= a })
         assertEquals(1f, pushSamples.last())
         assertEquals(0f, popSamples.last())
         assertTrue(push.durationNanos < 800_000_000L)
@@ -109,7 +106,7 @@ class AppNavTransitionTest {
         assertEquals(0.64f, commit.getValueFromNanos(0L))
         assertEquals(-1.8f, commit.getVelocityFromNanos(0L), 0.0001f)
         assertTrue(commit.getValueFromNanos(10_000_000L) < 0.64f)
-        assertTrue((0..700).minOf { commit.getValueFromNanos(it * 1_000_000L) } < -0.01f)
+        assertTrue((0..700).minOf { commit.getValueFromNanos(it * 1_000_000L) } >= 0f)
         assertEquals(0f, commit.getValueFromNanos(1_000_000_000L))
     }
 
@@ -117,7 +114,7 @@ class AppNavTransitionTest {
     fun cancelSpringHonoursTheRuntimeRestBoundAndEndsAtIdentity() = runTest {
         withContext(StepFrameClock()) {
             val animation = Animatable(0.6f)
-            // Miuix 0.9.4 settleCancel pins the depth at rest even for an underdamped spring.
+            // 常规松手速度下自然停稳，不依赖越界裁剪。
             animation.updateBounds(upperBound = 1f)
             try {
                 val result = animation.animateTo(
@@ -125,7 +122,7 @@ class AppNavTransitionTest {
                     animationSpec = settleSpring(AppNavTransition.motion.cancel),
                     initialVelocity = 0.8f,
                 ) { assertTrue(value <= 1f) }
-                assertEquals(AnimationEndReason.BoundReached, result.endReason)
+                assertEquals(AnimationEndReason.Finished, result.endReason)
                 assertEquals(1f, animation.value)
                 assertEquals(0f, appNavTranslationX(animation.value - 1f, 360, false), 0.0001f)
             } finally {

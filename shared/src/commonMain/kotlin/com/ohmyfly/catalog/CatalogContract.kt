@@ -8,6 +8,9 @@ import kotlinx.serialization.json.*
 internal expect fun openNativeCatalog(): String
 internal expect fun nativeCatalog(request: String): String
 
+// 与目录游标单次读取上限一致，窗口淘汰只影响已展开范围内的回读。
+internal const val CatalogPageSize = 100
+
 internal val catalogJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 internal fun catalogCall(action: String, block: JsonObjectBuilder.() -> Unit = {}): JsonObject {
@@ -94,6 +97,7 @@ internal data class CatalogState(
     val flights: List<CatalogFlight> = emptyList(), val towerPage: Int = 0, val flightPage: Int = 0,
     val towerWindow: Map<Int, List<CatalogTower>> = emptyMap(),
     val flightWindow: Map<Int, List<CatalogFlight>> = emptyMap(),
+    val flightVisibleCount: Int = 0, val flightAppendError: String? = null,
     val ready: Boolean = false, val failure: String? = null, val busy: Boolean = false,
     val towerSearch: String = "", val towerMatchCount: Long? = null, val towerLoading: Boolean = true,
     val sourceTasks: Map<Long, CatalogSourceTask> = emptyMap(),
@@ -106,7 +110,12 @@ internal data class CatalogState(
     val groups: CatalogGroups = CatalogGroups(),
     val flightFilter: FlightFilter = FlightFilter(), val filterError: String? = null,
     val appliedFilter: FlightFilter = FlightFilter(), val filterRevision: Long = 0,
-    val filterToken: Long = 0, val matchCount: Long? = null, val flightLoading: Boolean = true,
+    val filterToken: Long = 0, val matchCount: Long? = null,
+    // 首批、回读和追加共用一个请求，只有读取下一页时才显示尾部进度。
+    val flightLoadingPage: Int? = null,
     val protocols: Set<String> = emptySet(),
     val measurementsPending: Boolean = false, val measurementsFailure: String? = null,
-)
+) {
+    val flightLoading: Boolean get() = flightLoadingPage != null
+    val nextFlightPage: Int get() = if (flightVisibleCount == 0) 0 else (flightVisibleCount - 1) / CatalogPageSize + 1
+}

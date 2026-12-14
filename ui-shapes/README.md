@@ -1,6 +1,6 @@
 # 统一连续曲率
 
-`ui-shapes` 是应用与 Miuix 0.9.4 共用的圆角层。非胶囊表面委托 Kyant Shapes 1.2.1 的 `RoundedRectangle(Continuous)` / `UnevenRoundedRectangle(Continuous)`，曲线采用 G2 连续曲率。正圆按钮和胶囊标签保留真圆／真胶囊；导航外壳与选中镜片直接使用同一库的连续曲率轮廓。
+`ui-shapes` 是应用与 Miuix 0.9.4 共用的圆角层。非胶囊表面委托 Kyant Shapes 1.2.1 的 `RoundedRectangle(Continuous)` / `UnevenRoundedRectangle(Continuous)`，曲线采用 G2 连续曲率。正圆按钮和胶囊标签保留真圆／真胶囊；液态玻璃表面复用同一库的圆角控制点。
 
 ## 唯一配置入口
 
@@ -28,7 +28,7 @@
 
 ## 玻璃表面
 
-顶部标题和独立动作由 `NavigationBarShape` 保留真圆／真胶囊。导航外壳与选中镜片由 `ContinuousNavigationShape` 直接调用 Kyant 连续曲率轮廓；`AppCorners.NavigationCornerFraction` 统一控制半径，导航外框高62dp、比例0.5，外半径31dp；选中镜片静态内缩6dp，高约50dp、半径25dp。按压态外溢4dp，镜片高约70dp、半径35dp。裁剪、阴影、细边共用路径；折射和高光读取该路径右上角的三段三次曲线控制点，避免光学边界仍按旧半圆计算。Android 与 iOS 使用同一按压交互，轮廓按实际尺寸重新生成。
+液态玻璃的标题、导航、批量操作栏和材质预览共用 `ContinuousNavigationShape`。沿用 Kyant 的三段曲线，以上下对称的二次曲线连接左右肩部。控件为正圆时保留原轮廓。导航外框最小高度 62dp，静态镜片内缩 4dp，高度 54dp。按住时上下各外溢 7dp，目标高度 76dp。镜片弓高随按压和移动速度变化。裁剪、阴影和描边使用实际路径，高光与折射读取相同的控制点。抽屉使用独立的上下圆角和窄带折射，边线与其他玻璃控件共用。
 
 ## 版本与维护
 

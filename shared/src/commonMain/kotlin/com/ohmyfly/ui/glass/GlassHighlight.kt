@@ -137,7 +137,7 @@ half4 main(float2 coord) {
     float3 edge = glassBoundary(coord-halfView, halfView, cornerTile);
     float sdf = edge.z;
     if (sdf < -innerBlurRadius-1.0 || sdf > 1.0) return half4(0.0);
-    half outMask = half(smoothstep(0.0, -1.0, sdf));
+    half outMask = half(1.0 - smoothstep(-1.0, 0.0, sdf));
     float strokeAlpha = smoothstep(-strokeWidth, -strokeWidth+1.0, sdf);
     half3 rgb = strokeColor.rgb * half(strokeAlphaMul * strokeAlpha * strokeAlpha);
     float t = smoothstep(-innerBlurRadius, 0.0, sdf);
@@ -146,6 +146,8 @@ half4 main(float2 coord) {
     rgb += half(l1*l1*lightIntensity1) * lightColor1.rgb;
     float l2 = dot(n.xy, lightDir2.xy);
     rgb += half(l2*l2*lightIntensity2) * lightColor2.rgb;
-    return half4(rgb * half(highlightAlpha), 1.0) * outMask;
+    // 单独调暗 RGB 会给背光侧留下不透明黑带，按预乘透明度合成高光。
+    half3 light = clamp(rgb * half(highlightAlpha), half3(0.0), half3(1.0));
+    return half4(light, max(light.r, max(light.g, light.b))) * outMask;
 }
 """

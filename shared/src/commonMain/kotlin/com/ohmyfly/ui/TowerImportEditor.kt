@@ -45,21 +45,22 @@ internal fun TowerImportEditor(draft: TowerImportDraft, motion: AppSheetMotion, 
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val scroll = rememberScrollState()
+    val inputShape = remember { AppCorners.shape(AppCorners.Input) }
     val counts = rememberTowerInputCount(state, maxMiB, draft)
     Column(verticalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
         Box(Modifier.fillMaxWidth().layout { measurable, limits ->
             val height = TowerImportMetrics.EditorHeight.roundToPx() + motion.expansionPx.toInt()
             val placeable = measurable.measure(limits.copy(minHeight = height, maxHeight = height))
             layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-        }.clip(AppCorners.shape(AppCorners.Input)).background(LocalAppSurfaceColors.current.page)
-            .border(TowerImportMetrics.Outline, if (focused) colors.primary else colors.dividerLine, AppCorners.shape(AppCorners.Input))) {
+        }.clip(inputShape).background(LocalAppSurfaceColors.current.page)
+            .border(TowerImportMetrics.Outline, if (focused) colors.primary else colors.dividerLine, inputShape)) {
             BasicTextField(state = state, enabled = !draft.reading, scrollState = scroll,
                 modifier = Modifier.fillMaxSize().padding(start = TowerImportMetrics.ContentInset, top = TowerImportMetrics.ContentInset,
                     end = TowerImportMetrics.TouchSize, bottom = TowerImportMetrics.ContentInset)
                     .focusRequester(focusRequester).onFocusChanged { focused = it.isFocused }
                     .semantics { contentDescription = "订阅地址、协议链接或 YAML 正文" },
-                textStyle = catalogInputStyle().copy(color = colors.onSurface, fontSize = TowerImportMetrics.BodySize,
-                    lineHeight = TowerImportMetrics.LineHeight), cursorBrush = SolidColor(colors.primary),
+                textStyle = catalogInputStyle().copy(color = colors.onSurface, fontSize = TowerImportMetrics.EditorTextSize,
+                    lineHeight = TowerImportMetrics.EditorLineHeight), cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Default))
             Box(Modifier.matchParentSize().padding(top = TowerImportMetrics.ContentInset, end = TowerImportMetrics.ScrollbarInset,
                 bottom = TowerImportMetrics.TouchSize).drawWithContent {
@@ -81,12 +82,9 @@ internal fun TowerImportEditor(draft: TowerImportDraft, motion: AppSheetMotion, 
             IconButton(onClick = hapticClick(toggleExpanded), enabled = !draft.reading && motion.span > 0f,
                 modifier = Modifier.align(Alignment.BottomEnd).size(TowerImportMetrics.TouchSize),
                 cornerRadius = AppCorners.Toolbar, backgroundColor = Color.Transparent) {
-                Box(Modifier.size(TowerImportMetrics.CloseSurfaceSize)
-                    .background(LocalAppSurfaceColors.current.card, AppCorners.Circle), contentAlignment = Alignment.Center) {
-                    Icon(if (motion.expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
-                        if (motion.expanded) "收起输入框" else "展开输入框",
-                        Modifier.size(TowerImportMetrics.IconSize), tint = colors.onSurface)
-                }
+                Icon(if (motion.expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+                    if (motion.expanded) "收起输入框" else "展开输入框",
+                    Modifier.size(TowerImportMetrics.IconSize), tint = colors.onSurface)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {

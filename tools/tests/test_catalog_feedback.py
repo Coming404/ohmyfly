@@ -14,7 +14,7 @@ class CatalogFeedbackTests(unittest.TestCase):
         self.assertIn('CatalogLoadingIndicator("正在加载塔台", Modifier.fillParentMaxSize())', towers)
         self.assertIn('else if (catalog.summary.towers == 0L) CatalogTowerLoading()', towers)
         self.assertIn('CatalogLoadingIndicator("正在加载航班", Modifier.fillParentMaxSize())', nodes)
-        self.assertIn('else if (catalog.summary.flights == 0L) CatalogLoading()', nodes)
+        self.assertIn('repeat(7) { CatalogLoading(', nodes)
 
     def test_empty_states_overlay_the_list_viewport_center(self):
         for name in ('TowerLibraryList.kt', 'NodesScreen.kt'):
@@ -50,11 +50,11 @@ class CatalogFeedbackTests(unittest.TestCase):
     def test_flight_filter_refresh_preserves_existing_results(self):
         store = (ROOT / 'shared/src/commonMain/kotlin/com/ohmyfly/catalog/CatalogStore.kt').read_text()
         self.assertIn('preserveResults = preserveResults', store)
-        self.assertIn('if (preserveResults) current.copy(filterToken = 0, flightLoading = false', store)
+        self.assertIn('if (preserveResults) current.copy(filterToken = 0, flightLoadingPage = null', store)
 
     def test_glass_profiles_match_upstream_and_navigation_text_stays_flat(self):
         nav = (UI / 'glass/GlassNavigationSurface.kt').read_text()
-        self.assertEqual(1, nav.count('backdrop, navigationShape, preset, tint, highlight'))
+        self.assertEqual(1, nav.count('backdrop, navigationShape, panel, tint, highlight'))
         self.assertIn('.glassSurface(backdrop, navigationShape, recordingPreset, tint, highlight)', nav)
         self.assertNotIn('glassNavigationCapsule', nav)
 

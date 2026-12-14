@@ -18,16 +18,13 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import com.ohmyfly.ui.AppControlSpring
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.time.TimeSource
 
 internal class DampedDragAnimation(
     private val animationScope: CoroutineScope,
@@ -45,14 +42,12 @@ internal class DampedDragAnimation(
     val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
 ) {
 
-    private val valueAnimationSpec = spring(1f, 1000f, visibilityThreshold)
-    private val velocityAnimationSpec = spring(0.5f, 300f, visibilityThreshold * 10f)
+    private val valueAnimationSpec = spring(0.88f, 2300f, visibilityThreshold)
     private val pressProgressAnimationSpec = AppControlSpring
     private val scaleXAnimationSpec = spring(0.6f, 250f, 0.001f)
     private val scaleYAnimationSpec = spring(0.7f, 250f, 0.001f)
 
     private val valueAnimation = Animatable(initialValue, visibilityThreshold)
-    private val velocityAnimation = Animatable(0f, 5f)
     private val pressProgressAnimation = Animatable(0f, 0.001f)
     private val scaleXAnimation = Animatable(initialScale, 0.001f)
     private val scaleYAnimation = Animatable(initialScale, 0.001f)
@@ -61,12 +56,6 @@ internal class DampedDragAnimation(
 
     private var pressJob: Job? = null
     private var releaseJob: Job? = null
-
-    private val velocityTracker = VelocityTracker()
-
-    private val startMark = TimeSource.Monotonic.markNow()
-
-    private fun nowMillis(): Long = startMark.elapsedNow().inWholeMilliseconds
 
     private var requestedValue = initialValue
 
@@ -77,7 +66,9 @@ internal class DampedDragAnimation(
     val pressProgress: Float get() = sizeProgress.coerceIn(0f, 1f)
     val scaleX: Float get() = if (deformationAllowed() && motionAllowed()) scaleXAnimation.value else initialScale
     val scaleY: Float get() = if (deformationAllowed() && motionAllowed()) scaleYAnimation.value else initialScale
-    val velocity: Float get() = if (deformationAllowed() && motionAllowed()) velocityAnimation.value else 0f
+    // 单位为每秒跨过的完整轨道数，五个入口与四个入口的形变速度一致。
+    val velocity: Float get() = if (deformationAllowed() && motionAllowed())
+        valueAnimation.velocity / (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f) else 0f
 
     val modifier: Modifier = Modifier.pointerInput(this) {
         inspectDragGestures(
@@ -107,7 +98,6 @@ internal class DampedDragAnimation(
         if (!motionAllowed() || !deformationAllowed()) return
         releaseJob?.cancel()
         pressJob?.cancel()
-        velocityTracker.resetTracking()
         pressJob = animationScope.launch {
             launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
             if (pressedScale != initialScale) {
@@ -125,7 +115,6 @@ internal class DampedDragAnimation(
                 pressProgressAnimation.snapTo(0f)
                 scaleXAnimation.snapTo(initialScale)
                 scaleYAnimation.snapTo(initialScale)
-                velocityAnimation.snapTo(0f)
             }
             return
         }
@@ -150,7 +139,7 @@ internal class DampedDragAnimation(
         animationScope.launch {
             if (motionAllowed()) {
                 val spec = if (settle) AppControlSpring else valueAnimationSpec
-                valueAnimation.animateTo(targetValue, spec) { updateVelocity() }
+                valueAnimation.animateTo(targetValue, spec)
             } else {
                 valueAnimation.snapTo(targetValue)
             }
@@ -162,7 +151,6 @@ internal class DampedDragAnimation(
         pressJob?.cancel()
         releaseJob?.cancel()
         valueAnimation.snapTo(value.coerceIn(valueRange))
-        velocityAnimation.snapTo(0f)
         pressProgressAnimation.snapTo(0f)
         scaleXAnimation.snapTo(initialScale)
         scaleYAnimation.snapTo(initialScale)
@@ -179,22 +167,11 @@ internal class DampedDragAnimation(
                 press()
                 val targetValue = value.coerceIn(valueRange)
                 launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) }
-                if (velocity != 0f) {
-                    launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
-                }
                 release()
             }
         }
     }
 
-    private fun updateVelocity() {
-        velocityTracker.addPosition(nowMillis(), Offset(value, 0f))
-        val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1e-6f)
-        val targetVelocity = velocityTracker.calculateVelocity().x / span
-        animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            velocityAnimation.snapTo(targetVelocity)
-        }
-    }
 }
 
 internal suspend fun PointerInputScope.inspectDragGestures(

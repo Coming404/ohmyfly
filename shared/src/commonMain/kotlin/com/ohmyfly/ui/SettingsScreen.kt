@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.ohmyfly.settings.AppSettings
 import com.ohmyfly.settings.SettingsSession
 import com.ohmyfly.ui.settings.*
-import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -86,10 +85,7 @@ internal fun SettingsScreen(
                     }
                     val messages = LocalAppMessages.current
                     val refreshSettings = LocalSettingsRefresh.current
-                    val pageModifier = if (motionAllowed) {
-                        Modifier.settingsRebound(LocalNavTransitionScope.current, home = page == SettingsPage.Home)
-                    } else Modifier
-                    Box(pageModifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize()) {
                         if (page == SettingsPage.Logs) pageContent()
                         else PageRefresh(contentPadding, {
                             if (page in listOf(SettingsPage.Privacy, SettingsPage.About, SettingsPage.Sponsor)) {

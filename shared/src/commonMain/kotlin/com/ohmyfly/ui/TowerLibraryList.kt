@@ -32,7 +32,7 @@ internal fun TowerLibraryList(listState: LazyListState, catalog: CatalogState, s
     val searchVisibility = rememberSearchVisibility(searchState.expanded)
     val searchOpen = searchVisibility.targetState || !searchVisibility.isIdle
     val showControl = catalog.summary.towers > 0
-    val headerCount = (if (showControl) 1 else 0) + (if (searchOpen) 1 else 0) + (if (hasStatus) 1 else 0)
+    val headerCount = (if (showControl || searchOpen) 1 else 0) + (if (hasStatus) 1 else 0)
     // 用户打开搜索时滚回输入框；恢复页面或滚动重建搜索项不再请求焦点。
     LaunchedEffect(searchState.focusRequested, searchActive) {
         if (searchState.focusRequested && searchActive) listState.scrollToItem(0)
@@ -43,15 +43,17 @@ internal fun TowerLibraryList(listState: LazyListState, catalog: CatalogState, s
         LazyColumn(Modifier.fillMaxSize(), state = listState,
         contentPadding = contentPadding.withPageSpacing(LocalLayoutDirection.current, horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (searchOpen) item("search") {
-            CatalogSearchVisibility(searchVisibility) { focusReady ->
-                CatalogSearch(catalog.towerSearch, "按塔台名称搜索",
-                    state = searchState, active = searchActive, focusReady = focusReady,
-                    onClear = { store.updateTowerSearch("") }, onQuery = store::updateTowerSearch)
+        if (showControl || searchOpen) item("control") {
+            Column {
+                CatalogSearchVisibility(searchVisibility) { focusReady ->
+                    Box(Modifier.padding(bottom = if (showControl) 12.dp else 0.dp)) {
+                        CatalogSearch(catalog.towerSearch, "按塔台名称搜索",
+                            state = searchState, active = searchActive, focusReady = focusReady,
+                            onClear = { store.updateTowerSearch("") }, onQuery = store::updateTowerSearch)
+                    }
+                }
+                if (showControl) TowerControl(catalog, importReady, onCancel = store::cancelOperation, onSync = onSync)
             }
-        }
-        if (showControl) item("control") {
-            TowerControl(catalog, importReady, onCancel = store::cancelOperation, onSync = onSync)
         }
         if (hasStatus) item("status") {
             TowerListStatus(catalog, count, store, Modifier.fillParentMaxSize(), onAdd)

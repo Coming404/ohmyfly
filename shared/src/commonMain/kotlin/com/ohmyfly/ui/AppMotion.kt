@@ -1,7 +1,11 @@
-// 导航和小控件使用相同的回弹节奏，短行程更快收稳。
+// 屏幕与面板停在目标位置，按压反馈保留独立的弹性。
 package com.ohmyfly.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
@@ -9,20 +13,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.MotionDurationScale
 
 internal const val AppTransitionDurationMillis = 180
-// 同一阻尼比决定回弹幅度。页面以页为单位，控件以归一化进度为单位。
-internal val AppPageSpring = spring(dampingRatio = 0.68f, stiffness = 400f, visibilityThreshold = 0.0025f)
-internal val AppControlSpring = spring(dampingRatio = AppPageSpring.dampingRatio, stiffness = 760f, visibilityThreshold = 0.001f)
-// 抽屉与搜索框复用同一组弹簧，尺寸动画按像素收稳。
-internal val AppControlSizeSpring = spring(
-    dampingRatio = AppControlSpring.dampingRatio,
-    stiffness = AppControlSpring.stiffness,
-    visibilityThreshold = androidx.compose.ui.unit.IntSize(1, 1),
-)
+// 临界阻尼承接拖动速度，页面不再越过目标，控制反馈单独调节。
+internal val AppPageSpring = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 560f, visibilityThreshold = 0.0025f)
+internal val AppControlSpring = spring(dampingRatio = 0.68f, stiffness = 760f, visibilityThreshold = 0.001f)
+internal val SearchOpenSpec = tween<IntSize>(220, easing = FastOutSlowInEasing)
+internal val SearchCloseSpec = tween<IntSize>(AppTransitionDurationMillis, easing = FastOutSlowInEasing)
 internal val LocalAppMotionAllowed = staticCompositionLocalOf { true }
-
-// 用有限的横向拉伸消化过冲，跨多页和高速松手也只拉伸至多 3%。
-private const val PageStretchLimit = 0.03f
-internal fun pageStretch(overshoot: Float): Float = (overshoot * 0.5f).coerceIn(0f, PageStretchLimit)
 
 internal fun appMotionAllowed(reduceMotion: Boolean, systemScale: Float): Boolean =
     !reduceMotion && systemScale > 0f

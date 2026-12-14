@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -41,6 +42,13 @@ internal class GlassNavigationGesture(
     var width by measuredWidth
     val tabWidth: Float get() = glassTabWidth(width, inset, count)
     val panelOffset: Float get() = panelTranslation()
+
+    // 直径与边缘弧度共享同一帧的归一化速度，反向拖动时也能连续过渡。
+    val stretch: Float get() = (abs(drag.velocity) / LiquidGlassParameters.fullStretchSpansPerSecond).coerceAtMost(1f)
+    val crown: Float get() = with(LiquidGlassParameters) {
+        val lifted = liftCrownDp + (dragCrownDp - liftCrownDp) * stretch
+        restCrownDp + (lifted - restCrownDp) * drag.pressProgress
+    }
 }
 
 @Composable
@@ -54,7 +62,8 @@ internal fun rememberGlassNavigationGesture(
 ): GlassNavigationGesture {
     val density = LocalDensity.current
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val inset = with(density) { com.ohmyfly.ui.ChromeMetrics.NavigationSelectionInset.toPx() }
+    val inset = with(density) { com.ohmyfly.ui.ChromeMetrics.NavigationTabInset.toPx() }
+    val panelTravel = with(density) { LiquidGlassParameters.panelTravelDp.dp.toPx() }
     val measuredWidth = remember { mutableFloatStateOf(0f) }
     // Replacing only the gesture owner cancels old springs/spot jobs, not pages or selection.
     return key(motionAllowed, effectsEnabled, liquid, count, inset, ltr) {
@@ -64,7 +73,7 @@ internal fun rememberGlassNavigationGesture(
         val moving = motionAllowed
         // 双端共用按压形变与连续轮廓反馈。
         val deforming = effectsEnabled && liquid && motionAllowed
-        val response = remember(scope, count, inset, ltr) {
+        val response = remember(scope, count, inset, ltr, panelTravel) {
             val offset = Animatable(0f)
             lateinit var response: GlassNavigationGesture
             fun returnPanel() {
@@ -106,6 +115,7 @@ internal fun rememberGlassNavigationGesture(
             )
             val spot = if (deforming) InteractiveHighlight(
                 animationScope = scope,
+                highlightAlpha = { drag.pressProgress * LiquidGlassParameters.selectionHighlightGain },
                 position = { size, _ ->
                     val center = inset + (drag.value + 0.5f) * response.tabWidth
                     Offset(if (ltr) center else size.width - center, size.height / 2f)
@@ -114,7 +124,7 @@ internal fun rememberGlassNavigationGesture(
             response = GlassNavigationGesture(drag, spot, ltr, inset, count, measuredWidth) {
                 if (!deforming || response.width <= 0f) 0f else {
                     val fraction = (offset.value / response.width).coerceIn(-1f, 1f)
-                    inset * fraction.sign * EaseOut.transform(abs(fraction))
+                    panelTravel * fraction.sign * EaseOut.transform(abs(fraction))
                 }
             }
             response

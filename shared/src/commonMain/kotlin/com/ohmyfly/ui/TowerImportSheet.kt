@@ -3,27 +3,19 @@ package com.ohmyfly.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.*
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
-import com.ohmyfly.shapes.AppCorners
-import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun TowerImportSheet(
@@ -51,52 +43,37 @@ private fun TowerImportSheetFrame(
     val allowed = LocalAppMotionAllowed.current
     var headerHeight by remember { mutableIntStateOf(0) }
     var contentHeight by remember { mutableIntStateOf(0) }
-    // 空白点击只收起键盘，输入和滑动由各自的子控件优先处理。
-    val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val bottomInset = maxOf(with(density) { WindowInsets.ime.getBottom(this).toDp() }, navigationBottomInset())
-    val bottom = with(density) { bottomInset.toPx() }
-    val toolbarTopGap = (ChromeMetrics.TopBarHeight - ChromeMetrics.ControlSize) / 2
-    BoxWithConstraints(Modifier.fillMaxSize()
-        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-        .padding(start = TowerImportMetrics.OuterGap, end = TowerImportMetrics.OuterGap,
-            top = toolbarTopGap, bottom = bottomInset),
-        contentAlignment = Alignment.BottomCenter) {
-        val maximumPx = constraints.maxHeight.toFloat()
-        val clearancePx = with(density) { TowerImportMetrics.ButtonClearance.toPx() }
+    var actionHeight by remember { mutableIntStateOf(0) }
+    val scroll = rememberScrollState()
+    val enabled = !busy && !motion.closing
+    SheetViewport(motion, enabled, dismissed) { shell, viewport, bottom ->
+        val maximumPx = with(density) { viewport.toPx() }
+        val clearancePx = maxOf(actionHeight.toFloat(), with(density) { TowerImportMetrics.ButtonClearance.toPx() })
         val fitPx = (headerHeight + contentHeight + clearancePx).coerceAtMost(maximumPx)
         LaunchedEffect(fitPx, maximumPx, bottom, allowed) {
-            if (headerHeight > 0 && contentHeight > 0) motion.updateBounds(
-                fitPx, maximumPx, fitPx + bottom, allowed,
-            )
+            if (headerHeight > 0 && contentHeight > 0 && fitPx > 0f) {
+                motion.updateBounds(fitPx, maximumPx, fitPx + bottom, allowed)
+            }
         }
-        val nested = rememberSheetScroll(motion, !busy && !motion.closing, dismissed)
-        Column(Modifier.widthIn(max = TowerImportMetrics.MaxWidth).fillMaxWidth()
-            .layout { measurable, limits ->
-                val shown = if (motion.initialized) fitPx + motion.expansionPx else maximumPx
-                val height = shown.toInt().coerceIn(0, limits.maxHeight)
-                val placeable = measurable.measure(limits.copy(minHeight = height, maxHeight = height))
-                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-            }
-            .sheetPosition(motion, bottom)
-            .shadow(TowerImportMetrics.Shadow, AppCorners.shape(TowerImportMetrics.SheetRadius),
-                ambientColor = Color.Black.copy(alpha = TowerImportMetrics.ShadowAlpha),
-                spotColor = Color.Black.copy(alpha = TowerImportMetrics.ShadowAlpha))
-            .clip(AppCorners.shape(TowerImportMetrics.SheetRadius))
-            .background(LocalAppSurfaceColors.current.card)
-            .pointerInput(focus, keyboard) {
-                // 子控件已消费的点按或拖动不会触发父级的单击回调。
-                detectTapGestures {
-                    focus.clearFocus()
-                    keyboard?.hide()
-                }
-            }
-            .nestedScroll(nested)) {
-            TowerImportSheetHeader(title, !busy && !motion.closing, motion, close, dismissed,
-                Modifier.onSizeChanged { headerHeight = it.height })
+        Column(shell.layout { measurable, limits ->
+            val shown = if (motion.initialized) fitPx + motion.expansionPx else maximumPx
+            val height = shown.toInt().coerceIn(0, limits.maxHeight)
+            val placeable = measurable.measure(limits.copy(minHeight = height, maxHeight = height))
+            layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+        }) {
+            SheetHeader(title, enabled, motion, dismissed,
+                modifier = Modifier.onSizeChanged { headerHeight = it.height }.padding(horizontal = SheetMetrics.contentInset),
+                close = close)
             Box(Modifier.weight(1f)) {
-                TowerImportSheetBody(motion, hasEditor, { contentHeight = it }, content)
+                TowerImportSheetBody(motion, hasEditor, scroll, with(density) { clearancePx.toDp() },
+                    { contentHeight = it }, content)
+                // 渐变仅覆盖按钮附近，正文末尾仍能完整滚到操作区上方。
+                val surface = LocalAppSurfaceColors.current.card
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .onSizeChanged { actionHeight = it.height }
+                    .then(if (scroll.canScrollForward) Modifier.background(Brush.verticalGradient(
+                        0f to surface.copy(alpha = 0f), 0.42f to surface, 1f to surface,
+                    )) else Modifier)
                     .padding(horizontal = TowerImportMetrics.ButtonInset, vertical = TowerImportMetrics.ContentInset)) {
                     action(close)
                 }
@@ -109,12 +86,13 @@ private fun TowerImportSheetFrame(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TowerImportSheetBody(
-    motion: AppSheetMotion, hasEditor: Boolean, onMeasured: (Int) -> Unit,
+    motion: AppSheetMotion, hasEditor: Boolean, scroll: androidx.compose.foundation.ScrollState,
+    actionClearance: Dp, onMeasured: (Int) -> Unit,
     content: @Composable (AppSheetMotion, () -> Unit) -> Unit,
 ) {
     val density = LocalDensity.current
     val parentSpec = LocalBringIntoViewSpec.current
-    val clearance = with(density) { TowerImportMetrics.ButtonClearance.toPx() }
+    val clearance = with(density) { actionClearance.toPx() }
     val visibleSpec = remember(parentSpec, clearance) {
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
@@ -122,7 +100,7 @@ private fun TowerImportSheetBody(
         }
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides visibleSpec) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
             Column(Modifier.fillMaxWidth().layout { measurable, limits ->
                 val expansion = if (hasEditor) motion.expansionPx.toInt() else 0
                 val placeable = measurable.measure(limits)
@@ -133,45 +111,7 @@ private fun TowerImportSheetBody(
                 verticalArrangement = Arrangement.spacedBy(TowerImportMetrics.ContentGap)) {
                 content(motion, motion::toggleExpanded)
             }
-            Spacer(Modifier.height(TowerImportMetrics.ButtonClearance))
+            Spacer(Modifier.height(actionClearance))
         }
-    }
-}
-
-@Composable
-private fun TowerImportSheetHeader(
-    title: String, enabled: Boolean, motion: AppSheetMotion, close: () -> Unit, dismissed: () -> Unit, modifier: Modifier,
-) {
-    Column(modifier.fillMaxWidth().sheetDrag(motion, enabled, dismissed)) {
-        // 点击中央手柄切换停靠高度，两侧空白仍交给抽屉收键盘。
-        val adjustable = motion.span > 0f
-        val toggle = if (adjustable) Modifier.clickable(
-            interactionSource = null, indication = null, enabled = enabled,
-            role = Role.Button, onClickLabel = if (motion.expanded) "收起" else "展开",
-            onClick = hapticClick(motion::toggleExpanded),
-        ).semantics {
-            contentDescription = "调整抽屉高度"
-            stateDescription = if (motion.expanded) "已展开" else "内容高度"
-        } else Modifier
-        Box(Modifier.align(Alignment.CenterHorizontally)
-            .size(TowerImportMetrics.TouchSize, TowerImportMetrics.HandleArea).then(toggle),
-            contentAlignment = Alignment.Center) {
-            Box(Modifier.size(TowerImportMetrics.HandleWidth, TowerImportMetrics.HandleHeight)
-                .background(MiuixTheme.colorScheme.onSurface.copy(alpha = TowerImportMetrics.HandleAlpha), AppCorners.Capsule))
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = TowerImportMetrics.ContentInset),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = TowerImportMetrics.HeadingSize,
-                fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = hapticClick(close), enabled = enabled,
-                modifier = Modifier.size(TowerImportMetrics.TouchSize), cornerRadius = AppCorners.Toolbar,
-                backgroundColor = Color.Transparent) {
-                Box(Modifier.size(TowerImportMetrics.CloseSurfaceSize)
-                    .background(LocalAppSurfaceColors.current.page, AppCorners.Circle), contentAlignment = Alignment.Center) {
-                    Icon(DriftIcons.Clear, "关闭", Modifier.size(TowerImportMetrics.SmallIconSize))
-                }
-            }
-        }
-        Spacer(Modifier.height(TowerImportMetrics.CompactGap))
     }
 }

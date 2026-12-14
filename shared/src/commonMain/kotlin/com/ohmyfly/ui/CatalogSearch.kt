@@ -11,9 +11,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.ui.graphics.TransformOrigin
 import top.yukonga.miuix.kmp.basic.SearchBar
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -37,18 +34,10 @@ internal fun CatalogSearchVisibility(
     content: @Composable (Boolean) -> Unit,
 ) {
     val motion = LocalAppMotionAllowed.current
-    val anchor = TransformOrigin(0.5f, 0f)
-    val compactScale = 0.94f
     AnimatedVisibility(
         visibleState = visibility,
-        enter = if (motion) {
-            expandVertically(AppControlSizeSpring, expandFrom = Alignment.Top) +
-                scaleIn(AppControlSpring, initialScale = compactScale, transformOrigin = anchor)
-        } else EnterTransition.None,
-        exit = if (motion) {
-            shrinkVertically(AppControlSizeSpring, shrinkTowards = Alignment.Top) +
-                scaleOut(AppControlSpring, targetScale = compactScale, transformOrigin = anchor)
-        } else ExitTransition.None,
+        enter = if (motion) expandVertically(SearchOpenSpec, expandFrom = Alignment.Top) else EnterTransition.None,
+        exit = if (motion) shrinkVertically(SearchCloseSpec, shrinkTowards = Alignment.Top) else ExitTransition.None,
     ) {
         // 等输入框尺寸稳定后再聚焦，避免键盘与展开动画争抢布局。
         content(visibility.isIdle && visibility.currentState)
@@ -68,7 +57,7 @@ internal fun CatalogSearch(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val requester = remember { FocusRequester() }
-    val cancel = { state.close(); focus.clearFocus(); keyboard?.hide(); Unit }
+    val cancel = { focus.clearFocus(); keyboard?.hide(); state.close() }
     SearchBar(
         expanded = state.expanded && active,
         onExpandedChange = { if (!it) cancel() },

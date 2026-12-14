@@ -36,18 +36,19 @@ internal object ChromeMetrics {
     val TopBarHeight = 54.dp
     val TitleCapsuleHeight = ControlSize
     val NavigationHeight = 62.dp
-    val NavigationIconSize = 22.dp
-    val NavigationLabelSize = 11.sp
+    val NavigationIconSize = 26.dp
+    val NavigationLabelSize = 10.sp
     val NavigationLabelHeight = 14.sp
-    val NavigationOuterInset = 24.dp
+    val NavigationOuterInset = 32.dp
     val NavigationMaxWidth = 420.dp
     val NavigationInnerInset = 4.dp
     val NavigationVerticalInset = 8.dp
-    val NavigationLabelGap = 1.dp
+    val NavigationLabelGap = 2.dp
     val NavigationBottomInset = 28.dp
     val AndroidNavigationBottomInset = 8.dp
     // 选中底色单独收紧，导航和批量操作的触控高度保持不变。
-    val NavigationSelectionInset = 6.dp
+    val NavigationSelectionInset = 4.dp
+    val NavigationTabInset = 12.dp
     val NavigationIndicatorHeight = 56.dp
     val NavigationIndicatorInset = 3.dp
     val BottomToolbarLift = 8.dp

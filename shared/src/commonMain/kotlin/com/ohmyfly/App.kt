@@ -291,6 +291,7 @@ private fun AppFrame(
         glassEffectsEnabled(reduceTransparency, glassShaderSupported(), systemReduceTransparency)
     val topBlurEnabled = !reduceTransparency && !systemReduceTransparency && glassShaderSupported()
     CompositionLocalProvider(
+        LocalSheetBackdrop provides if (glassEnabled) backdrop else null,
         LocalChromeAppearance provides ChromeAppearance(
             glassEnabled, dark, settings.materialMode, settings.glassMaterial, systemReduceTransparency,
         ),
@@ -439,7 +440,7 @@ private fun AppPager(
                 contentPadding = padding,
             )
             AppDestination.NodeLibrary -> NodesScreen(
-                listState = nodesState, nodes = nodes, selectedIds = selectedIds,
+                listState = nodesState, selectedIds = selectedIds,
                 onSelection = onSelection, contentPadding = padding,
                 catalog = catalog, onPage = { subscriptionTowerStore.page("flights", it) },
                 selectionMode = selectionMode, onEnterSelection = onEnterSelection,

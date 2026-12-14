@@ -1,5 +1,7 @@
+// 航班列表尾部的追加动作和已浏览页面的按需回读分开处理。
 package com.ohmyfly.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +12,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Velocity
+import com.ohmyfly.catalog.CatalogPageSize
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -25,14 +35,71 @@ internal fun CatalogViewport(
     failed: Boolean,
     onPage: (Int) -> Unit,
 ) {
+    val request by rememberUpdatedState(onPage)
     LaunchedEffect(list, headerCount, currentPage, loaded, count, failed) {
         if (failed || count == 0L) return@LaunchedEffect
+        // 只发布缺失的页码，滚动每帧不再创建可见索引和页码列表。
         snapshotFlow {
-            list.layoutInfo.visibleItemsInfo.map { it.index - headerCount }
-                .filter { it >= 0 && it.toLong() < count }.map { it / 100 }.distinct()
-        }.distinctUntilChanged().collect { visible ->
-            val missing = visible.firstOrNull { it !in loaded }
-            if (missing != null) onPage(missing)
+            for (item in list.layoutInfo.visibleItemsInfo) {
+                val index = item.index - headerCount
+                if (index < 0 || index.toLong() >= count) continue
+                val page = index / CatalogPageSize
+                if (page !in loaded) return@snapshotFlow page
+            }
+            null
+        }.collect { missing -> if (missing != null) request(missing) }
+    }
+}
+
+/** 到达底部后继续上拉超过系统手势阈值才加载，惯性和布局变化不触发。 */
+@Composable
+internal fun Modifier.flightPullToLoad(list: LazyListState, enabled: Boolean, onLoad: () -> Unit): Modifier {
+    val threshold = LocalViewConfiguration.current.touchSlop
+    val load by rememberUpdatedState(onLoad)
+    val canLoad by rememberUpdatedState(enabled)
+    val connection = remember(list, threshold) {
+        object : NestedScrollConnection {
+            private var pull = 0f
+            private var triggered = false
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || triggered) return Offset.Zero
+                if (!canLoad || list.canScrollForward || available.y > 0f || consumed.y > 0f) {
+                    pull = 0f
+                } else if (available.y < 0f) {
+                    pull -= available.y
+                    if (pull >= threshold) {
+                        triggered = true
+                        load()
+                    }
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                pull = 0f
+                triggered = false
+                return Velocity.Zero
+            }
         }
+    }
+    return nestedScroll(connection)
+}
+
+/** 让读屏、键盘和短列表也能显式加载，所有状态保持相同的行高。 */
+@Composable
+internal fun FlightLoadFooter(loading: Boolean, failure: String?, onLoad: () -> Unit) {
+    val label = when {
+        loading -> "正在获取航班"
+        failure != null -> "获取失败，点按重试"
+        else -> "向下滚动继续获取"
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = ChromeMetrics.TowerActionSize)
+        .clickable(enabled = !loading, role = Role.Button, onClick = onLoad).padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (loading && LocalAppMotionAllowed.current) CircularProgressIndicator(size = 16.dp)
+        Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
     }
 }

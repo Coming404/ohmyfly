@@ -59,7 +59,7 @@ class SettingsNavigationTests(unittest.TestCase):
         self.assertNotIn('coerceIn', nav_transition)
         self.assertIn('alpha = 1f', nav_transition)
         self.assertNotIn('roundToInt', nav_transition)
-        self.assertIn('clampOvershoot = false', nav_transition)
+        self.assertIn('clampOvershoot = true', nav_transition)
         for phase in ('commit', 'cancel', 'programmatic'):
             self.assertIn(f'{phase} = appNavSettleSpec', nav_transition)
         self.assertIn('enableCornerClip = false', screen)

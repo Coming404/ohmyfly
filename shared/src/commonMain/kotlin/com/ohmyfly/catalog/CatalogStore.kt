@@ -24,6 +24,8 @@ internal class CatalogStore(
     internal var trendWriteJob: Job? = null
     internal var lastTrendObservation: CatalogSummary? = null
     private val pages = CatalogPages()
+    // 尾部独立于可见页。即使上一页已被回收，下一批仍只读一次。
+    private var flightTail = 0L
     private data class Position(
         val index: Int = 0, val anchor: Long = 0, val backwards: Boolean = false,
         val first: Long = 0, val last: Long = 0,
@@ -105,9 +107,9 @@ internal class CatalogStore(
             positions["flights"] = Position()
         }
         mutableState.update { current ->
-            if (preserveResults) current.copy(filterToken = 0, flightLoading = false, filterRevision = sequence)
+            if (preserveResults) current.copy(filterToken = 0, flightLoadingPage = null, filterRevision = sequence)
             else current.copy(flights = emptyList(), flightWindow = emptyMap(), flightPage = 0, filterToken = 0,
-                matchCount = null, flightLoading = true, filterRevision = sequence)
+                matchCount = null, flightVisibleCount = 0, flightAppendError = null, flightLoadingPage = null, filterRevision = sequence)
         }
         if (!opened || !foreground || !state.value.ready || active != "flights") return
         filterJob = scope.launch {
@@ -118,9 +120,10 @@ internal class CatalogStore(
                 // 新过滤令牌不能复用旧窗口，否则命中旧缓存后被令牌校验丢弃，列表不再加载。
                 pages.clear("flights")
                 positions["flights"] = Position()
+                flightTail = 0L
                 mutableState.update { it.copy(filterToken = result.token, matchCount = result.count,
-                    flightPage = 0, flightWindow = emptyMap(),
-                    groups = result.groups, protocols = result.protocols, flightLoading = active == "flights", failure = null) }
+                    flightPage = 0, flights = emptyList(), flightWindow = emptyMap(), flightVisibleCount = 0, flightAppendError = null,
+                    groups = result.groups, protocols = result.protocols, flightLoadingPage = null, failure = null) }
                 if (active == "flights") page("flights", 0)
             } catch (e: CancellationException) { throw e
             } catch (_: CatalogStaleException) {
@@ -128,7 +131,7 @@ internal class CatalogStore(
             } catch (error: Exception) {
                 val reason = logCatalogFailure("航班筛选", error)
                 if (sequence == filterSequence) mutableState.update {
-                    it.copy(flightLoading = false, failure = "航班筛选读取失败：$reason")
+                    it.copy(flightLoadingPage = null, failure = "航班筛选读取失败：$reason")
                 }
             }
         }
@@ -136,8 +139,8 @@ internal class CatalogStore(
 
     fun show(kind: String?) {
         active = kind
-        pageJob?.cancel()
-        epoch++
+        pageJob?.cancel(); epoch++
+        if (state.value.flightLoading) mutableState.update { it.copy(flightLoadingPage = null) }
         // 正常切页保留两边的窗口；预算淘汰与系统内存压力才回收缓存。
         if (!opened) { start(); return }
         if (kind == "flights" && state.value.filterToken == 0L && filterJob?.isActive != true) queryFlights()
@@ -155,8 +158,11 @@ internal class CatalogStore(
     fun page(kind: String, index: Int) {
         if (active != kind || !opened || !state.value.ready || !foreground || index < 0) return
         if (kind == "flights" && state.value.filterToken == 0L) return
+        val append = kind == "flights" && index > 0 && index == state.value.nextFlightPage
+        if (append && (state.value.flightLoading || state.value.flightVisibleCount.toLong() >= (state.value.matchCount ?: 0L))) return
         val current = positions.getValue(kind)
         val target = when {
+            append -> Position(index, flightTail)
             index == current.index -> current
             index == 0 -> Position()
             index > current.index -> Position(current.index + 1, current.last)
@@ -173,6 +179,9 @@ internal class CatalogStore(
             if (token != epoch || value.revision != state.value.summary.revision ||
                 (kind == "flights" && value.filterToken != state.value.filterToken)) return
             val first = if (kind == "towers") value.towers.firstOrNull()?.id ?: 0 else value.flights.firstOrNull()?.id ?: 0
+            if (kind == "flights" && (append || state.value.flightVisibleCount == 0)) {
+                flightTail = value.flights.lastOrNull()?.id ?: 0L
+            }
             positions[kind] = Position(index = index, anchor = (first - 1).coerceAtLeast(0), first = first,
                 last = if (kind == "towers") value.towers.lastOrNull()?.id ?: 0 else value.flights.lastOrNull()?.id ?: 0)
             mutableState.update {
@@ -184,14 +193,17 @@ internal class CatalogStore(
                 if (kind == "towers") retained.copy(towers = value.towers, towerPage = index, failure = null,
                     towerMatchCount = if (countTowers) value.matchCount else it.towerMatchCount, towerLoading = false)
                 else retained.copy(flights = value.flights, flightPage = index, failure = null,
-                    matchCount = value.matchCount, flightLoading = false)
+                    flightVisibleCount = if (append) it.flightVisibleCount + value.flights.size
+                        else maxOf(it.flightVisibleCount, value.flights.size),
+                    flightAppendError = if (append) null else it.flightAppendError,
+                    matchCount = value.matchCount, flightLoadingPage = null)
             }
             if (kind == "flights" && (state.value.measurementsPending ||
                 value.metricsRevision < state.value.summary.metricsRevision)) measurementsChanged()
         }
         pages.get(kind, index)?.let { publish(it); return }
         mutableState.update { if (kind == "towers") it.copy(towerLoading = true)
-            else it.copy(flights = emptyList(), flightLoading = true) }
+            else it.copy(flightLoadingPage = index, flightAppendError = if (append) null else it.flightAppendError) }
         pageJob = scope.launch {
             try {
                 if (kind == "towers" && towerSearch.isNotBlank()) delay(275)
@@ -209,7 +221,10 @@ internal class CatalogStore(
             } catch (error: Exception) {
                 val listName = if (kind == "towers") "塔台" else "航班"
                 val reason = logCatalogFailure("读取${listName}列表", error)
-                if (token == epoch) mutableState.update { it.copy(flightLoading = false, towerLoading = false, failure = "${listName}列表读取失败：$reason") }
+                if (token == epoch) mutableState.update {
+                    if (append) it.copy(flightLoadingPage = null, flightAppendError = reason)
+                    else it.copy(flightLoadingPage = null, towerLoading = false, failure = "${listName}列表读取失败：$reason")
+                }
             }
         }
     }
@@ -306,15 +321,14 @@ internal class CatalogStore(
             return
         }
         val preserveFlightResults = current.filterToken != 0L && current.matchCount != null
-        pageJob?.cancel()
-        epoch++
+        pageJob?.cancel(); epoch++
         pages.clear()
         positions.keys.forEach { positions[it] = Position() }
         mutableState.update { it.copy(summary = summary, ready = true, failure = null,
             towers = emptyList(), flights = if (preserveFlightResults) current.flights else emptyList(),
             towerPage = 0, flightPage = 0, towerMatchCount = null, towerLoading = true,
             matchCount = current.matchCount.takeIf { preserveFlightResults }, filterToken = 0,
-            flightLoading = !preserveFlightResults, towerWindow = emptyMap(),
+            flightLoadingPage = null, towerWindow = emptyMap(),
             flightWindow = if (preserveFlightResults) current.flightWindow else emptyMap()) }
         queryFlights(preserveResults = preserveFlightResults)
         if (active == "towers") page("towers", 0)
@@ -464,8 +478,9 @@ internal class CatalogStore(
         pageJob?.cancel(); epoch++
         if (background) {
             foreground = false; filterJob?.cancel(); filterSequence++; reloadSequence++
+            mutableState.update { it.copy(flightLoadingPage = null) }
         } else pages.trim()
-        if (!background) mutableState.update { it.copy(
+        if (!background) mutableState.update { it.copy(flightLoadingPage = null,
             towerWindow = pages.window("towers").mapValues { entry -> entry.value.towers },
             flightWindow = pages.window("flights").mapValues { entry -> entry.value.flights },
             towers = pages.window("towers")[it.towerPage]?.towers.orEmpty(),

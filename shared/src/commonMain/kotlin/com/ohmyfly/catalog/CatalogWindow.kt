@@ -18,7 +18,12 @@ internal suspend fun CatalogStore.loadWindowPage(
             put("kind", kind); put("anchor", cursor); put("backwards", backwards)
             put("revision", revision); put("filterToken", filterToken)
         })
-        if (pageIndex == index) return page
+        if (pageIndex == index) {
+            if (kind == "flights" && index.toLong() * CatalogPageSize < page.matchCount) {
+                check(page.flights.isNotEmpty()) { "航班列表已变化，请重试" }
+            }
+            return page
+        }
         val ids = if (kind == "towers") page.towers.map { it.id } else page.flights.map { it.id }
         check(ids.isNotEmpty()) { "列表已更新，请重新读取" }
         cursor = if (backwards) ids.first() else ids.last()
