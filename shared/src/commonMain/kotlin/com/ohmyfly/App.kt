@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
@@ -182,7 +181,7 @@ private fun AppContent(
     }
     LaunchedEffect(Unit) { subscriptionTowerStore.start() }
     ApplyOutputDeduplication(catalog.ready, settingsSession)
-    val nodes = remember(catalog.flightWindow) { catalog.flightWindow.entries.sortedBy { it.key }.flatMap { it.value }.map {
+    val nodes = remember(catalog.flights) { catalog.flights.map {
         NodeSummary(id = it.id.toString(), name = it.name, region = "", protocol = it.type)
     } }
     LaunchedEffect(catalog.filterRevision) {
@@ -273,7 +272,6 @@ private fun AppFrame(
 ) {
     var filterOpen by remember { mutableStateOf(false) }
     val messages = LocalAppMessages.current
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val scope = rememberCoroutineScope()
     LaunchedEffect(destination) { if (destination != AppDestination.NodeLibrary) filterOpen = false }
     val background = LocalAppSurfaceColors.current.page
@@ -331,7 +329,7 @@ private fun AppFrame(
         bottomBar = {
             AppBottomBar(destination, onDestination, selectionMode,
                 settingsSession.state.confirmedSettings ?: settings, backdrop, glassEnabled, dark,
-                settingsChild, imeVisible)
+                settingsChild)
         },
     ) { padding ->
         Box(

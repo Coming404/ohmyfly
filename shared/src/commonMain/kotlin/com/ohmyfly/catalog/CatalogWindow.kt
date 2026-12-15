@@ -16,10 +16,11 @@ internal suspend fun CatalogStore.loadWindowPage(
         val page = if (kind == "towers") searchTowers(revision, search, cursor, backwards, countAll)
         else catalogJson.decodeFromJsonElement<CatalogPage>(call("page") {
             put("kind", kind); put("anchor", cursor); put("backwards", backwards)
+            put("limit", FlightPageSize)
             put("revision", revision); put("filterToken", filterToken)
         })
         if (pageIndex == index) {
-            if (kind == "flights" && index.toLong() * CatalogPageSize < page.matchCount) {
+            if (kind == "flights" && index.toLong() * FlightPageSize < page.matchCount) {
                 check(page.flights.isNotEmpty()) { "航班列表已变化，请重试" }
             }
             return page

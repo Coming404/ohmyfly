@@ -14,15 +14,15 @@ import top.yukonga.miuix.kmp.blur.colorControls
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.highlight.Highlight
 
-/** 静止镜片仅折射周缘，按压后逐步增加中心曲面、边缘厚度和色散。 */
-internal fun BackdropEffectScope.selectionLens(press: Float, stretch: Float, dispersion: Float) {
+/** 镜片使用导航实际高度确定被折射的上下沿。 */
+internal fun BackdropEffectScope.selectionLens(press: Float, stretch: Float, dispersion: Float, panelHeight: Float) {
     val p = LiquidGlassParameters
-    fun blend(rest: Float, lifted: Float) = (rest + (lifted - rest) * press).dp.toPx()
     // 与镜片纵向压缩使用同一个速度比例，停住时同步恢复折射宽度。
     val band = p.pressRefractionHeightDp + (p.dragRefractionHeightDp - p.pressRefractionHeightDp) * stretch
     lens(
-        refractionHeight = blend(p.restRefractionHeightDp, band),
-        refractionAmount = blend(p.restRefractionAmountDp, p.pressRefractionAmountDp),
+        refractionHeight = band.dp.toPx(),
+        panelHeight = panelHeight,
+        refractionAmount = p.pressRefractionAmountDp.dp.toPx() * press,
         depthEffect = press,
         inwardRefraction = true,
         chromaticAberration = dispersion * p.selectionDispersionGain * press,

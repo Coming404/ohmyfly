@@ -2,6 +2,8 @@
 package com.ohmyfly.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.*
@@ -13,12 +15,14 @@ private const val ProjectionSeconds = 0.16f
 // 把释放速度换算成每秒可跨越的剩余行程，限制短距离下的异常过冲。
 private const val MaxReleaseRate = 12f
 
+private val SheetEnter = tween<Float>(320, easing = CubicBezierEasing(0.22f, 0.82f, 0.24f, 1f))
+private val SheetExit = tween<Float>(240, easing = CubicBezierEasing(0.36f, 0f, 0.78f, 0.52f))
+
 /** 开合只移动合成层，拖动切档才改变实际内容高度。 */
 internal fun Modifier.sheetPosition(motion: AppSheetMotion): Modifier = graphicsLayer {
     val shift = motion.offset
-    // 退场途中筛选高度和键盘仍可能变化，按当前布局将已走完的比例换回像素。
-    translationY = if (motion.closing) size.height * (1f - motion.presence)
-        else shift.coerceAtLeast(0f)
+    // 隐藏距离已包含底部留白，交接到退场时沿用当前位移。
+    translationY = shift.coerceAtLeast(0f)
     alpha = if (motion.initialized) 1f else 0f
 }
 
@@ -49,8 +53,6 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
     val expansionPx by derivedStateOf {
         if (closing) closingExpansion else -offset.coerceIn(-span, 0f)
     }
-    private var fitHeight by mutableFloatStateOf(0f)
-    val visibleHeight: Float get() = fitHeight + expansionPx
     private var hidden by mutableFloatStateOf(0f)
     val presence: Float get() = if (initialized && hidden > 0f)
         (1f - offset.coerceAtLeast(0f) / (hidden + closingExpansion)).coerceIn(0f, 1f) else 0f
@@ -63,7 +65,6 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
     // 高度由实际内容和可见视口决定；键盘改变视口时保留当前停靠档。
     fun updateBounds(fit: Float, maximum: Float, hiddenOffset: Float, motion: Boolean) {
         if (closing) return
-        fitHeight = fit
         val nextSpan = (maximum - fit).coerceAtLeast(0f)
         // 键盘和旋转会连续更新上界，已经贴顶时跟随新上界，避免反复重启弹簧。
         val followTop = initialized && expanded && offset == -span && !dragging && backStart == null
@@ -74,11 +75,12 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         if (dragging || nextSpan != previousSpan) offset = offset.coerceIn(-span, hiddenOffset)
         hidden = hiddenOffset
         motionAllowed = motion
-        if (!initialized) {
+        val opening = !initialized
+        if (opening) {
             offset = hidden
             initialized = true
         }
-        if (!dragging && backStart == null) animate(if (expanded) -span else 0f, currentVelocity)
+        if (!dragging && backStart == null) animate(if (expanded) -span else 0f, currentVelocity, opening)
     }
 
     // 位移同步写入，手指移动不排队启动协程。
@@ -144,11 +146,11 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         offset = offset.coerceAtLeast(0f)
         closing = true
         dragging = false
-        animate(hidden + closingExpansion, velocity.coerceAtLeast(0f), onDismiss)
+        animate(hidden + closingExpansion, velocity.coerceAtLeast(0f), finished = onDismiss)
     }
 
     // 以当前行程归一化位移和速度，使不同屏幕密度、键盘高度下的收稳时间一致。
-    private fun animate(target: Float, velocity: Float = 0f, finished: () -> Unit = {}) {
+    private fun animate(target: Float, velocity: Float = 0f, opening: Boolean = false, finished: () -> Unit = {}) {
         if (motionAllowed && animation?.isActive == true && animationTarget == target && !closing) return
         animation?.cancel()
         animationTarget = target
@@ -165,7 +167,13 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
             // 达到目标位置即收稳，无法因高速松手越过边界。
             progress.updateBounds(upperBound = 1f)
             val rate = (velocity / distance).coerceIn(-MaxReleaseRate, MaxReleaseRate)
-            progress.animateTo(1f, AppPageSpring, initialVelocity = rate) {
+            // 首帧即移动，避免长行程开场出现等待感。拖动释放仍延续手指速度。
+            val spec = when {
+                opening -> SheetEnter
+                closing && velocity == 0f -> SheetExit
+                else -> AppPageSpring
+            }
+            progress.animateTo(1f, spec, initialVelocity = rate) {
                 offset = start + distance * value
                 currentVelocity = this.velocity * distance
             }

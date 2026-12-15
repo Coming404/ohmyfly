@@ -38,6 +38,7 @@ import com.ohmyfly.ui.appIconTint
 import com.ohmyfly.ui.hapticChange
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** The recording copy is drawing only: no selectable, pointer input or focus targets. */
 @Composable
@@ -52,7 +53,7 @@ internal fun RowScope.GlassNavigationTabs(
     val minimumHeight = ChromeMetrics.NavigationHeight
     AppDestination.entries.forEachIndexed { index, item ->
         val isSelected = index == visualSelectedIndex
-        val color = appIconTint()
+        val color = if (isSelected) MiuixTheme.colorScheme.primary else appIconTint()
         val input = if (recording) Modifier else Modifier
             .onFocusChanged { onFocusChange(index, it.isFocused) }
             .onPreviewKeyEvent { event ->

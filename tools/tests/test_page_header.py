@@ -98,7 +98,8 @@ class PageHeaderTests(unittest.TestCase):
         self.assertIn('onBack = onBack', screen)
         self.assertNotIn('SettingsBackHandler', app)
         routing = (COMMON / 'AppBottomBar.kt').read_text()
-        self.assertIn('if (settingsChild || imeVisible || mode != null) return', routing)
+        self.assertIn('if (settingsChild || mode != null) return', routing)
+        self.assertIn('ime.getBottom(density) < threshold', routing)
         self.assertIn('DriftNavigationBar(destination, onDestination', routing)
         self.assertIn('contentPadding = padding', app)
 

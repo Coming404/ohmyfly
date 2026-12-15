@@ -35,11 +35,13 @@ internal class GlassNavigationGesture(
     private val inset: Float,
     private val count: Int,
     measuredWidth: MutableFloatState,
+    measuredHeight: MutableFloatState,
     private val panelTranslation: () -> Float,
 ) {
     // 镜片越过两个标签的中线才切换预览，不把动画目标提前显示为选中。
     val previewIndex by derivedStateOf { drag.value.roundToInt().coerceIn(0, count - 1) }
     var width by measuredWidth
+    var height by measuredHeight
     val tabWidth: Float get() = glassTabWidth(width, inset, count)
     val panelOffset: Float get() = panelTranslation()
 
@@ -65,6 +67,7 @@ internal fun rememberGlassNavigationGesture(
     val inset = with(density) { com.ohmyfly.ui.ChromeMetrics.NavigationTabInset.toPx() }
     val panelTravel = with(density) { LiquidGlassParameters.panelTravelDp.dp.toPx() }
     val measuredWidth = remember { mutableFloatStateOf(0f) }
+    val measuredHeight = remember { mutableFloatStateOf(0f) }
     // Replacing only the gesture owner cancels old springs/spot jobs, not pages or selection.
     return key(motionAllowed, effectsEnabled, liquid, count, inset, ltr) {
         val scope = rememberCoroutineScope()
@@ -121,7 +124,7 @@ internal fun rememberGlassNavigationGesture(
                     Offset(if (ltr) center else size.width - center, size.height / 2f)
                 },
             ) else null
-            response = GlassNavigationGesture(drag, spot, ltr, inset, count, measuredWidth) {
+            response = GlassNavigationGesture(drag, spot, ltr, inset, count, measuredWidth, measuredHeight) {
                 if (!deforming || response.width <= 0f) 0f else {
                     val fraction = (offset.value / response.width).coerceIn(-1f, 1f)
                     panelTravel * fraction.sign * EaseOut.transform(abs(fraction))

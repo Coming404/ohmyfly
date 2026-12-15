@@ -59,12 +59,10 @@ private fun FlightLibraryList(listState: LazyListState, catalog: CatalogState, s
     val more = visible > 0 && visible.toLong() < count && catalog.filterToken != 0L && catalog.failure == null
     val next = { if (more && !catalog.flightLoading) onPage(catalog.nextFlightPage) }
     val searchVisibility = rememberSearchVisibility(searchState.expanded)
-    val headerCount = 1 + (if (hasStatus) 1 else 0)
+    val visibleRows = visibleFlights(listState, catalog, onPage)
     LaunchedEffect(searchState.focusRequested, searchActive) {
         if (searchState.focusRequested && searchActive) listState.scrollToItem(0)
     }
-    CatalogViewport(listState, headerCount, catalog.flightPage, catalog.flightWindow.keys, visible.toLong(),
-        catalog.failure != null || catalog.flightLoading || catalog.filterToken == 0L, onPage)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().flightPullToLoad(listState,
             more && !catalog.flightLoading && catalog.flightAppendError == null, next), state = listState,
@@ -75,7 +73,7 @@ private fun FlightLibraryList(listState: LazyListState, catalog: CatalogState, s
             CatalogSearchVisibility(searchVisibility) { focusReady ->
                 Column(Modifier.padding(bottom = FlightListGap)) {
                     CatalogSearch(catalog.flightFilter.search, "搜索航班", searchState, searchActive,
-                    focusReady = focusReady, onClear = { appCatalog.updateFlightFilter(FlightFilter()) }) {
+                    focusReady = focusReady, onClear = { appCatalog.updateFlightFilter(catalog.flightFilter.copy(search = "")) }) {
                     appCatalog.updateFlightFilter(catalog.flightFilter.copy(search = it), debounce = true)
                     }
                 }
@@ -105,7 +103,7 @@ private fun FlightLibraryList(listState: LazyListState, catalog: CatalogState, s
             catalog.measurementsFailure?.let { CatalogNotice(it) }
         }
         items(visible, key = { it }, contentType = { "flight" }) { index ->
-            val flight = catalog.flightWindow[index / CatalogPageSize]?.getOrNull(index % CatalogPageSize)
+            val flight = catalog.flights.getOrNull(index - catalog.flightPage * FlightPageSize) ?: visibleRows[index]
             if (flight == null) Spacer(Modifier.height(FlightRowMinHeight))
             else FlightCard(flight, flight.id.toString() in selectedIds,
                 onSelect = { if (!inSelection) onEnterSelection(); onSelection(toggleSelection(selectedIds, flight.id.toString())) },

@@ -9,7 +9,7 @@ internal expect fun openNativeCatalog(): String
 internal expect fun nativeCatalog(request: String): String
 
 // 与目录游标单次读取上限一致，窗口淘汰只影响已展开范围内的回读。
-internal const val CatalogPageSize = 100
+internal const val FlightPageSize = 20
 
 internal val catalogJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -96,7 +96,6 @@ internal data class CatalogState(
     val summary: CatalogSummary = CatalogSummary(), val towers: List<CatalogTower> = emptyList(),
     val flights: List<CatalogFlight> = emptyList(), val towerPage: Int = 0, val flightPage: Int = 0,
     val towerWindow: Map<Int, List<CatalogTower>> = emptyMap(),
-    val flightWindow: Map<Int, List<CatalogFlight>> = emptyMap(),
     val flightVisibleCount: Int = 0, val flightAppendError: String? = null,
     val ready: Boolean = false, val failure: String? = null, val busy: Boolean = false,
     val towerSearch: String = "", val towerMatchCount: Long? = null, val towerLoading: Boolean = true,
@@ -117,5 +116,5 @@ internal data class CatalogState(
     val measurementsPending: Boolean = false, val measurementsFailure: String? = null,
 ) {
     val flightLoading: Boolean get() = flightLoadingPage != null
-    val nextFlightPage: Int get() = if (flightVisibleCount == 0) 0 else (flightVisibleCount - 1) / CatalogPageSize + 1
+    val nextFlightPage: Int get() = if (flightVisibleCount == 0) 0 else (flightVisibleCount - 1) / FlightPageSize + 1
 }

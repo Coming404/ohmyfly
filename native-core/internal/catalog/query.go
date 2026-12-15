@@ -81,7 +81,7 @@ func (s *Store) Summary(ctx context.Context) (Summary, error) {
  (SELECT count(*) FROM towers t WHERE t.id NOT IN (SELECT source_id FROM tower_sources)
   AND (t.failure<>'' OR (t.address LIKE 'local:merged:%' AND EXISTS(
    SELECT 1 FROM tower_sources s JOIN towers child ON child.id=s.source_id
-   WHERE s.parent_id=t.id AND child.failure<>'')))),
+   WHERE s.parent_id=t.id GROUP BY s.parent_id HAVING min(child.failure<>'')=1)))),
  (SELECT coalesce(sum(coalesce(json_extract(usage,'$.upload'),0)+coalesce(json_extract(usage,'$.download'),0)),0)
   FROM towers WHERE id NOT IN (SELECT source_id FROM tower_sources) AND json_valid(usage))
  ,EXISTS(SELECT 1 FROM towers WHERE id NOT IN (SELECT source_id FROM tower_sources) AND json_valid(usage)
@@ -104,6 +104,18 @@ func (s *Store) Summary(ctx context.Context) (Summary, error) {
 }
 
 func (s *Store) Page(ctx context.Context, kind string, anchor int64, backwards bool, revision, filterToken int64) (Page, error) {
+	return s.PageWithLimit(ctx, kind, anchor, backwards, revision, filterToken, 0)
+}
+
+// PageWithLimit 限制每次桥接的摘要数量，未指定时按目录上限读取。
+func (s *Store) PageWithLimit(ctx context.Context, kind string, anchor int64, backwards bool, revision, filterToken int64, limit int) (Page, error) {
+	const maximum = 100
+	if limit == 0 {
+		limit = maximum
+	}
+	if limit < 1 || limit > maximum {
+		return Page{}, errors.New("目录分页条数超出范围")
+	}
 	result := Page{FilterToken: filterToken, Towers: []TowerSummary{}, Flights: []FlightSummary{}}
 	if anchor < 0 {
 		return result, errors.New("invalid page cursor")
@@ -119,13 +131,13 @@ func (s *Store) Page(ctx context.Context, kind string, anchor int64, backwards b
 	if revision != result.Revision {
 		return result, ErrStale
 	}
-	order := "> ? ORDER BY id ASC LIMIT 100"
+	order := "> ? ORDER BY id ASC LIMIT ?"
 	if backwards {
-		order = "< ? ORDER BY id DESC LIMIT 100"
+		order = "< ? ORDER BY id DESC LIMIT ?"
 	}
 	switch kind {
 	case "towers":
-		result.Towers, err = towerPage(ctx, tx, anchor, order)
+		result.Towers, err = towerPage(ctx, tx, anchor, order, limit)
 		if backwards {
 			slices.Reverse(result.Towers)
 		}
@@ -136,7 +148,7 @@ func (s *Store) Page(ctx context.Context, kind string, anchor int64, backwards b
 		if err = tx.QueryRowContext(ctx, "SELECT match_count FROM filter_work WHERE id=1").Scan(&result.MatchCount); err != nil {
 			return result, err
 		}
-		result.Flights, err = flightPage(ctx, tx, anchor, order)
+		result.Flights, err = flightPage(ctx, tx, anchor, order, limit)
 		if err == nil {
 			err = attachRegions(ctx, tx, result.Flights)
 		}
@@ -155,7 +167,7 @@ func (s *Store) Page(ctx context.Context, kind string, anchor int64, backwards b
 	return result, tx.Commit()
 }
 
-func towerPage(ctx context.Context, tx *sql.Tx, anchor int64, order string) ([]TowerSummary, error) {
+func towerPage(ctx context.Context, tx *sql.Tx, anchor int64, order string, limit int) ([]TowerSummary, error) {
 	result := []TowerSummary{}
 	rows, err := tx.QueryContext(ctx, `SELECT id,substr(name,1,256),
  CASE WHEN address LIKE 'local:merged:%' THEN '' ELSE coalesce((SELECT address FROM tower_sources WHERE source_id=towers.id),address) END,
@@ -171,7 +183,7 @@ func towerPage(ctx context.Context, tx *sql.Tx, anchor int64, order string) ([]T
  coalesce((SELECT failed FROM tower_imports WHERE tower_id=towers.id),0),
  coalesce((SELECT details FROM tower_imports WHERE tower_id=towers.id),'[]'),
  CASE WHEN address LIKE 'local:merged:%' THEN 'merged' WHEN address LIKE 'local:file:%' THEN 'file' WHEN address LIKE 'local:text:%' THEN 'text' ELSE 'http' END
- FROM towers WHERE id NOT IN (SELECT source_id FROM tower_sources) AND id `+order, anchor)
+ FROM towers WHERE id NOT IN (SELECT source_id FROM tower_sources) AND id `+order, anchor, limit)
 	if err != nil {
 		return result, err
 	}
@@ -208,14 +220,14 @@ func towerPage(ctx context.Context, tx *sql.Tx, anchor int64, order string) ([]T
 	return result, nil
 }
 
-func flightPage(ctx context.Context, tx *sql.Tx, anchor int64, order string) ([]FlightSummary, error) {
+func flightPage(ctx context.Context, tx *sql.Tx, anchor int64, order string, limit int) ([]FlightSummary, error) {
 	result := []FlightSummary{}
 	query, err := candidateQuery(ctx, tx, true)
 	if err != nil {
 		return result, err
 	}
 	rows, err := tx.QueryContext(ctx, query+`SELECT n.id AS id,substr(n.name,1,256),substr(n.type,1,32),substr(n.server,1,256),n.port
- FROM matched c JOIN nodes n ON n.id=c.id WHERE n.id `+order, anchor)
+ FROM matched c JOIN nodes n ON n.id=c.id WHERE n.id `+order, anchor, limit)
 	if err != nil {
 		return result, err
 	}

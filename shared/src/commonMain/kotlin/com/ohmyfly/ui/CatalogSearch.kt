@@ -57,12 +57,19 @@ internal fun CatalogSearch(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val requester = remember { FocusRequester() }
-    val cancel = { focus.clearFocus(); keyboard?.hide(); state.close() }
+    val close = {
+        if (state.expanded) {
+            state.close()
+            focus.clearFocus()
+            keyboard?.hide()
+            if (query.isNotEmpty()) onClear()
+        }
+    }
     SearchBar(
         expanded = state.expanded && active,
-        onExpandedChange = { if (!it) cancel() },
+        onExpandedChange = { if (!it) close() },
         insideMargin = DpSize.Zero,
-        outsideEndAction = { CatalogTextButton("取消", onClick = hapticClick(cancel)) },
+        outsideEndAction = { CatalogTextButton("关闭", onClick = hapticClick(close)) },
         inputField = {
             InputField(
                 query = query,
@@ -81,7 +88,7 @@ internal fun CatalogSearch(
                         backgroundColor = androidx.compose.ui.graphics.Color.Transparent,
                         cornerRadius = AppCorners.Toolbar,
                     ) {
-                        top.yukonga.miuix.kmp.basic.Icon(DriftIcons.Clear, "清除筛选",
+                        top.yukonga.miuix.kmp.basic.Icon(DriftIcons.Clear, "清除搜索",
                             modifier = Modifier.size(ChromeMetrics.ToolbarIconSize), tint = appIconTint())
                     }
                 },

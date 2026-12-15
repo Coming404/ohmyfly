@@ -19,7 +19,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Velocity
-import com.ohmyfly.catalog.CatalogPageSize
+import com.ohmyfly.catalog.CatalogFlight
+import com.ohmyfly.catalog.CatalogState
+import com.ohmyfly.catalog.FlightPageSize
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -43,12 +45,50 @@ internal fun CatalogViewport(
             for (item in list.layoutInfo.visibleItemsInfo) {
                 val index = item.index - headerCount
                 if (index < 0 || index.toLong() >= count) continue
-                val page = index / CatalogPageSize
+                val page = index / 100
                 if (page !in loaded) return@snapshotFlow page
             }
             null
         }.collect { missing -> if (missing != null) request(missing) }
     }
+}
+
+/** 航班采用单页缓存。仅保留跨页仍在屏幕上的行，离开视口即释放。 */
+@Composable
+internal fun visibleFlights(
+    list: LazyListState, catalog: CatalogState, onPage: (Int) -> Unit,
+): Map<Int, CatalogFlight> {
+    val rows = remember(list, catalog.filterToken, catalog.summary.metricsRevision) {
+        mutableStateMapOf<Int, CatalogFlight>()
+    }
+    val request by rememberUpdatedState(onPage)
+    val count = catalog.flightVisibleCount
+    val page = catalog.flightPage
+    val batch = catalog.flights
+    val blocked = catalog.failure != null || catalog.flightLoading || catalog.filterToken == 0L
+    LaunchedEffect(list, catalog.filterToken, catalog.summary.metricsRevision, page, batch, count, blocked) {
+        // 直接按航班项的整数键取范围，不把搜索、分组和底部提示计入偏移。
+        snapshotFlow {
+            val items = list.layoutInfo.visibleItemsInfo
+            val first = items.firstNotNullOfOrNull { it.key as? Int } ?: return@snapshotFlow IntRange.EMPTY
+            val last = items.last { it.key is Int }.key as Int
+            first..minOf(last, count - 1)
+        }.collect { range ->
+            if (range.isEmpty()) {
+                rows.clear()
+                return@collect
+            }
+            rows.keys.removeAll { it !in range }
+            var missing: Int? = null
+            for (index in range) {
+                val item = batch.getOrNull(index - page * FlightPageSize)
+                if (item != null) rows[index] = item
+                else if (index !in rows && missing == null) missing = index / FlightPageSize
+            }
+            if (!blocked) missing?.let(request)
+        }
+    }
+    return rows
 }
 
 /** 到达底部后继续上拉超过系统手势阈值才加载，惯性和布局变化不触发。 */

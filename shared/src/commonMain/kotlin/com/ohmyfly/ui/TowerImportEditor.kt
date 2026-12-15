@@ -55,8 +55,7 @@ internal fun TowerImportEditor(draft: TowerImportDraft, motion: AppSheetMotion, 
         }.clip(inputShape).background(LocalAppSurfaceColors.current.page)
             .border(TowerImportMetrics.Outline, if (focused) colors.primary else colors.dividerLine, inputShape)) {
             BasicTextField(state = state, enabled = !draft.reading, scrollState = scroll,
-                modifier = Modifier.fillMaxSize().padding(start = TowerImportMetrics.ContentInset, top = TowerImportMetrics.ContentInset,
-                    end = TowerImportMetrics.TouchSize, bottom = TowerImportMetrics.ContentInset)
+                modifier = Modifier.fillMaxSize().padding(TowerImportMetrics.ContentInset)
                     .focusRequester(focusRequester).onFocusChanged { focused = it.isFocused }
                     .semantics { contentDescription = "订阅地址、协议链接或 YAML 正文" },
                 textStyle = catalogInputStyle().copy(color = colors.onSurface, fontSize = TowerImportMetrics.EditorTextSize,
@@ -73,24 +72,23 @@ internal fun TowerImportEditor(draft: TowerImportDraft, motion: AppSheetMotion, 
                 }
             })
             if (empty && !focused) TowerImportExamples(Modifier.fillMaxSize()
-                .padding(end = TowerImportMetrics.TouchSize).verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState())
                 .clickable(interactionSource = null, indication = null, enabled = !draft.reading) {
                     focusRequester.requestFocus(); keyboard?.show()
-                }.padding(start = TowerImportMetrics.ContentInset, top = TowerImportMetrics.ContentInset,
-                    bottom = TowerImportMetrics.ContentInset))
-            // 按钮只占右侧触控区，正文最后一行和光标可以使用完整高度。
+                }.padding(TowerImportMetrics.ContentInset))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
+            Icon(SettingsIcons.File, null, Modifier.size(TowerImportMetrics.SmallIconSize), tint = colors.onSurfaceVariantSummary)
+            Text("${counts.links} 个订阅地址，${counts.protocols} 个协议链接，${counts.yamlNodes} 个 YAML 节点",
+                modifier = Modifier.weight(1f), fontSize = TowerImportMetrics.HintSize, color = colors.onSurfaceVariantSummary)
+            // 按钮下移到正文下方的操作行，避免覆盖长链接末尾和输入光标。
             IconButton(onClick = hapticClick(toggleExpanded), enabled = !draft.reading && motion.span > 0f,
-                modifier = Modifier.align(Alignment.BottomEnd).size(TowerImportMetrics.TouchSize),
+                modifier = Modifier.size(TowerImportMetrics.TouchSize),
                 cornerRadius = AppCorners.Toolbar, backgroundColor = Color.Transparent) {
                 Icon(if (motion.expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
                     if (motion.expanded) "收起输入框" else "展开输入框",
                     Modifier.size(TowerImportMetrics.IconSize), tint = colors.onSurface)
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
-            Icon(SettingsIcons.File, null, Modifier.size(TowerImportMetrics.SmallIconSize), tint = colors.onSurfaceVariantSummary)
-            Text("${counts.links} 个订阅地址，${counts.protocols} 个协议链接，${counts.yamlNodes} 个 YAML 节点",
-                fontSize = TowerImportMetrics.HintSize, color = colors.onSurfaceVariantSummary)
         }
         counts.error?.let { CatalogNotice(it) }
     }

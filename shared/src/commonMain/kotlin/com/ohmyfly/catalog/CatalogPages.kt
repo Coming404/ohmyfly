@@ -30,8 +30,11 @@ internal class CatalogPages {
         if (size > CatalogCacheBudgetBytes) return
         entries[key] = Entry(page, size)
         bytes += size
-        while (bytes > CatalogCacheBudgetBytes || entries.keys.count { it.kind == kind } > 5) {
-            val sameList = entries.keys.count { it.kind == kind } > 5
+        // 航班只缓存当前批。塔台列表继续保留原有的五批窗口。
+        val maxPages = if (kind == "flights") 1 else 5
+        while (true) {
+            val sameList = entries.keys.count { it.kind == kind } > maxPages
+            if (!sameList && bytes <= CatalogCacheBudgetBytes) break
             val victim = entries.keys.first { it != visible && (!sameList || it.kind == kind) }
             bytes -= entries.remove(victim)!!.bytes
         }

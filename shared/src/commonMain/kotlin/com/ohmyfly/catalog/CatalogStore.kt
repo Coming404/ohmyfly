@@ -108,7 +108,7 @@ internal class CatalogStore(
         }
         mutableState.update { current ->
             if (preserveResults) current.copy(filterToken = 0, flightLoadingPage = null, filterRevision = sequence)
-            else current.copy(flights = emptyList(), flightWindow = emptyMap(), flightPage = 0, filterToken = 0,
+            else current.copy(flights = emptyList(), flightPage = 0, filterToken = 0,
                 matchCount = null, flightVisibleCount = 0, flightAppendError = null, flightLoadingPage = null, filterRevision = sequence)
         }
         if (!opened || !foreground || !state.value.ready || active != "flights") return
@@ -122,7 +122,7 @@ internal class CatalogStore(
                 positions["flights"] = Position()
                 flightTail = 0L
                 mutableState.update { it.copy(filterToken = result.token, matchCount = result.count,
-                    flightPage = 0, flights = emptyList(), flightWindow = emptyMap(), flightVisibleCount = 0, flightAppendError = null,
+                    flightPage = 0, flights = emptyList(), flightVisibleCount = 0, flightAppendError = null,
                     groups = result.groups, protocols = result.protocols, flightLoadingPage = null, failure = null) }
                 if (active == "flights") page("flights", 0)
             } catch (e: CancellationException) { throw e
@@ -187,7 +187,6 @@ internal class CatalogStore(
             mutableState.update {
                 // 状态只引用 LRU 仍保留的页，另一标签被预算淘汰时同步释放其旧引用。
                 val retained = it.copy(towerWindow = pages.window("towers").mapValues { page -> page.value.towers },
-                    flightWindow = pages.window("flights").mapValues { page -> page.value.flights },
                     towers = pages.window("towers")[it.towerPage]?.towers.orEmpty(),
                     flights = pages.window("flights")[it.flightPage]?.flights.orEmpty())
                 if (kind == "towers") retained.copy(towers = value.towers, towerPage = index, failure = null,
@@ -296,7 +295,7 @@ internal class CatalogStore(
                 metricsRevision = batch.metricsRevision, flights = flights))
             mutableState.update { value ->
                 value.copy(summary = value.summary.copy(metricsRevision = batch.metricsRevision),
-                    flights = flights, flightWindow = pages.window("flights").mapValues { it.value.flights },
+                    flights = flights,
                     measurementsPending = false, measurementsFailure = null)
             }
             return@withContext
@@ -328,8 +327,7 @@ internal class CatalogStore(
             towers = emptyList(), flights = if (preserveFlightResults) current.flights else emptyList(),
             towerPage = 0, flightPage = 0, towerMatchCount = null, towerLoading = true,
             matchCount = current.matchCount.takeIf { preserveFlightResults }, filterToken = 0,
-            flightLoadingPage = null, towerWindow = emptyMap(),
-            flightWindow = if (preserveFlightResults) current.flightWindow else emptyMap()) }
+            flightLoadingPage = null, towerWindow = emptyMap()) }
         queryFlights(preserveResults = preserveFlightResults)
         if (active == "towers") page("towers", 0)
     }
@@ -482,7 +480,6 @@ internal class CatalogStore(
         } else pages.trim()
         if (!background) mutableState.update { it.copy(flightLoadingPage = null,
             towerWindow = pages.window("towers").mapValues { entry -> entry.value.towers },
-            flightWindow = pages.window("flights").mapValues { entry -> entry.value.flights },
             towers = pages.window("towers")[it.towerPage]?.towers.orEmpty(),
             flights = pages.window("flights")[it.flightPage]?.flights.orEmpty()) }
     }

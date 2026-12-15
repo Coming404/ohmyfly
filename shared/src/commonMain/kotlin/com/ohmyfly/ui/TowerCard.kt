@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ohmyfly.catalog.*
 import com.ohmyfly.ui.settings.*
-import kotlinx.serialization.json.*
 import kotlin.time.Clock
 
 @Composable
@@ -56,14 +55,6 @@ internal fun TowerCard(
                     LinearProgressIndicator(progress = ratio, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), height = 6.dp)
                 }
                 if (!loading) TowerUsage(tower)
-                if (!loading && tower.failure.isNotBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    CatalogNotice(com.ohmyfly.subscription.subscriptionFailureDescription(tower.failure))
-                }
-                tower.warnings.forEach {
-                    Spacer(Modifier.height(8.dp))
-                    CatalogNotice(it.jsonPrimitive.content, CatalogNoticeKind.Warning)
-                }
                 Spacer(Modifier.height(10.dp))
                 if (!selectionMode && !nodeSelectionMode) HorizontalDivider()
             }

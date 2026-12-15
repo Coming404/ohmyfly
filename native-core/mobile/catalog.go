@@ -152,7 +152,7 @@ func callCatalog(ctx context.Context, r catalogRequest) (any, error) {
 	case "recordTrend":
 		return map[string]bool{"ok": true}, s.RecordTrend(ctx, r.Observation)
 	case "page":
-		return s.Page(ctx, r.Kind, r.Anchor, r.Backwards, r.Revision, r.FilterToken)
+		return s.PageWithLimit(ctx, r.Kind, r.Anchor, r.Backwards, r.Revision, r.FilterToken, r.Limit)
 	case "towerFlights":
 		return s.TowerFlights(ctx, r.ID, r.Anchor, r.Revision)
 	case "detail":

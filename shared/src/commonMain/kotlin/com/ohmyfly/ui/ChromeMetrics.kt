@@ -2,7 +2,7 @@
 package com.ohmyfly.ui
 
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -48,7 +48,7 @@ internal object ChromeMetrics {
     val AndroidNavigationBottomInset = 8.dp
     // 选中底色单独收紧，导航和批量操作的触控高度保持不变。
     val NavigationSelectionInset = 4.dp
-    val NavigationTabInset = 12.dp
+    val NavigationTabInset = 17.dp
     val NavigationIndicatorHeight = 56.dp
     val NavigationIndicatorInset = 3.dp
     val BottomToolbarLift = 8.dp
@@ -61,5 +61,5 @@ internal object ChromeMetrics {
 internal fun navigationBottomInset(): Dp {
     if (platform() == Platform.IOS) return ChromeMetrics.NavigationBottomInset
     val density = LocalDensity.current
-    return with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() } + ChromeMetrics.AndroidNavigationBottomInset
+    return with(density) { WindowInsets.systemBars.getBottom(this).toDp() } + ChromeMetrics.AndroidNavigationBottomInset
 }

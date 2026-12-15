@@ -80,7 +80,10 @@ internal fun GlassNavigationSurface(
     val selectionBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
     Box(
         modifier = modifier
-            .onSizeChanged { response.width = it.width.toFloat() }
+            .onSizeChanged {
+                response.width = it.width.toFloat()
+                response.height = it.height.toFloat()
+            }
             .graphicsLayer { translationX = response.panelOffset }
             .dropShadow(navigationShape, Shadow(radius = LiquidGlassParameters.panelShadowDp.dp,
                 color = Color.Black, alpha = if (dark) LiquidGlassParameters.panelDarkShadowAlpha
@@ -168,8 +171,6 @@ private fun BoxScope.GlassNavigationSelection(
     val pillWidth = with(LocalDensity.current) { response.tabWidth.toDp() } +
         (ChromeMetrics.NavigationTabInset - indicatorInset) * 2
     val melox = preset.liquidResponse
-    val pillHighlight = rememberGlassHighlight(enabled && melox, LocalAppMotionAllowed.current, preset,
-        extraDegrees = LiquidGlassParameters.selectionLightOffsetDegrees)
     val crown = if (enabled && melox) response.crown.dp else 0.dp
     val shoulder = with(LiquidGlassParameters) {
         response.drag.pressProgress * (liftShoulderShift + (dragShoulderShift - liftShoulderShift) * response.stretch)
@@ -185,7 +186,8 @@ private fun BoxScope.GlassNavigationSelection(
         val pill = Modifier.fillMaxHeight().width(pillWidth).graphicsLayer {
             translationX = glassTabOffset(response.drag.value, response.tabWidth, response.ltr)
         }
-        val pillModifier = if (enabled) {
+        // 静止时直接覆盖选中色，不重复采样、描边或叠加高光。
+        val pillModifier = if (enabled && melox && response.drag.pressProgress > 0f) {
             pill.glassSelectionSize(response).dropShadow(pillShape) {
                 val lift = response.drag.pressProgress
                 radius = LiquidGlassParameters.selectionLiftBlurDp.dp.toPx()
@@ -196,31 +198,18 @@ private fun BoxScope.GlassNavigationSelection(
                 backdrop = backdrop,
                 shape = { pillShape },
                 effects = {
-                    if (melox) selectionLens(response.drag.pressProgress, response.stretch, preset.effectiveChromaticAberration)
+                    selectionLens(response.drag.pressProgress, response.stretch,
+                        preset.effectiveChromaticAberration, response.height)
                 },
-                highlight = {
-                    pillHighlight.value.copy(alpha = if (melox)
-                        preset.highlightAlpha * with(LiquidGlassParameters) {
-                            restHighlightGain + (selectionHighlightGain - restHighlightGain) * response.drag.pressProgress
-                        } else 0f)
-                },
+                highlight = null,
                 onDrawSurface = {
                     val progress = response.drag.pressProgress
                     drawRect(selectionFill.copy(alpha = selectionFill.alpha * (1f - progress)))
-                    if (melox) {
-                        val alpha = if (dark) LiquidGlassParameters.selectionDarkPressedTintAlpha else LiquidGlassParameters.selectionPressedTintAlpha
-                        drawRect((if (dark) LiquidGlassParameters.selectionDarkColor else Color.White).copy(alpha = alpha * progress))
-                    }
-                },
-                onDrawFront = {
-                    if (melox) {
-                        val press = response.drag.pressProgress
-                        val rest = LiquidGlassParameters.restRimStrength
-                        drawGlassRim(pillShape, dark, press, rest + (1f - rest) * press)
-                    }
+                    val alpha = if (dark) LiquidGlassParameters.selectionDarkPressedTintAlpha else LiquidGlassParameters.selectionPressedTintAlpha
+                    drawRect((if (dark) LiquidGlassParameters.selectionDarkColor else Color.White).copy(alpha = alpha * progress))
                 },
             ).innerShadow(pillShape) {
-                val progress = if (preset.liquidResponse) response.drag.pressProgress else 0f
+                val progress = response.drag.pressProgress
                 if (progress > 0f) InnerShadow(
                     radius = LiquidGlassParameters.selectionShadowRadiusDp.dp * progress,
                     color = Color.Black.copy(alpha = LiquidGlassParameters.selectionShadowAlpha),

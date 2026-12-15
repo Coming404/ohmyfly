@@ -146,14 +146,18 @@ func sourceOverview(ctx context.Context, tx *sql.Tx, tower *TowerSummary) error 
 	}
 	var failed int
 	err := tx.QueryRowContext(ctx, `SELECT count(*),coalesce(sum(t.failure<>''),0),max(t.last_attempt_at),
- CASE WHEN count(t.last_success_at)=count(*) THEN min(t.last_success_at) END,
+ max(t.last_success_at),
  coalesce(sum(i.added),0),coalesce(sum(i.updated),0),coalesce(sum(i.removed),0),coalesce(sum(i.failed),0)
  FROM tower_sources s JOIN towers t ON t.id=s.source_id
  LEFT JOIN tower_imports i ON i.tower_id=t.id WHERE s.parent_id=?`, tower.ID).
 		Scan(&tower.SourceCount, &failed, &tower.LastAttemptAt, &tower.LastSuccessAt,
 			&tower.ImportResult.Added, &tower.ImportResult.Updated, &tower.ImportResult.Removed, &tower.ImportResult.Failed)
-	if failed > 0 {
-		tower.Failure = fmt.Sprintf("%d 个来源更新失败，已保留上次成功数据", failed)
+	if err != nil {
+		return err
+	}
+	// 部分成功时保留可用航班，单个失败来源在管理面板中展示。
+	if failed > 0 && failed == tower.SourceCount {
+		tower.Failure = fmt.Sprintf("%d 个来源均更新失败", failed)
 	}
 	var details string
 	if err = tx.QueryRowContext(ctx, `SELECT coalesce(json_group_array(value),'[]') FROM (
