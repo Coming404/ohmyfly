@@ -30,7 +30,8 @@ internal fun CatalogSheet(
             val minimum = with(density) { SheetMetrics.minFilterHeight.toPx() }.coerceAtMost(available)
             val fit = if (heights == null) measured.toFloat() else maxOf(minimum, available * heights.start)
             val max = if (heights == null) fit else maxOf(fit, available * heights.endInclusive)
-            LaunchedEffect(fit, max, bottom, allowed) {
+            // 输入法改变可用高度时同步更新锚点，无需逐帧启动协程。
+            SideEffect {
                 if (fit > 0f) motion.updateBounds(fit, max, fit + bottom, allowed)
             }
             val size = if (heights == null) Modifier.onSizeChanged { measured = it.height }

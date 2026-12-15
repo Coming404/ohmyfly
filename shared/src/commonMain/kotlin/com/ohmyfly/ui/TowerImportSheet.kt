@@ -50,13 +50,14 @@ private fun TowerImportSheetFrame(
         val maximumPx = with(density) { viewport.toPx() }
         val clearancePx = maxOf(actionHeight.toFloat(), with(density) { TowerImportMetrics.ButtonClearance.toPx() })
         val fitPx = (headerHeight + contentHeight + clearancePx).coerceAtMost(maximumPx)
-        LaunchedEffect(fitPx, maximumPx, bottom, allowed) {
+        SideEffect {
             if (headerHeight > 0 && contentHeight > 0 && fitPx > 0f) {
                 motion.updateBounds(fitPx, maximumPx, fitPx + bottom, allowed)
             }
         }
         Column(shell.layout { measurable, limits ->
-            val shown = if (motion.initialized) fitPx + motion.expansionPx else maximumPx
+            // 首次量出正文后即按紧凑高度布局，省去入场前的第二次全高测量。
+            val shown = if (headerHeight > 0 && contentHeight > 0) fitPx + motion.expansionPx else maximumPx
             val height = shown.toInt().coerceIn(0, limits.maxHeight)
             val placeable = measurable.measure(limits.copy(minHeight = height, maxHeight = height))
             layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
@@ -102,7 +103,7 @@ private fun TowerImportSheetBody(
     CompositionLocalProvider(LocalBringIntoViewSpec provides visibleSpec) {
         Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
             Column(Modifier.fillMaxWidth().layout { measurable, limits ->
-                val expansion = if (hasEditor) motion.expansionPx.toInt() else 0
+                val expansion = if (hasEditor) motion.expansionPx else 0
                 val placeable = measurable.measure(limits)
                 // 使用本次测量的同一位移求基准，拖拽不会反复改写停靠点。
                 onMeasured(placeable.height - expansion)

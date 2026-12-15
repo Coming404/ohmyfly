@@ -1,32 +1,33 @@
-// 共用抽屉位移和释放速度，导入和筛选支持两个停靠点。
+// 抽屉只有两个连续行程，展开改变内容高度，关闭只平移整个外壳。
 package com.ohmyfly.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.*
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val ProjectionSeconds = 0.16f
-// 把释放速度换算成每秒可跨越的剩余行程，限制短距离下的异常过冲。
-private const val MaxReleaseRate = 12f
+private const val EnterMillis = 340
+private const val ExitMillis = 250
+private const val SettleMillis = 300
+private const val MinTravelMillis = 100
 
-private val SheetEnter = tween<Float>(320, easing = CubicBezierEasing(0.22f, 0.82f, 0.24f, 1f))
-private val SheetExit = tween<Float>(240, easing = CubicBezierEasing(0.36f, 0f, 0.78f, 0.52f))
-
-/** 开合只移动合成层，拖动切档才改变实际内容高度。 */
+/** 开合期间只更新合成层，正文和输入框保持当前高度。 */
 internal fun Modifier.sheetPosition(motion: AppSheetMotion): Modifier = graphicsLayer {
-    val shift = motion.offset
-    // 隐藏距离已包含底部留白，交接到退场时沿用当前位移。
-    translationY = shift.coerceAtLeast(0f)
+    translationY = motion.translationPx
     alpha = if (motion.initialized) 1f else 0f
 }
 
-/** 动画随抽屉退出组合而取消。 */
+/** 退出组合时取消当前抽屉的动画。 */
 @Composable
 internal fun rememberSheetMotion(): AppSheetMotion {
     val scope = rememberCoroutineScope()
@@ -35,8 +36,6 @@ internal fun rememberSheetMotion(): AppSheetMotion {
 
 @Stable
 internal class AppSheetMotion(private val scope: CoroutineScope) {
-    var offset by mutableFloatStateOf(0f)
-        private set
     var expanded by mutableStateOf(false)
         private set
     var dragging by mutableStateOf(false)
@@ -47,138 +46,181 @@ internal class AppSheetMotion(private val scope: CoroutineScope) {
         private set
     var span by mutableFloatStateOf(0f)
         private set
-    // 布局阶段直接读取同一展开量，输入框和外壳逐帧同步，不另起高度动画。
-    private var closingExpansion by mutableFloatStateOf(0f)
-    // 进出场只改位移，避免每帧把相同的零展开量通知给表单测量器。
-    val expansionPx by derivedStateOf {
-        if (closing) closingExpansion else -offset.coerceIn(-span, 0f)
-    }
-    private var hidden by mutableFloatStateOf(0f)
-    val presence: Float get() = if (initialized && hidden > 0f)
-        (1f - offset.coerceAtLeast(0f) / (hidden + closingExpansion)).coerceIn(0f, 1f) else 0f
-    private var animation: Job? = null
-    private var animationTarget = 0f
-    private var currentVelocity = 0f
-    private var motionAllowed = true
-    private var backStart: Float? = null
+    var maximumPx by mutableIntStateOf(0)
+        private set
 
-    // 高度由实际内容和可见视口决定；键盘改变视口时保留当前停靠档。
+    // 高度和滑出分别存进度。输入法改变锚点时直接按新行程换算，动画时钟不重启。
+    private var hidden by mutableFloatStateOf(0f)
+    private var expansion by mutableFloatStateOf(0f)
+    private var slide by mutableFloatStateOf(1f)
+    val expansionPx by derivedStateOf { (span * expansion).roundToInt() }
+    // 可见高度和顶部裁剪量互补，始终使用同一个整数行程。
+    val clippedTopPx by derivedStateOf { span.roundToInt() - expansionPx }
+    val presence: Float get() = 1f - slide
+    val translationPx: Float get() = if (slide == 0f) 0f else slide * (hidden + expansionPx)
+    val offset: Float get() = translationPx - expansion * span
+    private var backStart: Float? = null
+    private var motionAllowed = true
+    private var animation: Job? = null
+    private var currentVelocity = 0f
+    private var moved = false
+    var settling by mutableStateOf(false)
+        private set
+
+    /** 首次拿到可用高度才入场，之后的尺寸更新不重新发起停靠。 */
     fun updateBounds(fit: Float, maximum: Float, hiddenOffset: Float, motion: Boolean) {
         if (closing) return
-        val nextSpan = (maximum - fit).coerceAtLeast(0f)
-        // 键盘和旋转会连续更新上界，已经贴顶时跟随新上界，避免反复重启弹簧。
-        val followTop = initialized && expanded && offset == -span && !dragging && backStart == null
-        val previousSpan = span
-        span = nextSpan
-        if (followTop) offset = -span
-        // 输入法收放时不能把上一帧的高度差误当成越界拉伸。
-        if (dragging || nextSpan != previousSpan) offset = offset.coerceIn(-span, hiddenOffset)
+        span = (maximum - fit).coerceAtLeast(0f)
+        maximumPx = maximum.roundToInt()
         hidden = hiddenOffset
         motionAllowed = motion
-        val opening = !initialized
-        if (opening) {
-            offset = hidden
+        if (!initialized) {
             initialized = true
+            settleTo(0f, 0f, EnterMillis)
+        } else if (!motion && !dragging && backStart == null) {
+            stop()
+            slide = 0f
+            expansion = if (expanded) 1f else 0f
         }
-        if (!dragging && backStart == null) animate(if (expanded) -span else 0f, currentVelocity, opening)
     }
 
-    // 位移同步写入，手指移动不排队启动协程。
-    fun drag(delta: Float): Float {
-        if (!initialized || closing) return 0f
-        animation?.cancel()
-        animation = null
-        currentVelocity = 0f
+    /** 拖动接管时立即停下旧动画，不等下一次位移才中断。 */
+    fun takeOver() {
+        if (!initialized || closing || backStart != null || dragging) return
+        stop()
+        moved = false
         dragging = true
-        val before = offset
-        offset = (offset + delta).coerceIn(-span, hidden)
-        return offset - before
     }
 
-    // 松手后按释放速度预测最近停靠点，拖动过程不运行补间动画。
+    /** 手势按像素跟手，跨过紧凑高度时将剩余位移交给另一段行程。 */
+    fun drag(delta: Float): Float {
+        if (!initialized || closing || backStart != null) return 0f
+        val before = offset
+        val next = (before + delta).coerceIn(-span, hidden)
+        if (before == next) return 0f
+        takeOver()
+        moved = true
+        moveTo(next)
+        return next - before
+    }
+
+    private fun moveTo(pixels: Float) {
+        expansion = if (pixels < 0f && span > 0f) (-pixels / span).coerceAtMost(1f) else 0f
+        slide = if (pixels > 0f) (pixels / hidden).coerceAtMost(1f) else 0f
+    }
+
+    /** 展开档先经过紧凑档，只有实际向下拉出紧凑档才允许关闭。 */
     fun settle(velocity: Float, onDismiss: () -> Unit) {
         if (closing || !dragging) return
         dragging = false
+        // 仅按住手柄暂停入场时，松手后接续原目标，不能把尚未入场的距离当成下拉。
+        if (!moved) {
+            settleTo(if (expanded) 1f else 0f, 0f)
+            return
+        }
         val projected = offset + velocity * ProjectionSeconds
-        // 从展开档向下快扫，必须实际越过紧凑档才允许直接关闭。
-        val target = when {
-            offset >= 0f && projected > hidden / 2f -> hidden
-            projected < -span / 2f -> -span
-            else -> 0f
+        if (offset >= 0f && projected > hidden / 2f) {
+            close(onDismiss, velocity)
+            return
         }
-        if (target == hidden) close(onDismiss, velocity)
-        else {
-            expanded = target < 0f
-            animate(target, velocity)
-        }
+        expanded = span > 0f && projected < -span / 2f
+        settleTo(if (expanded) 1f else 0f, velocity)
     }
 
     fun toggleExpanded() = requestExpansion(!expanded)
 
     fun expand() = requestExpansion(true)
 
-    // 输入聚焦、标题手柄和高度按钮共用同一目标。
+    /** 按钮与输入焦点使用同一个停靠目标。 */
     private fun requestExpansion(value: Boolean) {
-        if (closing || value == expanded) return
+        if (closing || value == expanded || backStart != null) return
         dragging = false
         expanded = value
-        animate(if (expanded) -span else 0f, currentVelocity)
+        settleTo(if (value) 1f else 0f, currentVelocity)
     }
 
-    // 预测返回与抽屉拖拽共享位移，取消时回到原停靠档。
+    /** 系统返回只带动整张抽屉平移，取消时回到原高度。 */
     fun predictBack(progress: Float) {
         if (!initialized || closing) return
-        animation?.cancel()
-        val start = backStart ?: offset.also { backStart = it }
-        offset = start + (hidden - start) * progress
+        if (backStart == null) {
+            stop()
+            dragging = false
+            backStart = slide
+        }
+        val start = checkNotNull(backStart)
+        slide = start + (1f - start) * progress.coerceIn(0f, 1f)
     }
 
     fun cancelBack() {
         if (backStart == null || closing) return
         backStart = null
-        animate(if (expanded) -span else 0f)
+        settleTo(if (expanded) 1f else 0f, 0f)
     }
 
-    // 请求关闭与移除组合分离，保证关闭按钮、提交和手势都完整播放退出。
+    /** 展开状态直接整张滑出，退场完成才释放表单。 */
     fun close(onDismiss: () -> Unit, velocity: Float = 0f) {
         if (closing) return
-        closingExpansion = expansionPx
-        offset = offset.coerceAtLeast(0f)
         closing = true
         dragging = false
-        animate(hidden + closingExpansion, velocity.coerceAtLeast(0f), finished = onDismiss)
+        val start = slide
+        val travel = 1f - start
+        transition(travel * (hidden + expansionPx), travel, velocity, ExitMillis, onDismiss) { progress ->
+            slide = start + travel * progress
+        }
     }
 
-    // 以当前行程归一化位移和速度，使不同屏幕密度、键盘高度下的收稳时间一致。
-    private fun animate(target: Float, velocity: Float = 0f, opening: Boolean = false, finished: () -> Unit = {}) {
-        if (motionAllowed && animation?.isActive == true && animationTarget == target && !closing) return
+    /** 每帧使用当前停靠点；跨档时按剩余像素分配两段位移。 */
+    private fun settleTo(target: Float, velocity: Float, duration: Int = SettleMillis) {
+        val startExpansion = expansion
+        val startSlide = slide
+        val distance = -target * span - offset
+        val fraction = maxOf(startSlide, abs(target - startExpansion))
+        transition(distance, fraction, velocity, duration) { progress ->
+            val remaining = 1f - progress
+            if (startSlide > 0f && startExpansion == 0f && target > 0f) {
+                moveTo(startSlide * hidden * remaining - target * span * progress)
+            } else {
+                slide = startSlide * remaining
+                expansion = startExpansion * remaining + target * progress
+            }
+        }
+    }
+
+    private fun stop() {
         animation?.cancel()
-        animationTarget = target
-        val start = offset
-        val distance = target - start
+        animation = null
+        settling = false
         currentVelocity = 0f
-        if (!motionAllowed || distance == 0f) {
-            offset = target
+    }
+
+    /** 贝塞尔起点斜率接续同向手速，终点斜率为零；短行程按距离缩短。 */
+    private fun transition(
+        distance: Float, fraction: Float, velocity: Float, duration: Int,
+        finished: () -> Unit = {}, move: (Float) -> Unit,
+    ) {
+        stop()
+        if (!motionAllowed || abs(distance) < 1f) {
+            move(1f)
             finished()
             return
         }
-        animation = scope.launch {
-            val progress = Animatable(0f)
-            // 达到目标位置即收稳，无法因高速松手越过边界。
-            progress.updateBounds(upperBound = 1f)
-            val rate = (velocity / distance).coerceIn(-MaxReleaseRate, MaxReleaseRate)
-            // 首帧即移动，避免长行程开场出现等待感。拖动释放仍延续手指速度。
-            val spec = when {
-                opening -> SheetEnter
-                closing && velocity == 0f -> SheetExit
-                else -> AppPageSpring
-            }
-            progress.animateTo(1f, spec, initialVelocity = rate) {
-                offset = start + distance * value
-                currentVelocity = this.velocity * distance
+        val startX = if (closing) 0.32f else 0.24f
+        val endX = if (closing) 0.54f else 0.26f
+        // 高速滑动优先缩短余程，起点切线仍与手速相接，避免抬手后突然变慢。
+        val rate = (velocity / distance).coerceAtLeast(0f)
+        val travelMillis = duration * sqrt(fraction)
+        val speedMillis = if (rate > 0f) 1000f / (startX * rate) else travelMillis
+        val millis = minOf(travelMillis, speedMillis).roundToInt().coerceAtLeast(MinTravelMillis)
+        val startY = (startX * millis * rate / 1000f).coerceAtMost(1f)
+        val curve = CubicBezierEasing(startX, startY, endX, 1f)
+        settling = true
+        animation = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            animate(0f, 1f, animationSpec = tween(millis, easing = curve)) { progress, speed ->
+                move(progress)
+                currentVelocity = speed * distance
             }
             currentVelocity = 0f
-            offset = target
+            settling = false
             finished()
         }
     }

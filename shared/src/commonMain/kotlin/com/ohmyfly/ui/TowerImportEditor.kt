@@ -49,7 +49,7 @@ internal fun TowerImportEditor(draft: TowerImportDraft, motion: AppSheetMotion, 
     val counts = rememberTowerInputCount(state, maxMiB, draft)
     Column(verticalArrangement = Arrangement.spacedBy(TowerImportMetrics.CompactGap)) {
         Box(Modifier.fillMaxWidth().layout { measurable, limits ->
-            val height = TowerImportMetrics.EditorHeight.roundToPx() + motion.expansionPx.toInt()
+            val height = TowerImportMetrics.EditorHeight.roundToPx() + motion.expansionPx
             val placeable = measurable.measure(limits.copy(minHeight = height, maxHeight = height))
             layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
         }.clip(inputShape).background(LocalAppSurfaceColors.current.page)

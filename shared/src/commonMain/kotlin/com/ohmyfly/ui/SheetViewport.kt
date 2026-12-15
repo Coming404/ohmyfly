@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -70,32 +72,44 @@ internal fun SheetViewport(
             // 子控件先消费点按，保留空白处收键盘的行为。
             detectTapGestures { focus.clearFocus(); keyboard?.hide() }
         }
-        // 背景与正文共享裁剪和整体位移，四角及左右留白不随高度变化。
+        // 外壳裁剪当前可见范围。玻璃层不包含正文、输入光标和按钮。
+        val shape = remember { SheetGlassShape(SheetMetrics.radius, SheetMetrics.radius) }
+        val shadow = Color.Black.copy(alpha = SheetMetrics.shadowAlpha)
         Box(Modifier.widthIn(max = SheetMetrics.maxWidth).fillMaxWidth()
             .padding(horizontal = SheetMetrics.gap).padding(bottom = clearance)
-            .sheetPosition(motion).sheetSurface().then(clearKeyboard).nestedScroll(nested)) {
+            .sheetPosition(motion)
+            .shadow(SheetMetrics.shadow, shape, clip = true, ambientColor = shadow, spotColor = shadow)
+            .then(clearKeyboard).nestedScroll(nested)) {
+            SheetBackground(Modifier.matchParentSize(), shape, motion)
             content(Modifier.fillMaxWidth(), viewport, clearPx)
         }
     }
 }
 
-/** 固定材质参数，拖动时只改变绘制区域，不再逐帧更换形状与着色器。 */
+/** 模糊采样与当前抽屉高度解耦，缩放档位和纹理尺寸在拖动期间保持稳定。 */
 @Composable
-private fun Modifier.sheetSurface(): Modifier {
-    val shape = remember { SheetGlassShape(SheetMetrics.radius, SheetMetrics.radius) }
-    val shadowColor = Color.Black.copy(alpha = SheetMetrics.shadowAlpha)
-    val base = shadow(SheetMetrics.shadow, shape, clip = true, ambientColor = shadowColor, spotColor = shadowColor)
+private fun SheetBackground(modifier: Modifier, shape: SheetGlassShape, motion: AppSheetMotion) {
     val color = LocalAppSurfaceColors.current.card
-    val backdrop = LocalSheetBackdrop.current ?: return base.background(color)
+    val backdrop = LocalSheetBackdrop.current
+    if (backdrop == null) {
+        Box(modifier.background(color))
+        return
+    }
     val dark = color.luminance() < 0.5f
-    return base.drawBackdrop(
-        backdrop = backdrop, shape = { shape },
-        effects = {
-            blur(SheetMetrics.blur.toPx())
-            // 只折射模糊后的窄边，正文、输入光标和操作按钮不参与采样。
-            lens(SheetMetrics.refractionBand.toPx(), SheetMetrics.refractionDepth.toPx())
-        },
-        onDrawSurface = { drawRect(color.copy(alpha = SheetMetrics.tintAlpha)) },
-        onDrawFront = { drawGlassRim(shape, dark, alpha = SheetMetrics.rimAlpha) },
-    )
+    val density = LocalDensity.current
+    val top = with(density) { motion.clippedTopPx.toDp() }
+    // 外层裁剪只改变可见区域。内层始终保持展开尺寸，使模糊缓存不随拖动反复换尺寸。
+    Box(modifier.clip(shape)) {
+        Box(Modifier.fillMaxWidth().height(with(density) { motion.maximumPx.toDp() })
+            .offset(y = -top)
+            .drawBackdrop(
+                backdrop = backdrop, shape = { shape },
+                effects = {
+                    blur(SheetMetrics.blur.toPx())
+                    lens(SheetMetrics.refractionBand.toPx(), SheetMetrics.refractionDepth.toPx())
+                },
+                onDrawSurface = { drawRect(color.copy(alpha = SheetMetrics.tintAlpha)) },
+            ))
+        Box(Modifier.matchParentSize().drawBehind { drawGlassRim(shape, dark, alpha = SheetMetrics.rimAlpha) })
+    }
 }

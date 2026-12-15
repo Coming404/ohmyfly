@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.geometry.Offset
 import com.ohmyfly.ui.ChromeMetrics
 import kotlin.math.roundToInt
@@ -105,35 +106,43 @@ internal fun GlassNavigationSurface(
         ) {
             GlassNavigationTabs(
                 destination.ordinal, { onDestination(AppDestination.entries[it]) },
-                visualSelectedIndex = preview.ordinal,
+                response = response, visualSelectedIndex = preview.ordinal,
                 onFocusChange = { index, focused ->
                     if (focused) focusedIndex = index else if (focusedIndex == index) focusedIndex = -1
                 },
             )
         }
         if (enabled) {
-            GlassNavigationRecording(preview, backdrop, tabsBackdrop, navigationShape, panel, tint, highlight)
+            GlassNavigationRecording(preview, response, backdrop, tabsBackdrop, navigationShape, panel, tint)
         }
         GlassNavigationSelection(response, focusedIndex, dark, selectionBackdrop, preset, enabled)
     }
 }
 
-/** 录制完整导航表面及边缘，镜片内才能折射出外壳上下沿；透明度只作用于输出。 */
+/** 录制材质和图文，排除装饰描边与高光，避免首尾圆头被镜片再次放大。 */
 @Composable
 private fun BoxScope.GlassNavigationRecording(
-    destination: AppDestination, backdrop: Backdrop,
+    destination: AppDestination, response: GlassNavigationGesture, backdrop: Backdrop,
     tabsBackdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop, navigationShape: GlassShape,
-    recordingPreset: GlassPreset, tint: Color, highlight: androidx.compose.runtime.State<top.yukonga.miuix.kmp.blur.highlight.Highlight>,
+    recordingPreset: GlassPreset, tint: Color,
 ) {
     Row(
         modifier = Modifier.matchParentSize().clearAndSetSemantics {}
             .graphicsLayer { alpha = 0f }.layerBackdrop(tabsBackdrop)
-            .glassSurface(backdrop, navigationShape, recordingPreset, tint, highlight)
+            .glassSurface(backdrop, navigationShape, recordingPreset, tint, highlight = null)
             .clip(navigationShape).padding(horizontal = ChromeMetrics.NavigationTabInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassNavigationTabs(destination.ordinal, {}, recording = true)
+        GlassNavigationTabs(destination.ordinal, {}, response, recording = true)
     }
+}
+
+/** 标签避让与实际绘制共用按压宽度，随导航实测高度适配字号。 */
+internal fun Density.pressedLensWidth(response: GlassNavigationGesture): Float {
+    val restWidth = response.tabWidth + (ChromeMetrics.NavigationTabInset - ChromeMetrics.NavigationSelectionInset).toPx() * 2f
+    val height = response.height + LiquidGlassParameters.selectionOverflowDp.dp.toPx() * 2f
+    return maxOf(restWidth + LiquidGlassParameters.selectionWidthGrowthDp.dp.toPx(),
+        height * LiquidGlassParameters.selectionPressedAspectRatio)
 }
 
 /** 实际测量镜片轮廓，采样、边缘和高光共享尺寸，按压不会拉粗描边。 */
@@ -143,8 +152,7 @@ private fun Modifier.glassSelectionSize(response: GlassNavigationGesture): Modif
     val height = constraints.maxHeight.toFloat()
     val width = constraints.maxWidth.toFloat()
     val targetHeight = height + 2f * (inset + LiquidGlassParameters.selectionOverflowDp.dp.toPx())
-    val targetWidth = maxOf(width + LiquidGlassParameters.selectionWidthGrowthDp.dp.toPx(),
-        targetHeight * LiquidGlassParameters.selectionPressedAspectRatio)
+    val targetWidth = pressedLensWidth(response)
     val velocity = response.stretch
     val lensWidth = ((width + (targetWidth - width) * progress) *
         (1f + velocity * LiquidGlassParameters.selectionVelocityStretch * progress)).roundToInt()
@@ -208,6 +216,7 @@ private fun BoxScope.GlassNavigationSelection(
                     val alpha = if (dark) LiquidGlassParameters.selectionDarkPressedTintAlpha else LiquidGlassParameters.selectionPressedTintAlpha
                     drawRect((if (dark) LiquidGlassParameters.selectionDarkColor else Color.White).copy(alpha = alpha * progress))
                 },
+                onDrawFront = { drawLensEdge(pillShape, dark, response.drag.pressProgress) },
             ).innerShadow(pillShape) {
                 val progress = response.drag.pressProgress
                 if (progress > 0f) InnerShadow(

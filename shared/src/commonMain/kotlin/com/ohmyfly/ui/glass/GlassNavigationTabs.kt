@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.ohmyfly.ui.ChromeMetrics
+import kotlin.math.abs
+import kotlin.math.sign
 import com.ohmyfly.ui.AppDestination
 import com.ohmyfly.ui.appIconTint
 import com.ohmyfly.ui.hapticChange
@@ -45,6 +47,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun RowScope.GlassNavigationTabs(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    response: GlassNavigationGesture,
     recording: Boolean = false,
     visualSelectedIndex: Int = selectedIndex,
     onFocusChange: (Int, Boolean) -> Unit = { _, _ -> },
@@ -77,6 +80,15 @@ internal fun RowScope.GlassNavigationTabs(
                     // 两个录制层用同一倍率，镜片边缘经过文字时不出现第二份轮廓。
                     scaleX = if (isSelected) LiquidGlassParameters.selectedContentScale else 1f
                     scaleY = scaleX
+                    // 只在镜片接近停靠点时让相邻内容移开，位移限定在原点击格内。
+                    val delta = index - response.drag.value
+                    val near = (1f - 2f * abs(abs(delta) - 1f)).coerceAtLeast(0f)
+                    val halfIcon = ChromeMetrics.NavigationIconSize.toPx() * 0.5f
+                    val room = (response.tabWidth * 0.5f - halfIcon - ChromeMetrics.NavigationInnerInset.toPx()).coerceAtLeast(0f)
+                    val gap = pressedLensWidth(response) * 0.5f + halfIcon + ChromeMetrics.NavigationLabelGap.toPx()
+                    val shift = (gap - response.tabWidth).coerceIn(0f, room)
+                    val progress = near * response.drag.pressProgress * (1f - response.stretch)
+                    translationX = glassTabOffset(delta.sign, shift * progress, response.ltr)
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(ChromeMetrics.NavigationLabelGap, Alignment.CenterVertically),

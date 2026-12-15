@@ -80,7 +80,7 @@ class BottomNavigationTests(unittest.TestCase):
         self.assertIn('clearAndSetSemantics { contentDescription = label }', tabs)
         # The recording copy is drawing only: no duplicate semantics or pointer input.
         self.assertIn('clearAndSetSemantics {}', surface)
-        self.assertIn('GlassNavigationTabs(destination.ordinal, {}, recording = true)', surface)
+        self.assertIn('GlassNavigationTabs(destination.ordinal, {}, response, recording = true)', surface)
 
     def test_insets_are_applied_once_outside_the_material(self):
         nav = (UI / 'DriftNavigationBar.kt').read_text()

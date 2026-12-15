@@ -24,6 +24,7 @@ internal fun BackdropEffectScope.lens(
     chromaticAberration: Float = 0f,
     inwardRefraction: Boolean = false,
     panelHeight: Float = 0f,
+    clippedTop: Float = 0f,
 ) {
     if (!isRuntimeShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
@@ -45,7 +46,9 @@ internal fun BackdropEffectScope.lens(
 
     val sf = downscaleFactor.coerceAtLeast(1).toFloat()
     val scaledSizeW = size.width / sf
-    val scaledSizeH = size.height / sf
+    // 抽屉采样层向上延伸，折射只覆盖底部可见的部分。
+    val visibleSize = if (clippedTop > 0f) size.copy(height = size.height - clippedTop) else size
+    val scaledSizeH = visibleSize.height / sf
     val scaledPadding = padding / sf
     val scaledRefractionHeight = refractionHeight / sf
     val scaledRefractionAmount = refractionAmount / sf
@@ -57,8 +60,8 @@ internal fun BackdropEffectScope.lens(
         uniformShaderName = "content",
     ) {
         setFloatUniform("size", scaledSizeW, scaledSizeH)
-        setFloatUniform("offset", -scaledPadding, -scaledPadding)
-        boundary.bindBoundary(this, size, boundaryDensity, sf)
+        setFloatUniform("offset", -scaledPadding, -scaledPadding - clippedTop / sf)
+        boundary.bindBoundary(this, visibleSize, boundaryDensity, sf)
         setFloatUniform("refractionHeight", scaledRefractionHeight)
         setFloatUniform("refractionAmount", if (inwardRefraction) scaledRefractionAmount else -scaledRefractionAmount)
         setFloatUniform("depthEffect", depthEffect)
@@ -119,66 +122,44 @@ private const val ROUNDED_RECT_REFRACTION_WITH_DISPERSION_SHADER = """
 uniform float chromaticAberration;
 uniform float panelHeight;
 $REFRACTION_BODY
-    // 由外壳和镜片之间的实际间隙反推取样位置。中段内收，靠近转角时平滑接回原始边缘。
+    // 从镜片外缘向内量取折射带。上下内沿中段约在带宽的八成处，转角逐渐接回外壳。
     float band = depth / max(refractionHeight, 0.001);
     if (band >= 1.35) return content.eval(refractedCoord);
     float2 pos = abs(normalized);
-    float shoulder = smoothstep(0.42, 0.71, pos.x);
-    float vertical = smoothstep(0.40, 0.94, abs(boundary.y));
+    float shoulder = smoothstep(0.46, 0.70, pos.x);
+    float vertical = smoothstep(0.38, 0.90, abs(boundary.y));
     float gap = halfSize.y - panelHeight * 0.5;
-    float bend = vertical * smoothstep(0.0, 0.14, gap / refractionHeight) * depthEffect;
-    float shift = max(0.0, refractionHeight * 0.80 - gap);
+    float bend = vertical * smoothstep(0.0, 0.12, gap / refractionHeight) * depthEffect;
+    float shift = max(0.0, refractionHeight * 0.80 - gap) * (1.0 - shoulder);
     float inset = halfSize.y - abs(centeredCoord.y);
-    float arc = gap + shift * (1.0 - shoulder) - refractionHeight * 0.20 * shoulder;
-    // 外弧到内沿使用单调映射，避免快拖时对外壳重复采样产生第二条亮边。
-    float lift = 1.0 - smoothstep(0.0, 0.52, max(inset - arc, 0.0) / refractionHeight);
-    float target = coord.y + sign(centeredCoord.y) * (arc - gap) * lift + interiorOffset.y * (1.0 - lift);
+    float arc = (inset - gap - shift) / refractionHeight;
+    float lift = 1.0 - smoothstep(0.0, 0.52, max(arc, 0.0));
+    float target = coord.y + sign(centeredCoord.y) * shift * lift + interiorOffset.y * (1.0 - lift);
     refractedCoord.y = mix(refractedCoord.y, target, bend);
 
-    // 平直区域单次取样，转角处才分色，避免白色边缘被放大成整圈彩线。
+    // 两侧贴近相邻图标，采样位移在外轮廓收敛到零，使跨越镜片的笔画保持连贯。
+    float side = 1.0 - smoothstep(0.36, 0.77, pos.y);
+    float join = smoothstep(0.0, 0.72, band);
+    refractedCoord = mix(refractedCoord, coord + interiorOffset * join, side);
     float diagonal = clamp(2.0 * boundary.x * boundary.y, -1.0, 1.0);
-    float fringe = smoothstep(0.01, 0.16, band) * (1.0 - smoothstep(0.28, 0.84, band));
-    float prismWeight = fringe * max(abs(diagonal), shoulder * vertical);
-    if (prismWeight <= 0.001) return content.eval(refractedCoord);
-    float2 dispersedCoord = grad * refractionAmount * chromaticAberration * prismWeight;
+    float fringe = smoothstep(0.04, 0.18, band) * (1.0 - smoothstep(0.24, 0.64, band));
+    float prismWeight = fringe * abs(diagonal) * (1.0 - side);
+    half4 color = content.eval(refractedCoord);
+    if (prismWeight > 0.001) {
+        float2 split = grad * refractionAmount * chromaticAberration * prismWeight;
+        color.r = content.eval(refractedCoord + split).r;
+        color.b = content.eval(refractedCoord - split).b;
+    }
 
-    half4 color = half4(0.0);
-
-    half4 red = content.eval(refractedCoord + dispersedCoord);
-    color.r += red.r / 3.5;
-    color.a += red.a / 7.0;
-
-    half4 orange = content.eval(refractedCoord + dispersedCoord * (2.0 / 3.0));
-    color.r += orange.r / 3.5;
-    color.g += orange.g / 7.0;
-    color.a += orange.a / 7.0;
-
-    half4 yellow = content.eval(refractedCoord + dispersedCoord * (1.0 / 3.0));
-    color.r += yellow.r / 3.5;
-    color.g += yellow.g / 3.5;
-    color.a += yellow.a / 7.0;
-
-    half4 green = content.eval(refractedCoord);
-    color.g += green.g / 3.5;
-    color.a += green.a / 7.0;
-
-    half4 cyan = content.eval(refractedCoord - dispersedCoord * (1.0 / 3.0));
-    color.g += cyan.g / 3.5;
-    color.b += cyan.b / 3.0;
-    color.a += cyan.a / 7.0;
-
-    half4 blue = content.eval(refractedCoord - dispersedCoord * (2.0 / 3.0));
-    color.b += blue.b / 3.0;
-    color.a += blue.a / 7.0;
-
-    half4 purple = content.eval(refractedCoord - dispersedCoord);
-    color.r += purple.r / 7.0;
-    color.b += purple.b / 3.0;
-    color.a += purple.a / 7.0;
-
-    // 淡彩只落在转角附近，随所在象限变换色温。
+    // 用有宽度的明暗过渡表现弧面，内沿的反光向两端淡出，不再复制底栏轮廓。
     float3 rgb = float3(color.rgb);
-    float tint = prismWeight * chromaticAberration * 0.58;
+    float inner = bend * (1.0 - shoulder);
+    float glint = 1.0 - smoothstep(0.0, 0.15, abs(arc - 0.035));
+    float shade = 1.0 - smoothstep(0.0, 0.37, abs(arc + 0.16));
+    float roll = (1.0 - smoothstep(0.0, 0.64, band)) * depthEffect;
+    rgb *= 1.0 - 0.075 * inner * shade - 0.042 * depthEffect * fringe;
+    rgb += (float3(color.a) - rgb) * (0.12 * inner * glint + 0.13 * roll);
+    float tint = prismWeight * chromaticAberration * 0.72;
     float3 prism = mix(float3(0.48, 0.87, 1.0), float3(1.0, 0.87, 0.50), 0.5 + 0.5 * diagonal);
     rgb = mix(rgb, prism * float(color.a), tint);
     return half4(half3(clamp(rgb, float3(0.0), float3(color.a))), color.a);

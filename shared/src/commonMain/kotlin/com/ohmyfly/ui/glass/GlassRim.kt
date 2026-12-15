@@ -9,6 +9,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
+/** 前景已被镜片裁剪，描边外半段不可见。透明度跟随按压，不影响静止选中底。 */
+internal fun DrawScope.drawLensEdge(shape: Shape, dark: Boolean, press: Float) {
+    val p = LiquidGlassParameters
+    val edge = if (dark) p.darkEdge.copy(alpha = p.lensEdgeDarkAlpha * press)
+        else p.lightEdge.copy(alpha = p.lensEdgeLightAlpha * press)
+    val outline = shape.createOutline(size, layoutDirection, this)
+    drawOutline(outline, color = edge, style = Stroke(2f * p.rimWidthDp.dp.toPx()))
+}
+
 /** 前景层已按外壳裁剪，线宽按两倍内侧可见尺寸绘制，避免独立缩放圆角。 */
 internal fun DrawScope.drawGlassRim(shape: Shape, dark: Boolean, alpha: Float = 1f) {
     if (alpha <= 0f || size.minDimension <= 0f) return

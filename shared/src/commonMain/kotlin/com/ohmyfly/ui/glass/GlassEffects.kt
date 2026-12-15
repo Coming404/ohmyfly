@@ -51,19 +51,19 @@ internal fun Modifier.glassSurface(
     shape: GlassShape,
     preset: GlassPreset,
     surface: Color,
-    highlight: State<Highlight>,
+    highlight: State<Highlight>?,
     layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
 ): Modifier = drawBackdrop(
     backdrop = backdrop,
     shape = { shape },
     effects = { glassEffects(preset) },
-    highlight = { highlight.value },
+    highlight = { highlight?.value },
     layerBlock = layerBlock,
     onDrawSurface = {
         drawRect((preset.effectiveSurfaceColor ?: surface).copy(alpha = preset.effectiveSurfaceAlpha))
     },
     onDrawFront = {
-        if (preset.liquidResponse) {
+        if (highlight != null && preset.liquidResponse) {
             drawGlassRim(shape, preset.darkStyle)
         }
     },

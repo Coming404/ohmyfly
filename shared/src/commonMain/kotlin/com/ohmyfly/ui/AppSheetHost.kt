@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,7 +47,11 @@ internal fun AppSheetHost(
         Box(Modifier.fillMaxSize().semantics { paneTitle = title; isTraversalGroup = true }) {
             val dim = MiuixTheme.colorScheme.windowDimming
             val outside = dismissOnOutside && enabled
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = motion.presence }.background(dim)
+            // 遮罩只有一层纯色，直接调制透明度，避免为它创建全屏离屏纹理。
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+                alpha = motion.presence
+            }.background(dim)
                 .pointerInput(outside) { detectTapGestures { if (outside) close() } }
                 .semantics { if (outside) dismiss { close(); true } })
             CompositionLocalProvider(LocalSheetBackdrop provides backdrop, LocalAppMotionAllowed provides allowed) {
@@ -63,7 +68,10 @@ internal fun AppSheetHost(
 internal fun Modifier.sheetDrag(motion: AppSheetMotion, enabled: Boolean, dismissed: () -> Unit): Modifier =
     draggable(
         state = rememberDraggableState { motion.drag(it) }, orientation = Orientation.Vertical,
-        enabled = enabled, onDragStopped = { motion.settle(it, dismissed) },
+        enabled = enabled,
+        startDragImmediately = motion.settling,
+        onDragStarted = { motion.takeOver() },
+        onDragStopped = { motion.settle(it, dismissed) },
     )
 
 // 上推先展开至顶，下拉先滚正文，列表到顶后将剩余位移交给抽屉。
@@ -76,7 +84,7 @@ internal fun rememberSheetScroll(
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (!enabled || source != NestedScrollSource.UserInput || available.y >= 0f ||
-                    motion.offset <= -motion.span || (motion.offset > 0f && !motion.dragging)) return Offset.Zero
+                    motion.offset <= -motion.span) return Offset.Zero
                 return Offset(0f, motion.drag(available.y))
             }
 

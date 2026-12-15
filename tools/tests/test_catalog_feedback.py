@@ -55,7 +55,7 @@ class CatalogFeedbackTests(unittest.TestCase):
     def test_glass_profiles_match_upstream_and_navigation_text_stays_flat(self):
         nav = (UI / 'glass/GlassNavigationSurface.kt').read_text()
         self.assertEqual(1, nav.count('backdrop, navigationShape, panel, tint, highlight'))
-        self.assertIn('.glassSurface(backdrop, navigationShape, recordingPreset, tint, highlight)', nav)
+        self.assertIn('.glassSurface(backdrop, navigationShape, recordingPreset, tint, highlight = null)', nav)
         self.assertNotIn('glassNavigationCapsule', nav)
 
     def test_large_subscription_body_is_decoded_once(self):

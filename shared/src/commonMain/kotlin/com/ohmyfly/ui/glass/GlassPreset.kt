@@ -48,10 +48,13 @@ internal object LiquidGlassParameters {
     val selectionDarkColor = Color(0xFF909090)
     const val selectionDarkFillAlpha = 0.26f
     const val selectionPressedTintAlpha = 0.045f
-    const val selectionDarkPressedTintAlpha = 0.075f
+    const val selectionDarkPressedTintAlpha = 0.15f
+    // 按压镜片只描外缘，暗底用浅灰提高轮廓对比，不叠加第二条高光线。
+    const val lensEdgeLightAlpha = 0.24f
+    const val lensEdgeDarkAlpha = 0.36f
     const val selectionWidthGrowthDp = 10f
-    const val selectionOverflowDp = 7f
-    const val selectionPressedAspectRatio = 1.40f
+    const val selectionOverflowDp = 4f
+    const val selectionPressedAspectRatio = 1.57f
     const val selectionLiftDp = 3f
     const val selectionLiftBlurDp = 8f
     const val selectionLiftAlpha = 0.13f
@@ -64,11 +67,11 @@ internal object LiquidGlassParameters {
     // 长条的弓高保持亚像素量级，短镜片按压后更饱满，横拖时收平。
     const val shellCrownDp = 0.32f
     const val restCrownDp = 0.48f
-    const val liftCrownDp = 1.24f
+    const val liftCrownDp = 0.86f
     const val dragCrownDp = 0.52f
     const val shoulderSpread = 0.30f
-    const val liftShoulderShift = 0.06f
-    const val dragShoulderShift = 0.02f
+    const val liftShoulderShift = 0.025f
+    const val dragShoulderShift = 0.01f
     const val rimWidthDp = 0.44f
     const val rimLightAlpha = 0.065f
     const val rimLightEndAlpha = 0.30f
@@ -79,16 +82,16 @@ internal object LiquidGlassParameters {
     const val darkGlintAlpha = 0.16f
     val lightEdge = Color(0xFF171927)
     val darkEdge = Color(0xFFE2E6EF)
-    const val selectionVelocityStretch = 0.11f
-    const val selectionVelocityCompression = 0.16f
+    const val selectionVelocityStretch = 0.07f
+    const val selectionVelocityCompression = 0.09f
     const val fullStretchSpansPerSecond = 2.6f
     const val selectionHighlightGain = 0.74f
     const val selectionDispersionGain = 0.22f
     const val surfaceRefractionHeightDp = 12f
     const val surfaceRefractionAmountDp = 18f
-    const val pressRefractionHeightDp = 11f
+    const val pressRefractionHeightDp = 10f
     const val dragRefractionHeightDp = 5.5f
-    const val pressRefractionAmountDp = 8f
+    const val pressRefractionAmountDp = 4.5f
     const val selectionShadowRadiusDp = 1f
     const val selectionShadowAlpha = 0.03f
     const val topBlurRadiusDp = 6f
