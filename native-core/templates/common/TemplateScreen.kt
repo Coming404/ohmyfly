@@ -36,7 +36,6 @@ internal fun TemplateScreen(
 ) {
     val desk = LocalTemplateDesk.current
     val data = desk.data
-    val currentClient = data.clients.firstOrNull { it.name == data.options.client }
     val padding = contentPadding.withPageSpacing(LocalLayoutDirection.current)
     if (data == null) {
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -49,17 +48,19 @@ internal fun TemplateScreen(
         }
         return
     }
+    val loaded = checkNotNull(data)
+    val currentClient = loaded.clients.firstOrNull { it.name == loaded.options.client }
     Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
         LazyColumn(Modifier.weight(1f), state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { TemplatePass(desk, data) }
+            item { TemplatePass(desk, loaded) }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("分流 ${data.plan.rules.size}", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("分流 ${loaded.plan.rules.size}", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     CatalogAction("域名查询", SettingsIcons.Search) { desk.open(Panel.Query) }
                     CatalogAction("排序", SettingsIcons.Filter) { desk.open(Panel.Sort) }
                 }
             }
-            item { RoutingCard(desk, data.plan) }
+            item { RoutingCard(desk, loaded.plan) }
             if (desk.panel == null) desk.error?.let { error -> item { Text(error, color = MiuixTheme.colorScheme.error) } }
         }
         if (desk.canUndo) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -73,16 +74,16 @@ internal fun TemplateScreen(
                     verticalAlignment = Alignment.CenterVertically) {
                     currentClient?.let { ClientIcon(it, Modifier.size(28.dp)) }
                     Spacer(Modifier.width(8.dp))
-                    Text(data.options.client, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    Text(loaded.options.client, fontWeight = FontWeight.SemiBold, maxLines = 1,
                         modifier = Modifier.weight(1f, fill = false), overflow = TextOverflow.Ellipsis)
                     CatalogExpansionArrow(false)
                 }
                 Button(onClick = {
-                    if (data.count == 0) desk.open(Panel.Sources) else desk.openExport(false)
+                    if (loaded.count == 0) desk.open(Panel.Sources) else desk.openExport(false)
                 }, enabled = !desk.busy) {
                     Text(when {
-                        data.count == 0 -> "选择来源"
-                        data.options.nodesOnly -> "导出节点"
+                        loaded.count == 0 -> "选择来源"
+                        loaded.options.nodesOnly -> "导出节点"
                         else -> "导出配置"
                     })
                 }
