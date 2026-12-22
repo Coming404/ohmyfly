@@ -14,7 +14,7 @@ class BottomNavigationTests(unittest.TestCase):
         surface = (GLASS / 'GlassNavigationSurface.kt').read_text()
         destinations = (UI / 'AppDestination.kt').read_text()
         app = (COMMON / 'App.kt').read_text()
-        labels = ['概览', '塔台', '起飞', '航班', '设置']
+        labels = ['塔台', '起飞', '航班', '模版', '设置']
         positions = [destinations.index(f'("{label}"') for label in labels]
         self.assertEqual(sorted(positions), positions)
         self.assertIn('GlassNavigationSurface(', nav)

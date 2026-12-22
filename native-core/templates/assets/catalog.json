@@ -1,0 +1,932 @@
+{
+  "revision": "20261222-6",
+  "default": "standard",
+  "templates": [
+    "minimal",
+    "standard",
+    "full"
+  ],
+  "options": {
+    "minutes": 3,
+    "client": "Mihomo"
+  },
+  "clients": [
+    {
+      "name": "Mihomo",
+      "format": "yaml",
+      "family": "mihomo",
+      "protocols": [
+        "*"
+      ],
+      "install": "",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientClashOfficial"
+    },
+    {
+      "name": "Clash Meta",
+      "format": "yaml",
+      "family": "mihomo",
+      "protocols": [
+        "*"
+      ],
+      "install": "clashmeta://install-config?url={url}&name={name}",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientClash"
+    },
+    {
+      "name": "FlClash",
+      "format": "yaml",
+      "family": "mihomo",
+      "protocols": [
+        "*"
+      ],
+      "install": "flclash://install-config?url={url}&name={name}",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientFlClash"
+    },
+    {
+      "name": "Clash Verge",
+      "format": "yaml",
+      "family": "mihomo",
+      "protocols": [
+        "*"
+      ],
+      "install": "clash-verge://install-config?url={url}&name={name}",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientClashVerge"
+    },
+    {
+      "name": "Clash Party",
+      "format": "yaml",
+      "family": "mihomo",
+      "protocols": [
+        "*"
+      ],
+      "install": "mihomo://install-config?url={url}&name={name}",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientMihomoParty"
+    },
+    {
+      "name": "Clash Mi",
+      "format": "yaml",
+      "family": "mihomo",
+      "protocols": [
+        "*"
+      ],
+      "install": "clashmi://install-config?url={url}&name={name}",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientClashMi"
+    },
+    {
+      "name": "Stash",
+      "format": "yaml",
+      "family": "stash",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "ssr",
+        "hysteria",
+        "tuic",
+        "wireguard",
+        "snell"
+      ],
+      "install": "stash://install-config?url={url}",
+      "subscription": "",
+      "nodes": true,
+      "ciphers": [
+        "aes-128-gcm",
+        "aes-192-gcm",
+        "aes-256-gcm",
+        "chacha20-ietf-poly1305",
+        "xchacha20-ietf-poly1305",
+        "2022-blake3-aes-128-gcm",
+        "2022-blake3-aes-256-gcm",
+        "rc4-md5",
+        "chacha20-ietf",
+        "xchacha20",
+        "aes-128-cfb",
+        "aes-192-cfb",
+        "aes-256-cfb",
+        "aes-128-ctr",
+        "aes-192-ctr",
+        "aes-256-ctr"
+      ],
+      "providers": true,
+      "icon": "ClientStash"
+    },
+    {
+      "name": "sing-box",
+      "format": "json",
+      "family": "sing",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "hysteria",
+        "tuic",
+        "wireguard",
+        "ssh",
+        "snell"
+      ],
+      "install": "sing-box://import-remote-profile?url={url}#{name}",
+      "subscription": "",
+      "nodes": false,
+      "endpointOption": true,
+      "icon": "ClientSingBox"
+    },
+    {
+      "name": "Hiddify",
+      "format": "json",
+      "family": "sing",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "hysteria",
+        "tuic",
+        "wireguard",
+        "ssh"
+      ],
+      "install": "hiddify://import/{raw}",
+      "subscription": "hiddify://import/{raw}",
+      "nodes": true,
+      "icon": "ClientHiddify"
+    },
+    {
+      "name": "Surge",
+      "format": "conf",
+      "family": "ini",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "tuic",
+        "snell",
+        "wireguard",
+        "ssh",
+        "trusttunnel",
+        "masque"
+      ],
+      "install": "surge:///install-config?url={url}",
+      "subscription": "",
+      "nodes": true,
+      "ciphers": [
+        "rc4",
+        "rc4-md5",
+        "aes-128-cfb",
+        "aes-192-cfb",
+        "aes-256-cfb",
+        "aes-128-ctr",
+        "aes-192-ctr",
+        "aes-256-ctr",
+        "salsa20",
+        "chacha20",
+        "chacha20-ietf",
+        "aes-128-gcm",
+        "aes-192-gcm",
+        "aes-256-gcm",
+        "chacha20-ietf-poly1305",
+        "xchacha20-ietf-poly1305",
+        "2022-blake3-aes-128-gcm",
+        "2022-blake3-aes-256-gcm",
+        "none"
+      ],
+      "providers": true,
+      "icon": "ClientSurge"
+    },
+    {
+      "name": "Shadowrocket",
+      "format": "conf",
+      "family": "rocket",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "ssr",
+        "tuic",
+        "snell",
+        "wireguard",
+        "hysteria",
+        "ssh",
+        "masque"
+      ],
+      "install": "shadowrocket://config/add/{raw}",
+      "subscription": "shadowrocket://add/{raw}#{name}",
+      "nodes": true,
+      "icon": "ClientShadowrocket"
+    },
+    {
+      "name": "Loon",
+      "format": "conf",
+      "family": "loon",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "ssr"
+      ],
+      "install": "loon://import?sub={url}",
+      "subscription": "loon://import?nodelist={url}",
+      "nodes": true,
+      "ciphers": [
+        "rc4",
+        "rc4-md5",
+        "aes-128-cfb",
+        "aes-192-cfb",
+        "aes-256-cfb",
+        "aes-128-ctr",
+        "aes-192-ctr",
+        "aes-256-ctr",
+        "salsa20",
+        "chacha20",
+        "chacha20-ietf",
+        "bf-cfb",
+        "camellia-128-cfb",
+        "camellia-192-cfb",
+        "camellia-256-cfb",
+        "cast5-cfb",
+        "des-cfb",
+        "idea-cfb",
+        "rc2-cfb",
+        "seed-cfb",
+        "aes-128-gcm",
+        "aes-192-gcm",
+        "aes-256-gcm",
+        "chacha20-ietf-poly1305",
+        "xchacha20-ietf-poly1305",
+        "2022-blake3-aes-128-gcm",
+        "2022-blake3-aes-256-gcm"
+      ],
+      "providers": true,
+      "icon": "ClientLoon"
+    },
+    {
+      "name": "Quantumult X",
+      "format": "conf",
+      "family": "qx",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "ssr"
+      ],
+      "install": "",
+      "subscription": "quantumult-x:///add-resource?remote-resource={resource}",
+      "nodes": true,
+      "ciphers": [
+        "rc4",
+        "rc4-md5",
+        "aes-128-cfb",
+        "aes-192-cfb",
+        "aes-256-cfb",
+        "aes-128-ctr",
+        "aes-192-ctr",
+        "aes-256-ctr",
+        "salsa20",
+        "chacha20",
+        "chacha20-ietf",
+        "aes-128-gcm",
+        "aes-192-gcm",
+        "aes-256-gcm",
+        "chacha20-ietf-poly1305",
+        "xchacha20-ietf-poly1305",
+        "2022-blake3-aes-128-gcm",
+        "2022-blake3-aes-256-gcm",
+        "none",
+        "rc4-md5-6",
+        "bf-cfb",
+        "cast5-cfb",
+        "des-cfb",
+        "rc2-cfb"
+      ],
+      "providers": true,
+      "icon": "ClientQuantumultX"
+    },
+    {
+      "name": "Egern",
+      "format": "yaml",
+      "family": "egern",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "tuic",
+        "ssh",
+        "snell",
+        "wireguard"
+      ],
+      "install": "egern:/profiles/new?url={url}&name={name}",
+      "subscription": "",
+      "nodes": false,
+      "ciphers": [
+        "rc4",
+        "rc4-md5",
+        "aes-128-cfb",
+        "aes-192-cfb",
+        "aes-256-cfb",
+        "aes-128-ctr",
+        "aes-192-ctr",
+        "aes-256-ctr",
+        "salsa20",
+        "chacha20",
+        "chacha20-ietf",
+        "bf-cfb",
+        "camellia-128-cfb",
+        "camellia-192-cfb",
+        "camellia-256-cfb",
+        "cast5-cfb",
+        "des-cfb",
+        "idea-cfb",
+        "rc2-cfb",
+        "seed-cfb",
+        "2022-blake3-aes-128-gcm",
+        "2022-blake3-aes-256-gcm",
+        "2022-blake3-chacha20-poly1305",
+        "aes-128-gcm",
+        "aes-256-gcm",
+        "chacha20-ietf-poly1305",
+        "chacha20-poly1305",
+        "none",
+        "table"
+      ],
+      "providers": true,
+      "icon": "ClientEgern"
+    },
+    {
+      "name": "ClashMac",
+      "format": "yaml",
+      "family": "mihomo",
+      "protocols": [
+        "*"
+      ],
+      "install": "",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientClashMac"
+    },
+    {
+      "name": "Surge Mac",
+      "format": "conf",
+      "family": "ini",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "http",
+        "socks5",
+        "hysteria2",
+        "anytls",
+        "tuic",
+        "snell",
+        "wireguard",
+        "ssh",
+        "trusttunnel",
+        "masque"
+      ],
+      "install": "surgeconfig:///install-config?url={url}",
+      "subscription": "",
+      "nodes": true,
+      "ciphers": [
+        "rc4",
+        "rc4-md5",
+        "aes-128-cfb",
+        "aes-192-cfb",
+        "aes-256-cfb",
+        "aes-128-ctr",
+        "aes-192-ctr",
+        "aes-256-ctr",
+        "salsa20",
+        "chacha20",
+        "chacha20-ietf",
+        "aes-128-gcm",
+        "aes-192-gcm",
+        "aes-256-gcm",
+        "chacha20-ietf-poly1305",
+        "xchacha20-ietf-poly1305",
+        "2022-blake3-aes-128-gcm",
+        "2022-blake3-aes-256-gcm",
+        "none"
+      ],
+      "providers": true,
+      "icon": "ClientSurgeMac"
+    },
+    {
+      "name": "Karing",
+      "format": "yaml",
+      "family": "karing",
+      "protocols": [
+        "ss",
+        "ssr",
+        "vmess",
+        "vless",
+        "trojan",
+        "hysteria",
+        "hysteria2",
+        "tuic",
+        "wireguard",
+        "anytls",
+        "socks5",
+        "http",
+        "ssh"
+      ],
+      "install": "karing://install-config?url={url}&name={name}",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientKaring"
+    },
+    {
+      "name": "Pharos Pro",
+      "format": "yaml",
+      "family": "pharos",
+      "protocols": [
+        "ss",
+        "ssr",
+        "vmess",
+        "vless",
+        "trojan",
+        "hysteria",
+        "hysteria2",
+        "tuic",
+        "wireguard",
+        "anytls",
+        "socks5",
+        "http",
+        "ssh",
+        "trusttunnel",
+        "masque"
+      ],
+      "install": "pharos://install-config?url={url}",
+      "subscription": "",
+      "nodes": true,
+      "providers": true,
+      "icon": "ClientPharos"
+    },
+    {
+      "name": "V2Box",
+      "family": "v2box",
+      "format": "txt",
+      "nodes": true,
+      "linksOnly": true,
+      "install": "",
+      "subscription": "v2box://install-sub?url={url}&name={name}",
+      "protocols": [
+        "ss",
+        "vmess",
+        "vless",
+        "trojan",
+        "hysteria2",
+        "socks5",
+        "http",
+        "wireguard"
+      ],
+      "icon": "ClientV2Box"
+    },
+    {
+      "name": "Anywhere",
+      "family": "anywhere",
+      "format": "txt",
+      "nodes": true,
+      "linksOnly": true,
+      "install": "",
+      "subscription": "anywhere://add-proxy?link={url}",
+      "protocols": [
+        "vless",
+        "hysteria2",
+        "trojan",
+        "anytls",
+        "ss",
+        "socks5"
+      ],
+      "ciphers": [
+        "aes-128-gcm",
+        "aes-256-gcm",
+        "chacha20-ietf-poly1305",
+        "chacha20-poly1305",
+        "2022-blake3-aes-128-gcm",
+        "2022-blake3-aes-256-gcm",
+        "2022-blake3-chacha20-poly1305",
+        "none"
+      ],
+      "icon": "ClientAnywhere"
+    }
+  ],
+  "rules": [
+    {
+      "id": "ad",
+      "name": "广告拦截",
+      "route": "REJECT",
+      "sets": [
+        "category-ads-all"
+      ],
+      "icon": "ad",
+      "color": "red"
+    },
+    {
+      "id": "private",
+      "name": "私有网络",
+      "route": "DIRECT",
+      "sets": [
+        "private",
+        "private-ip"
+      ],
+      "icon": "private",
+      "color": "green"
+    },
+    {
+      "id": "ai",
+      "name": "AI 服务",
+      "route": "auto",
+      "sets": [
+        "openai",
+        "anthropic",
+        "category-ai-chat-!cn"
+      ],
+      "icon": "ai",
+      "color": "teal"
+    },
+    {
+      "id": "cn",
+      "name": "国内服务",
+      "route": "DIRECT",
+      "sets": [
+        "geolocation-cn",
+        "cn-ip"
+      ],
+      "icon": "cn",
+      "color": "green"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "route": "auto",
+      "sets": [
+        "youtube"
+      ],
+      "icon": "youtube",
+      "color": "red"
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "route": "auto",
+      "sets": [
+        "google",
+        "google-ip"
+      ],
+      "icon": "google",
+      "color": "blue"
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "route": "auto",
+      "sets": [
+        "telegram",
+        "telegram-ip"
+      ],
+      "icon": "telegram",
+      "color": "blue"
+    },
+    {
+      "id": "github",
+      "name": "代码托管",
+      "route": "auto",
+      "sets": [
+        "github",
+        "gitlab",
+        "atlassian"
+      ],
+      "icon": "github",
+      "color": "slate"
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "route": "auto",
+      "sets": [
+        "microsoft",
+        "onedrive"
+      ],
+      "icon": "microsoft",
+      "color": "orange"
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "route": "DIRECT",
+      "sets": [
+        "apple",
+        "icloud"
+      ],
+      "icon": "apple",
+      "color": "slate"
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "route": "auto",
+      "sets": [
+        "netflix",
+        "netflix-ip"
+      ],
+      "icon": "netflix",
+      "color": "red"
+    },
+    {
+      "id": "disney",
+      "name": "Disney+",
+      "route": "auto",
+      "sets": [
+        "disney"
+      ],
+      "icon": "disney",
+      "color": "blue"
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "route": "auto",
+      "sets": [
+        "steam"
+      ],
+      "icon": "steam",
+      "color": "slate"
+    },
+    {
+      "id": "global",
+      "name": "非中国",
+      "route": "auto",
+      "sets": [
+        "geolocation-!cn"
+      ],
+      "icon": "global",
+      "color": "blue"
+    },
+    {
+      "id": "twitter",
+      "name": "X",
+      "route": "auto",
+      "sets": [
+        "twitter",
+        "twitter-ip"
+      ],
+      "icon": "x",
+      "color": "slate"
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "route": "auto",
+      "sets": [
+        "facebook",
+        "instagram",
+        "whatsapp",
+        "facebook-ip"
+      ],
+      "icon": "meta",
+      "color": "blue"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "route": "auto",
+      "sets": [
+        "discord"
+      ],
+      "icon": "discord",
+      "color": "blue"
+    },
+    {
+      "id": "social-other",
+      "name": "其他社交",
+      "route": "auto",
+      "sets": [
+        "tiktok",
+        "line",
+        "reddit",
+        "linkedin",
+        "snap",
+        "pinterest",
+        "tumblr"
+      ],
+      "icon": "social-other",
+      "color": "teal"
+    },
+    {
+      "id": "streaming-west",
+      "name": "欧美流媒体",
+      "route": "auto",
+      "sets": [
+        "hbo",
+        "hulu",
+        "primevideo",
+        "apple-tvplus",
+        "spotify",
+        "twitch",
+        "dazn"
+      ],
+      "icon": "streaming-west",
+      "color": "red"
+    },
+    {
+      "id": "streaming-asia",
+      "name": "亚洲流媒体",
+      "route": "auto",
+      "sets": [
+        "bahamut",
+        "biliintl",
+        "niconico",
+        "abema",
+        "viu",
+        "kktv"
+      ],
+      "icon": "streaming-asia",
+      "color": "teal"
+    },
+    {
+      "id": "gaming-pc",
+      "name": "PC 游戏",
+      "route": "auto",
+      "sets": [
+        "epicgames",
+        "ea",
+        "ubisoft",
+        "blizzard",
+        "gog",
+        "riot"
+      ],
+      "icon": "gaming-pc",
+      "color": "orange"
+    },
+    {
+      "id": "gaming-console",
+      "name": "主机游戏",
+      "route": "auto",
+      "sets": [
+        "playstation",
+        "xbox",
+        "nintendo"
+      ],
+      "icon": "gaming-console",
+      "color": "green"
+    },
+    {
+      "id": "cloud",
+      "name": "云服务",
+      "route": "auto",
+      "sets": [
+        "aws",
+        "azure",
+        "cloudflare",
+        "digitalocean",
+        "vercel",
+        "netlify",
+        "cloudflare-ip"
+      ],
+      "icon": "cloud",
+      "color": "blue"
+    },
+    {
+      "id": "dev-tools",
+      "name": "开发工具",
+      "route": "auto",
+      "sets": [
+        "docker",
+        "npmjs",
+        "jetbrains",
+        "stackexchange"
+      ],
+      "icon": "dev-tools",
+      "color": "slate"
+    },
+    {
+      "id": "storage",
+      "name": "网盘存储",
+      "route": "auto",
+      "sets": [
+        "dropbox",
+        "notion"
+      ],
+      "icon": "storage",
+      "color": "teal"
+    },
+    {
+      "id": "payment",
+      "name": "支付平台",
+      "route": "auto",
+      "sets": [
+        "paypal",
+        "stripe",
+        "wise"
+      ],
+      "icon": "payment",
+      "color": "orange"
+    },
+    {
+      "id": "crypto",
+      "name": "加密货币",
+      "route": "auto",
+      "sets": [
+        "binance"
+      ],
+      "icon": "crypto",
+      "color": "orange"
+    },
+    {
+      "id": "education",
+      "name": "教育学术",
+      "route": "auto",
+      "sets": [
+        "category-scholar-!cn",
+        "coursera",
+        "udemy",
+        "edx",
+        "khanacademy",
+        "wikimedia"
+      ],
+      "icon": "education",
+      "color": "blue"
+    },
+    {
+      "id": "news",
+      "name": "新闻资讯",
+      "route": "auto",
+      "sets": [
+        "bbc",
+        "cnn",
+        "nytimes",
+        "wsj",
+        "bloomberg"
+      ],
+      "icon": "news",
+      "color": "slate"
+    },
+    {
+      "id": "shopping",
+      "name": "海淘购物",
+      "route": "auto",
+      "sets": [
+        "amazon",
+        "ebay"
+      ],
+      "icon": "shopping",
+      "color": "orange"
+    }
+  ]
+}

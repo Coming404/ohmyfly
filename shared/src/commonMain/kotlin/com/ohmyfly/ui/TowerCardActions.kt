@@ -201,6 +201,8 @@ internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long
                 messages.show(AppMessageKind.Success, "已复制订阅地址")
             }, icon = { Icon(SettingsIcons.Copy, null, it) }))
         }
+        add(DropdownItem(text = "模版来源", onClick = { panel = "templates" },
+            icon = { Icon(DriftIcons.Nodes, null, it) }))
         add(DropdownItem(text = "导入结果", onClick = { panel = "result" },
             icon = { Icon(SettingsIcons.Hint, null, it) }))
         if (tower.sourceKind == "merged") add(DropdownItem(text = "管理来源", onClick = { panel = "sources" },
@@ -216,6 +218,7 @@ internal fun TowerMoreMenu(tower: CatalogTower, loading: Boolean, revision: Long
             onDismissFinished = {}, maxHeight = null, dropdownColors = DropdownDefaults.dropdownColors(),
             renderInRootScaffold = true, collapseOnSelection = true)
     }
+    if (panel == "templates") com.ohmyfly.templates.TowerAssignment(tower.id) { panel = "" }
     if (panel == "result") TowerImportResultSheet(tower) { panel = "" }
     if (panel == "sources") CatalogSheet("管理来源", onClose = { panel = "" }) {
         TowerSources(tower.id, revision) { source ->

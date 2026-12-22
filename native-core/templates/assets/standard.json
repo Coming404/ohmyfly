@@ -1,0 +1,18 @@
+{
+  "id": "standard",
+  "name": "标准模版",
+  "final": "auto",
+  "rules": [
+    "ad",
+    "private",
+    "ai",
+    "cn",
+    "youtube",
+    "google",
+    "telegram",
+    "github",
+    "microsoft",
+    "apple",
+    "global"
+  ]
+}

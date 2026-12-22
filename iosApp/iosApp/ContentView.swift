@@ -6,7 +6,8 @@ struct ComposeView: UIViewControllerRepresentable {
     @Binding var colorScheme: ColorScheme?
 
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController { dark, followsSystem in
+        TemplateEditors.shared.factory = ProfileEditorFactory()
+        return MainViewControllerKt.MainViewController { dark, followsSystem in
             colorScheme = followsSystem.boolValue ? nil : (dark.boolValue ? .dark : .light)
         }
     }

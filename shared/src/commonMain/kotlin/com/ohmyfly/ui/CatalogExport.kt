@@ -7,7 +7,9 @@ import com.ohmyfly.catalog.exportYaml
 
 internal expect fun copyCatalogText(text: String)
 internal expect fun readCatalogText(): String?
-internal expect suspend fun shareCatalogFile(text: String)
+// 由系统提供当前时区的公历日期，不依赖原生核心的默认时区。
+internal expect fun exportDay(): String
+internal expect suspend fun shareCatalogFile(text: String, fileName: String)
 
 internal suspend fun exportCatalogYaml(ids: Set<Long>): CatalogExportResult =
     appCatalog.exportYaml(ids)

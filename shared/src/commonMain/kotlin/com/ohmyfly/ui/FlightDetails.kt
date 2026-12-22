@@ -62,7 +62,10 @@ internal fun FlightDetails(flight: CatalogFlight) {
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FlightSummary(flight, config)
-            CatalogAction("移动到分组", DriftIcons.Nodes) { moving = true }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                CatalogAction("移动到分组", DriftIcons.Nodes) { moving = true }
+                com.ohmyfly.templates.FlightAssignment(flight.id)
+            }
             FlightDetailsDivider()
             if (showHistory && loading) CircularProgressIndicator()
             failure?.let {

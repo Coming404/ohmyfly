@@ -17,6 +17,9 @@ kotlin {
             version = release(libs.versions.android.compileSdk.get().toInt())
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
+        androidResources {
+            enable = true
+        }
         withHostTest {}
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
@@ -66,11 +69,17 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.kotlinx.serialization.json)
         }
+        // 模版功能与平台编辑器保持独立目录，不复制到既有页面源码中。
+        val templates = rootDir.resolve("native-core/templates")
+        commonMain.get().kotlin.srcDir(templates.resolve("common"))
+        androidMain.get().kotlin.srcDir(templates.resolve("android"))
         androidMain.dependencies {
+            implementation(project(":scripta"))
             implementation(libs.ktor.client.okhttp)
             implementation(files(rootDir.resolve("native-core/build/android/native-core.aar")))
         }
         if (providers.systemProperty("os.name").get().startsWith("Mac")) {
+            iosMain.get().kotlin.srcDir(templates.resolve("ios/kotlin"))
             iosMain.dependencies {
                 implementation(libs.ktor.client.darwin)
             }

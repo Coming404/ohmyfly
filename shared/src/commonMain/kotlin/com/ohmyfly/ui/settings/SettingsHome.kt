@@ -96,6 +96,8 @@ internal fun SettingsHome(
                     onClick = { onPage(SettingsPage.Mirrors) })
             }
         }
+        item(key = "template-title") { SettingsSectionTitle("模版", DriftIcons.Nodes) }
+        item(key = "template-options") { com.ohmyfly.templates.TemplateSettings() }
         item(key = "app-title") { SettingsSectionTitle("应用", DriftIcons.Settings) }
         item(key = "app") {
             SettingsCard {

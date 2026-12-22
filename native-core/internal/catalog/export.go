@@ -55,17 +55,22 @@ type exportedNode struct {
 	config map[string]any
 }
 
-// prepareExportNode 仅处理独立配置，不访问数据库或共享输出集合。
-func prepareExportNode(record checkedNode) (exportedNode, error) {
+// decodeExportNode 只还原目录中的字段。非 Mihomo 目标不能以本机核心支持性作为准入条件。
+func decodeExportNode(raw string) (map[string]any, error) {
 	var node Node
-	if err := json.Unmarshal([]byte(record.raw), &node); err != nil {
-		return exportedNode{}, err
+	if err := json.Unmarshal([]byte(raw), &node); err != nil {
+		return nil, err
 	}
 	fields := node.Fields
 	if len(fields) == 0 {
-		fields = json.RawMessage(record.raw)
+		fields = json.RawMessage(raw)
 	}
-	config, err := mihomocheck.Configuration(node.Name, fields)
+	return mihomocheck.Configuration(node.Name, fields)
+}
+
+// 原有本机导出仍执行真实核心加载检查。
+func prepareExportNode(record checkedNode) (exportedNode, error) {
+	config, err := decodeExportNode(record.raw)
 	if err != nil {
 		return exportedNode{}, err
 	}

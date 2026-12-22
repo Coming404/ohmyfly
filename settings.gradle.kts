@@ -15,5 +15,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ohmyfly"
-include(":shared", ":androidApp", ":miuix-squircle")
+include(":shared", ":androidApp", ":miuix-squircle", ":scripta")
+project(":scripta").projectDir = file("native-core/templates/scripta")
 project(":miuix-squircle").projectDir = file("ui-shapes")

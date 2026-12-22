@@ -201,7 +201,7 @@ private fun AppContent(
     val settingsState = rememberLazyListState()
 
     AppTheme(dynamicColorSeed, dark, settings.materialMode, settings.accentPalette) {
-        AppScrollToTop(destination, listOf(overviewState, subscriptionsState, speedState, nodesState, settingsState)) {
+        AppScrollToTop(destination, listOf(subscriptionsState, speedState, nodesState, overviewState, settingsState)) {
         AppFrame(
             dark, settings, settingsSession, onRetryRead, destination, settingsChild, settingsBack,
             mirrorPage, mirrorAdd, logsPage, logClear, selectedIds, onSelection = { selectedIds = it },
@@ -213,6 +213,7 @@ private fun AppContent(
             onCatalogSearch = toggleSearch,
             onTowerAdd = { towerImportOpen = true },
             towerCount = catalog.summary.towers,
+            templateDesk = com.ohmyfly.templates.rememberTemplateWorkspace(catalog.ready, catalog.summary.revision),
         ) { padding ->
             AppPager(
                 pagerState, destination, settings, onChange, version, settingsSession, mirrorRunner, settingsStack,
@@ -268,6 +269,7 @@ private fun AppFrame(
     onCatalogSearch: () -> Unit,
     onTowerAdd: () -> Unit,
     towerCount: Long,
+    templateDesk: com.ohmyfly.templates.Desk,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var filterOpen by remember { mutableStateOf(false) }
@@ -289,6 +291,7 @@ private fun AppFrame(
         glassEffectsEnabled(reduceTransparency, glassShaderSupported(), systemReduceTransparency)
     val topBlurEnabled = !reduceTransparency && !systemReduceTransparency && glassShaderSupported()
     CompositionLocalProvider(
+        com.ohmyfly.templates.LocalTemplateDesk provides templateDesk,
         LocalSheetBackdrop provides if (glassEnabled) backdrop else null,
         LocalChromeAppearance provides ChromeAppearance(
             glassEnabled, dark, settings.materialMode, settings.glassMaterial, systemReduceTransparency,
@@ -410,14 +413,9 @@ private fun AppPager(
             pagerState.settledPage == page && !pagerState.isScrollInProgress
         val pageContent: @Composable () -> Unit = {
         when (AppDestination.entries[page]) {
-            AppDestination.Overview -> OverviewScreen(
-                listState = overviewState, nodes = nodes, subscriptionCount = catalog.summary.towers.toInt(),
-                flightCount = catalog.summary.flights, catalogFailure = catalog.failure,
-                selectedCount = nodes.count { it.id in selectedIds },
-                onNodes = { onDestination(AppDestination.NodeLibrary) },
-                onSettings = { onDestination(AppDestination.Settings) },
-                onSubscriptions = { onDestination(AppDestination.Subscriptions) },
-                onSpeed = { onDestination(AppDestination.Speed) },
+            AppDestination.Overview -> com.ohmyfly.templates.TemplateScreen(
+                listState = overviewState,
+                failure = catalog.failure,
                 contentPadding = padding,
             )
             AppDestination.Subscriptions -> SubscriptionsScreen(
@@ -465,7 +463,7 @@ private fun AppPager(
                 refreshingText = when (AppDestination.entries[page]) {
                     AppDestination.Subscriptions -> "正在刷新塔台"
                     AppDestination.NodeLibrary -> "正在重新获取航班"
-                    else -> "正在刷新概览"
+                    else -> "正在刷新模版"
                 }, content = pageContent)
         }
     }

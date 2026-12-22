@@ -22,7 +22,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         initializeAppLogging(applicationContext)
         com.ohmyfly.catalog.initializeCatalog(applicationContext)
-        com.ohmyfly.ui.initializeCatalogFileSharing { text -> shareCatalogYaml(text) }
+        com.ohmyfly.templates.TemplateBackground.scheduler = AndroidRuleScheduler(applicationContext)
+        com.ohmyfly.ui.initializeCatalogFileSharing { text, fileName -> shareCatalogExport(text, fileName) }
         enableEdgeToEdge()
         val path = androidSettingsPath(applicationContext)
         val info = packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))

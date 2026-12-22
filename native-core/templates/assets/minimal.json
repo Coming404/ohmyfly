@@ -1,0 +1,11 @@
+{
+  "id": "minimal",
+  "name": "精简模版",
+  "final": "auto",
+  "rules": [
+    "ad",
+    "private",
+    "cn",
+    "global"
+  ]
+}

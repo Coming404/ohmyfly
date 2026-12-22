@@ -8,6 +8,7 @@ import java.io.File
 private lateinit var catalogContext: Context
 
 public fun initializeCatalog(context: Context) {
+    if (::catalogContext.isInitialized) return
     catalogContext = context.applicationContext
     com.ohmyfly.ui.catalogClipboardContext = catalogContext
     catalogContext.registerComponentCallbacks(object : ComponentCallbacks2 {

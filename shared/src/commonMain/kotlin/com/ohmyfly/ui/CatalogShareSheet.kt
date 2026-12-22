@@ -36,7 +36,7 @@ internal fun CatalogShareSheet(ids: Set<Long>, onClose: () -> Unit, onChecksUpda
                     pendingFile = file
                     pendingExport = result
                 } else {
-                    if (file) shareCatalogFile(result.yaml) else copyCatalogText(result.yaml)
+                    if (file) shareCatalogFile(result.yaml, result.file) else copyCatalogText(result.yaml)
                     failed = false
                     notice = if (file) "已打开系统分享" else "已复制 Mihomo YAML"
                 }

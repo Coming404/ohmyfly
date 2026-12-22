@@ -231,9 +231,9 @@ private fun GlassMaterialPreview(
                 Modifier.fillMaxWidth().height(62.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Overview, "概览", true, Modifier.weight(1f))
+                PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Nodes, "模版", true, Modifier.weight(1f))
                 PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Flights, "航班", false, Modifier.weight(1f))
-                PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Nodes, "塔台", false, Modifier.weight(1f))
+                PreviewNavigationItem(com.ohmyfly.ui.DriftIcons.Subscriptions, "塔台", false, Modifier.weight(1f))
             }
             }
         }

@@ -24,7 +24,7 @@ internal fun AppTopBar(
 ) {
     DriftTopBar(
         title = if (selectionMode != null) "已选"
-            else if (settingsChild || destination == AppDestination.Settings) "" else destination.label,
+            else if (settingsChild || destination == AppDestination.Settings || destination == AppDestination.Overview) "" else destination.label,
         titleCount = when {
             selectionMode == CatalogSelectionMode.Nodes -> selectedIds.size.toLong()
             selectionMode == CatalogSelectionMode.Towers -> selectedTowerIds.size.toLong()
@@ -43,6 +43,22 @@ internal fun AppTopBar(
                         selecting = selectingAll, selectAllLabel = selectionAllLabel,
                         onCancel = onCancelSelection, onSelectAll = onSelectAll,
                     )
+                    }
+                }
+            }
+            destination == AppDestination.Overview -> {
+                {
+                    val desk = com.ohmyfly.templates.LocalTemplateDesk.current
+                    val enabled = desk.data != null && !desk.busy
+                    ChromeSurface(backdrop) {
+                        CatalogActionToolbar(Modifier) {
+                            CatalogToolbarAction("搜索分流", SettingsIcons.Search, onClick = {
+                                desk.open(com.ohmyfly.templates.Panel.Search)
+                            }, enabled = enabled)
+                            CatalogToolbarAction("添加分流", MirrorIcons.Add, onClick = {
+                                desk.open(com.ohmyfly.templates.Panel.Rule)
+                            }, enabled = enabled)
+                        }
                     }
                 }
             }

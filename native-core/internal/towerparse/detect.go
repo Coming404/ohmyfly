@@ -14,6 +14,8 @@ var (
 	platformProxyHeader = regexp.MustCompile(`(?i)^\[[ \t]*(?:proxy|server_local|server_remote|wireguard\s+)`)
 )
 
+const formatProfile Format = "profile"
+
 // DetectFormat 在有界前缀中分流，完整字段验证由各解析器完成。
 func DetectFormat(prefix []byte) Format {
 	text := bytes.TrimSpace(bytes.TrimPrefix(prefix, []byte{0xef, 0xbb, 0xbf}))
@@ -23,6 +25,10 @@ func DetectFormat(prefix []byte) Format {
 	if isClashYAMLContent(text) {
 		return FormatYAML
 	}
+	// 只有明确的代理分区可屏蔽其他段里的独立网址。散行配置须让原有链接优先。
+	if profileSection.Match(text) && profileLine.Match(text) {
+		return formatProfile
+	}
 	for _, line := range bytes.FieldsFunc(text, func(r rune) bool { return r == '\r' || r == '\n' }) {
 		if schemeLine.Match(bytes.TrimSpace(line)) {
 			return FormatLink
@@ -30,6 +36,9 @@ func DetectFormat(prefix []byte) Format {
 	}
 	if isBase64Prefix(text) {
 		return FormatBase64
+	}
+	if profileLine.Match(text) {
+		return formatProfile
 	}
 	return FormatUnknown
 }

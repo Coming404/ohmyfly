@@ -53,6 +53,8 @@ func parseReaderContext(ctx context.Context, source io.Reader, emit func(flight.
 	}
 	stats.FormatCounts[string(format)]++
 	switch format {
+	case formatProfile:
+		return parseProfile(ctx, reader, profileSection.Match(prefix), emit, stats)
 	case FormatYAML:
 		stats.YAML++
 		return parseYAMLContext(ctx, reader, emit, stats)
@@ -88,7 +90,7 @@ func parseLinks(ctx context.Context, source io.Reader, emit func(flight.Flight) 
 			if text == "" || strings.HasPrefix(text, "#") {
 				continue
 			}
-			if !yield(text) {
+			if !emitLinkLine(text, yield) {
 				return
 			}
 		}
@@ -125,6 +127,9 @@ func parseYAMLContext(ctx context.Context, source io.Reader, emit func(flight.Fl
 	}
 	if len(data) > yamlDocumentLoadThresholdBytes {
 		return scanYAML(io.MultiReader(bytes.NewReader(data), source), emit, stats)
+	}
+	if records, ok := clientRecords(data); ok {
+		return emitYAMLDocument(ctx, records, emit, stats)
 	}
 	value, err := loadClashYAML(string(data))
 	if err != nil {

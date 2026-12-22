@@ -8,16 +8,22 @@ import (
 
 	"github.com/Coming404/ohmyfly/native-core/internal/catalog"
 	"github.com/Coming404/ohmyfly/native-core/internal/flight"
+	"github.com/Coming404/ohmyfly/native-core/templates"
 )
 
 // 生命周期独占，普通请求共享；解析计算不再阻塞其他目录调用。
 var catalogMu sync.RWMutex
 var catalogStore *catalog.Store
+var templateStore *templates.Workspace
+var openedPath string
 
 // OpenCatalog 打开平台私有目录中的目录数据库，失败通过 JSON 明确返回。
 func OpenCatalog(path string) string {
 	catalogMu.Lock()
 	defer catalogMu.Unlock()
+	if catalogStore != nil && openedPath == path {
+		return `{"ok":true}`
+	}
 	if catalogStore != nil {
 		return encodeError(errors.New("catalog already open"))
 	}
@@ -25,11 +31,21 @@ func OpenCatalog(path string) string {
 	if err != nil {
 		return encodeError(errors.New("无法打开目录数据库"))
 	}
+	// 只有目录和模版同时就绪才能接受移动端请求。
+	workspace, err := store.OpenTemplates(path)
+	if err != nil {
+		store.Close()
+		return encodeError(errors.New("无法打开本地模版，已保留原始文件"))
+	}
+	templateStore = workspace
+	openedPath = path
 	catalogStore = store
 	return `{"ok":true}`
 }
 
 type catalogRequest struct {
+	Day          string                     `json:"day"`
+	ExportCount  int                        `json:"exportCount"`
 	OperationID  int64                      `json:"operationId"`
 	GroupID      int64                      `json:"groupId"`
 	Scope        catalog.FlightScope        `json:"scope"`
@@ -122,6 +138,10 @@ func Catalog(request string) string {
 func callCatalog(ctx context.Context, r catalogRequest) (any, error) {
 	s := catalogStore
 	switch r.Action {
+	case "templateRefresh":
+		return templateStore.RefreshDue(ctx), nil
+	case "template":
+		return templateStore.Call(ctx, r.Payload), nil
 	case "operationBegin":
 		return map[string]int64{"id": beginCatalogOperation()}, nil
 	case "operationCancel", "operationEnd", "operationStatus":
@@ -200,7 +220,7 @@ func callCatalog(ctx context.Context, r catalogRequest) (any, error) {
 		return map[string]any{"ids": ids}, err
 	case "exportYAML":
 		text, warnings, err := s.ExportYAML(ctx, r.NodeIDs)
-		return map[string]any{"yaml": text, "warnings": warnings}, err
+		return map[string]any{"yaml": text, "warnings": warnings, "file": templates.ExportTitle(r.Day, max(len(r.NodeIDs), r.ExportCount)) + ".yaml"}, err
 	case "groups":
 		if r.FilterTicket.Token == 0 {
 			return s.Groups(ctx, nil)

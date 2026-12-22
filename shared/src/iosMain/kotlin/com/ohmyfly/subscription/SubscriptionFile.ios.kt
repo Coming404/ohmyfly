@@ -33,11 +33,12 @@ internal class IosSubscriptionFilePicker(private val presenter: () -> UIViewCont
         pending = null
     }
 
-    override suspend fun pick(maxFiles: Int): List<SubscriptionFileSelection> {
+    override suspend fun pick(maxFiles: Int, template: Boolean): List<SubscriptionFileSelection> {
         val urls = suspendCancellableCoroutine<List<NSURL>> { continuation ->
             check(pending == null) { "文件选择器已打开" }
             // 使用 iOS 14 起的类型化导入 API；复制语义与原导入模式一致。
-            val contentTypes = SubscriptionFileTypes.extensions.map { extension ->
+            val extensions = if (template) listOf("json") else SubscriptionFileTypes.extensions
+            val contentTypes = extensions.map { extension ->
                 requireNotNull(UTType.typeWithFilenameExtension(extension)) { "系统无法识别 .$extension 文件类型" }
             }
             val picker = UIDocumentPickerViewController(forOpeningContentTypes = contentTypes, asCopy = true)
@@ -50,7 +51,7 @@ internal class IosSubscriptionFilePicker(private val presenter: () -> UIViewCont
         require(urls.size <= maxFiles) { "最多选择 $maxFiles 个文件" }
         return urls.map { url ->
             val name = url.lastPathComponent ?: "导入文件"
-            SubscriptionFileTypes.requireSupported(name)
+            if (!template) SubscriptionFileTypes.requireSupported(name)
             SubscriptionFileSelection(name) { maxBytes -> read(url, maxBytes) }
         }
     }

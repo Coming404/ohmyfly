@@ -45,7 +45,7 @@ internal data class CatalogImportResult(
     val failed: Long = 0, val details: List<String> = emptyList(),
 )
 
-internal data class CatalogExportResult(val yaml: String, val warnings: List<String>)
+internal data class CatalogExportResult(val yaml: String, val warnings: List<String>, val file: String)
 
 @Serializable
 internal data class CatalogTower(

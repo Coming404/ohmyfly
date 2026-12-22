@@ -8,7 +8,7 @@ class AppDestinationTest {
     @Test
     fun fiveDestinationsFollowTheAgreedOrder() {
         assertEquals(
-            listOf("概览", "塔台", "起飞", "航班", "设置"),
+            listOf("塔台", "起飞", "航班", "模版", "设置"),
             AppDestination.entries.map { it.label },
         )
     }

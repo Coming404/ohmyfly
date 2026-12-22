@@ -16,14 +16,17 @@ public class SubscriptionFileSelection(public val name: String, public val read:
 @OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
 @kotlin.native.HiddenFromObjC
 public interface SubscriptionFilePicker {
-    public suspend fun pick(maxFiles: Int): List<SubscriptionFileSelection>
+    public suspend fun pick(maxFiles: Int, template: Boolean = false): List<SubscriptionFileSelection>
+
+    // 模版 JSON 独立于原有订阅允许的文件类型。
+    public suspend fun pickTemplate(): SubscriptionFileSelection? = pick(1, template = true).singleOrNull()
 }
 
 // 文件格式只在平台选择结果进入应用时校验，文件内容仍在后台按既有上限读取。
 @OptIn(kotlin.experimental.ExperimentalObjCRefinement::class)
 @kotlin.native.HiddenFromObjC
 public object SubscriptionFileTypes {
-    public val extensions: List<String> = listOf("yaml", "yml", "txt")
+    public val extensions: List<String> = listOf("yaml", "yml", "txt", "conf", "ini", "json")
     public val description: String = extensions.joinToString("、") { ".$it" }
 
     public fun requireSupported(name: String) {
