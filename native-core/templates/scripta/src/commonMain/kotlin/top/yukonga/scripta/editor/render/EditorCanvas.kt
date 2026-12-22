@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,7 +52,6 @@ import top.yukonga.scripta.editor.text.BracketPair
 import top.yukonga.scripta.editor.text.TextPosition
 import top.yukonga.scripta.editor.text.TextRange
 import kotlin.math.PI
-import kotlin.math.TAU
 import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -105,7 +104,7 @@ private fun buildTeardropPath(tipX: Float, tipY: Float, ux: Float, uy: Float, r:
         moveTo(tipX, tipY)
         lineTo(t1x, t1y)
         // 从 t1 切点起，扫过「背向尖端」的大弧 (2π − 2γ) 到另一切点，close 收回尖端 → 实心水滴。
-        arcTo(bounds, (t1 * rad2deg).toFloat(), ((TAU - 2 * gamma) * rad2deg).toFloat(), forceMoveTo = false)
+        arcTo(bounds, (t1 * rad2deg).toFloat(), ((2 * PI - 2 * gamma) * rad2deg).toFloat(), forceMoveTo = false)
         close()
     }
 }
@@ -642,9 +641,8 @@ fun MagnifierOverlay(
         animationSpec = tween(durationMillis = if (showing) 160 else 260),
         label = "magnifierAlpha",
     )
-    // Popup 存在与否：alpha>~0（可见或淡出中）才挂 Popup。用 computedStateOf 只在阈值翻转时重组（非逐帧），
-    // 且省去 derivedStateOf 的缓存与快照失效开销；淡出的渐隐由内容 graphicsLayer 的 alpha 完成，alpha≈0 时才撤 Popup。
-    val visible by remember { computedStateOf { alpha.value > 0.001f } }
+    // Popup 存在条件通过派生状态压缩为阈值变化；渐隐仍由内容层 alpha 执行。
+    val visible by remember { derivedStateOf { alpha.value > 0.001f } }
     // 最后一帧的连续参考点 [x,y]（普通 remember、非快照——写不触发重组/重绘）。松手后 dragPos 置空时用它 → 胶囊留在原位淡出，
     // 而非回落到吸附后的最终光标位置再淡出。NaN 表示尚无有效值（回落到光标）。
     val lastRef = remember { floatArrayOf(Float.NaN, Float.NaN) }

@@ -480,7 +480,7 @@ class EditorEngine(initialText: String = "") {
 
     internal fun replaceRange(range: TextRange, text: String, kind: EditKind = EditKind.Other) {
         val selBefore = selectionSnapshot()
-        (val edit, val newCaret) = replaceCollecting(range, text)
+        val (edit, newCaret) = replaceCollecting(range, text)
         composing = null
         desiredColumn = null
         collapseCaret(newCaret)
@@ -509,7 +509,7 @@ class EditorEngine(initialText: String = "") {
         val target = (composing ?: selection).normalized()
         val wasComposing = composing != null
         val selBefore = selectionSnapshot()
-        (val edit, val newCaret) = replaceCollecting(target, text)
+        val (edit, newCaret) = replaceCollecting(target, text)
         composing = null
         desiredColumn = null
         collapseCaret(cursorAfterInsert(target.start, newCursorPosition, newCaret))
@@ -603,7 +603,7 @@ class EditorEngine(initialText: String = "") {
     fun setComposingText(text: String, newCursorPosition: Int) {
         val target = (composing ?: selection).normalized()
         val selBefore = selectionSnapshot()
-        (val edit, val newCaret) = replaceCollecting(target, text)
+        val (edit, newCaret) = replaceCollecting(target, text)
         composing = if (text.isEmpty()) null else TextRange(target.start, newCaret)
         desiredColumn = null
         collapseCaret(cursorAfterInsert(target.start, newCursorPosition, newCaret))
