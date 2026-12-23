@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
+        android:name=".OhMyFlyApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_ohmyfly"
         android:roundIcon="@mipmap/ic_ohmyfly"
@@ -20,6 +21,10 @@
         </provider>
         <service android:name=".RuleRefreshService" android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity android:name=".CrashReportActivity"
+            android:process=":crash" android:exported="false"
+            android:excludeFromRecents="true" android:taskAffinity="com.ohmyfly.app.crash"
+            android:theme="@style/CrashReportTheme" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -3,7 +3,8 @@
 package com.ohmyfly.templates
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.UIKitView
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageView
@@ -16,10 +17,9 @@ internal actual fun ClientArtwork(key: String, modifier: Modifier) {
             UIImageView().apply {
                 contentMode = UIViewContentMode.UIViewContentModeScaleAspectFit
                 image = UIImage.imageNamed(key)
-                accessibilityLabel = key
             }
         },
-        modifier = modifier,
+        modifier = modifier.semantics { contentDescription = key },
         update = { view -> view.image = UIImage.imageNamed(key) },
     )
 }
