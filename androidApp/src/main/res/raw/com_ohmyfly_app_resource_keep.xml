@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/brand_app_icon_dark,@drawable/brand_app_icon_light" />
+    tools:keep="@drawable/brand_app_icon_dark,@drawable/brand_app_icon_light,@drawable/client_clientshadowrocket,@drawable/client_clientv2box,@drawable/client_clientclashmac,@drawable/client_clientstash,@drawable/client_clienthiddify,@drawable/client_clientsingbox,@drawable/client_clientflclash,@drawable/client_clientsurgemac,@drawable/client_clientmihomoparty,@drawable/client_clientclashverge,@drawable/client_clientquantumultx,@drawable/client_clientclashmi,@drawable/client_clientegern,@drawable/client_clientclashofficial,@drawable/client_clientsurge,@drawable/client_clientclash,@drawable/client_clientloon,@drawable/client_clientpharos,@drawable/client_clientkaring,@drawable/client_clientanywhere" />

@@ -120,7 +120,7 @@ final class ConfigurationCodeEditorView: UIView {
     override init(frame: CGRect) {
         let textStorage = NSTextStorage()
         let layoutManager = NSLayoutManager()
-        let textContainer = NSTextContainer(size: CGSize(width: 32_000, height: .greatestFiniteMagnitude))
+        let textContainer = NSTextContainer(size: CGSize(width: 32_000, height: CGFloat.greatestFiniteMagnitude))
         textContainer.widthTracksTextView = false
         textContainer.lineBreakMode = .byClipping
         textStorage.addLayoutManager(layoutManager)
